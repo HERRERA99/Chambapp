@@ -113,6 +113,7 @@ function WeekWithExtension() {
     ...base,
     available: true,
     connected: true,
+    version: '0.8.0',
     odooOrigin: 'https://example.com',
     queue,
     send: async (request: OdooRequest) => {

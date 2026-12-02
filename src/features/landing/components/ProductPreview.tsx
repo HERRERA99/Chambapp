@@ -73,7 +73,7 @@ export function ProductPreview() {
           <i />
           <i />
         </div>
-        <span className="mono">Chambapp / Resumen</span>
+        <span className="mono">Mi espacio / Hoy</span>
         <span className="product-preview__demo">DEMO</span>
       </div>
       <div className="product-preview__body">

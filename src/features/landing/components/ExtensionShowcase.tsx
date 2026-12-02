@@ -12,7 +12,12 @@ const features: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'send',
     title: 'Imputa sin copiar a mano',
-    text: 'Desde tu parte semanal, «Enviar a Odoo» crea la línea de horas, comprueba que se guardó y la marca como imputada.',
+    text: 'Desde Semana, «Enviar a Odoo» crea las líneas de horas, comprueba que se guardaron y las marca como imputadas.',
+  },
+  {
+    icon: 'activity',
+    title: 'Tus fichajes de Hera, por semanas',
+    text: 'Elige la semana y la extensión añade todos sus fichajes a Chambapp, sin duplicar los que ya tienes.',
   },
   {
     icon: 'key',

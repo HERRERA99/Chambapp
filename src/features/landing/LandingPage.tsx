@@ -21,6 +21,7 @@ import { WeekExplorer } from './components/WeekExplorer';
 import { PromoVideo } from './components/PromoVideo';
 import { Reveal } from './components/Reveal';
 import { OpenSourceSection } from './components/OpenSourceSection';
+import { NewsSection } from './components/NewsSection';
 import { REPOSITORY_URL } from '../../lib/project';
 import './landing.css';
 
@@ -48,6 +49,9 @@ function LandingContent() {
             className={`landing-nav ${mobileMenu ? 'landing-nav--open' : ''}`}
             aria-label="Navegación pública"
           >
+            <a href="#novedades" onClick={() => setMobileMenu(false)}>
+              Novedades <span className="landing-new">Nuevo</span>
+            </a>
             <a href="#video" onClick={() => setMobileMenu(false)}>
               Vídeo
             </a>
@@ -64,7 +68,7 @@ function LandingContent() {
               Extensión
             </a>
             <a href="#open-source" onClick={() => setMobileMenu(false)}>
-              Open source <span className="landing-new">Nuevo</span>
+              Open source
             </a>
             <Link className="landing-nav__mobile-login" to="/login">
               Iniciar sesión
@@ -197,7 +201,8 @@ function LandingContent() {
           {[
             { icon: 'activity' as const, label: 'Entradas y salidas' },
             { icon: 'timer' as const, label: 'Tiempo por tarea' },
-            { icon: 'gauge' as const, label: 'Balance de horas' },
+            { icon: 'coffee' as const, label: 'Descansos' },
+            { icon: 'gauge' as const, label: '% imputado' },
             { icon: 'calendar' as const, label: 'Tu semana' },
           ].map((item) => (
             <div key={item.label}>
@@ -219,6 +224,7 @@ function LandingContent() {
             <PromoVideo />
           </Reveal>
         </section>
+        <NewsSection />
         <section id="producto" className="landing-section landing-container">
           <Reveal className="landing-section__heading">
             <p className="landing-eyebrow">TODO ENCAJA</p>
@@ -243,15 +249,15 @@ function LandingContent() {
               <span className="landing-muted-heading">El tiempo que imputas.</span>
             </h2>
             <p>
-              Dos medidas, una visión clara. Tu jornada conserva cada segundo. Tú eliges el redondeo
-              de los partes de tareas.
+              Dos medidas, una visión clara. Tu jornada conserva cada segundo. Los partes de una
+              misma tarea y día se suman y se redondean una sola vez, igual que en Odoo.
             </p>
             <div className="landing-time-facts">
               <span>
                 <Icon name="lock" size={16} /> Inicio y fin exactos
               </span>
               <span>
-                <Icon name="settings" size={16} /> Redondeo por parte
+                <Icon name="settings" size={16} /> Redondeo por tarea y día
               </span>
               <span>
                 <Icon name="gauge" size={16} /> Porcentaje imputado
@@ -271,8 +277,9 @@ function LandingContent() {
               <span className="landing-muted-heading">Encuentra el tuyo.</span>
             </h2>
             <p>
-              Compara horas fichadas e imputadas, ajusta tus objetivos y consulta el balance de cada
-              día.
+              Una sola página: fichado e imputado de cada día, su porcentaje con semáforo, el estado
+              en Odoo y el envío de la semana en un clic. Los festivos, vacaciones y asuntos propios
+              ajustan el objetivo solos.
             </p>
           </Reveal>
           <Reveal>
@@ -285,13 +292,14 @@ function LandingContent() {
               <span className="landing-kicker__dot" /> Nuevo · Extensión de navegador
             </span>
             <h2>
-              Odoo y tus contraseñas,
+              Odoo, Hera y tus contraseñas,
               <br />
               <span className="landing-gradient-text">a un clic.</span>
             </h2>
             <p>
-              Chambapp sale de su pestaña: importa tareas de Odoo, envía tus partes sin teclearlos
-              dos veces y rellena tus accesos con la bóveda cifrada de tu cuenta.
+              Chambapp sale de su pestaña: importa tareas de Odoo, envía la semana sin teclearla dos
+              veces, trae tus fichajes de Hera semana a semana y rellena tus accesos con la bóveda
+              cifrada. Para Chrome, Edge y Firefox (firmada por Mozilla).
             </p>
           </Reveal>
           <ExtensionShowcase />
@@ -316,12 +324,12 @@ function LandingContent() {
               },
               {
                 title: 'Trabaja con contexto',
-                text: 'Elige una tarea, inicia el cronómetro o registra un parte manual. Cada sesión tiene su lugar.',
+                text: 'Elige una tarea, inicia el cronómetro o registra un parte manual. Si algo se solapa o paras a descansar, Chambapp lo encaja.',
                 icon: 'tasks' as const,
               },
               {
                 title: 'Mira el día completo',
-                text: 'Ficha la salida y revisa la relación entre tu jornada y las horas imputadas.',
+                text: 'Ficha la salida, revisa el % imputado del día y envía la semana a Odoo cuando cuadre.',
                 icon: 'verified' as const,
               },
             ].map((step, index) => (

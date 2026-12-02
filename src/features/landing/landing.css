@@ -619,7 +619,7 @@
 }
 .landing-principles {
   display: grid;
-  grid-template-columns: 1.35fr repeat(4, 1fr);
+  grid-template-columns: 1.35fr repeat(5, 1fr);
   align-items: center;
   gap: 20px;
   padding-block: 35px;
@@ -1568,7 +1568,7 @@
     margin-top: 52px;
   }
   .landing-principles {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     padding-block: 27px;
   }
   .landing-principles > span {
@@ -2467,5 +2467,46 @@
   }
   .landing-oss__card {
     padding: 22px;
+  }
+}
+
+/* Novedades: what the app does now. */
+.landing-news {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.landing-news__card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid var(--landing-line);
+  border-radius: 13px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 4%), rgb(255 255 255 / 1%));
+}
+.landing-news__card h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.landing-news__card p {
+  color: var(--landing-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+@media (max-width: 1100px) {
+  .landing-news {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .landing-news {
+    grid-template-columns: 1fr;
   }
 }
