@@ -31,6 +31,7 @@ const TimeCalculatorPage = lazy(() => import('../../src/features/calculators/Tim
 const FakeDataPage = lazy(() => import('../../src/features/fake-data/FakeDataPage'));
 const DeveloperPage = lazy(() => import('../../src/features/developer/DeveloperPage'));
 const NotesPage = lazy(() => import('../../src/features/notes/NotesPage'));
+const CalendarPage = lazy(() => import('../../src/features/calendar/CalendarPage'));
 const TasksPage = lazy(() => import('../../src/features/tasks/TasksPage'));
 const ProjectsPage = lazy(() => import('../../src/features/projects/ProjectsPage'));
 const SettingsPage = lazy(() => import('../../src/features/settings/SettingsPage'));
@@ -314,6 +315,7 @@ function Smoke() {
                         <Route path="/proyectos" element={<ProjectsPage />} />
                         <Route path="/ajustes" element={<SettingsPage />} />
                         <Route path="/tareas" element={<TasksPage />} />
+                        <Route path="/calendario" element={<CalendarPage />} />
                         <Route path="/fichajes" element={<AttendanceWithExtension />} />
                       </Route>
                     </Routes>

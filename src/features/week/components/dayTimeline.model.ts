@@ -14,9 +14,13 @@ export type TimelineEntryInput = {
   end: string | null;
 };
 
+export type TimelineBreakInput = { id: string; start: string; end: string };
+
 export type BuildDayTimelineInput = {
   attendance: readonly TimelineAttendanceInput[];
   entries: readonly TimelineEntryInput[];
+  /** Breaks: drawn on their own and never counted as time left to impute. */
+  breaks?: readonly TimelineBreakInput[];
   zone: string;
   now: string;
 };
@@ -72,6 +76,7 @@ export type DayTimelineModel = {
   ticks: TimelineTick[];
   attendance: TimelineAttendanceBlock[];
   entries: TimelineEntryBlock[];
+  breaks: TimelineGapBlock[];
   gaps: TimelineGapBlock[];
   attendanceSeconds: number;
   entriesSeconds: number;
@@ -166,6 +171,7 @@ function subtractSpans(base: readonly Span[], covered: readonly Span[]): Span[] 
 export function buildDayTimeline({
   attendance,
   entries,
+  breaks = [],
   zone,
   now,
 }: BuildDayTimelineInput): DayTimelineModel | null {
@@ -198,15 +204,28 @@ export function buildDayTimeline({
     .filter((item): item is NonNullable<typeof item> => item !== null)
     .sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs);
 
+  const rawBreaks = breaks
+    .map((item) => ({ startMs: Date.parse(item.start), endMs: Date.parse(item.end) }))
+    .filter((item) => Number.isFinite(item.startMs) && item.endMs > item.startMs);
+
   if (!rawAttendance.length && !rawEntries.length) return null;
 
-  const minMs = Math.min(
+  // Breaks widen the axis only around the day's own intervals (they never create a day).
+  const dayMin = Math.min(
     ...rawAttendance.map((item) => item.startMs),
     ...rawEntries.map((item) => item.startMs),
   );
-  const maxMs = Math.max(
+  const dayMax = Math.max(
     ...rawAttendance.map((item) => item.endMs),
     ...rawEntries.map((item) => item.endMs),
+  );
+  const minMs = Math.min(
+    dayMin,
+    ...rawBreaks.map((item) => item.startMs).filter((ms) => ms >= dayMin - 4 * HOUR_MS),
+  );
+  const maxMs = Math.max(
+    dayMax,
+    ...rawBreaks.map((item) => item.endMs).filter((ms) => ms <= dayMax + 4 * HOUR_MS),
   );
 
   const axisStartMs = floorToHour(minMs, zone);
@@ -258,7 +277,29 @@ export function buildDayTimeline({
 
   const mergedAttendance = mergeSpans(rawAttendance);
   const mergedEntries = mergeSpans(rawEntries);
-  const gaps: TimelineGapBlock[] = subtractSpans(mergedAttendance, mergedEntries).map((gap) => {
+  const mergedBreaks = mergeSpans(rawBreaks);
+  const covered = mergeSpans([...mergedEntries, ...mergedBreaks]);
+  const breakBlocks: TimelineGapBlock[] = mergedBreaks
+    .map((item) => ({
+      startMs: Math.max(item.startMs, axisStartMs),
+      endMs: Math.min(item.endMs, axisEndMs),
+    }))
+    .filter((item) => item.endMs > item.startMs)
+    .map((item) => {
+      const startLabel = formatTimeShort(item.startMs, zone);
+      const endLabel = formatTimeShort(item.endMs, zone);
+      const seconds = (item.endMs - item.startMs) / 1000;
+      return {
+        ...item,
+        leftPercent: toPercent(item.startMs - axisStartMs),
+        widthPercent: toPercent(item.endMs - item.startMs),
+        startLabel,
+        endLabel,
+        seconds,
+        title: `Descanso · ${startLabel}–${endLabel} · ${formatReadableDuration(seconds)}`,
+      };
+    });
+  const gaps: TimelineGapBlock[] = subtractSpans(mergedAttendance, covered).map((gap) => {
     const startLabel = formatTimeShort(gap.startMs, zone);
     const endLabel = formatTimeShort(gap.endMs, zone);
     const seconds = (gap.endMs - gap.startMs) / 1000;
@@ -306,6 +347,7 @@ export function buildDayTimeline({
     ticks,
     attendance: attendanceBlocks,
     entries: entryBlocks,
+    breaks: breakBlocks,
     gaps,
     attendanceSeconds,
     entriesSeconds,

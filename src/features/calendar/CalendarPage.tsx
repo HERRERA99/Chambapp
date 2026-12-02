@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { DateTime } from 'luxon';
 import type { CalendarAbsence } from '../../domain/models';
-import { absencesOn } from '../../domain/calendar';
+import { absencesOn, personalMinutesInYear, readPersonalAllowance } from '../../domain/calendar';
+import { formatHoursMinutes } from '../extension/protocol';
 import { readHolidayPreference } from '../../domain/holidayPreference';
 import { PageHeader } from '../../shared/ui/PageHeader';
+import { MenuPath } from '../../shared/ui/MenuPath';
 import { Badge, Notice, Panel } from '../../shared/ui/Panel';
 import { Button, ButtonLink, IconButton } from '../../shared/ui/Button';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
@@ -23,7 +25,11 @@ export default function CalendarPage() {
   const month = DateTime.fromISO(selectedMonth ?? today, { zone: 'UTC' })
     .startOf('month')
     .setLocale('es');
-  const [form, setForm] = useState<{ date: string; absence?: CalendarAbsence } | null>(null);
+  const [form, setForm] = useState<{
+    date: string;
+    absence?: CalendarAbsence;
+    defaultType?: CalendarAbsence['tipo'];
+  } | null>(null);
   const [removing, setRemoving] = useState<CalendarAbsence | null>(null);
   const [syncOpen, setSyncOpen] = useState(false);
   const absences = data?.absences ?? [];
@@ -50,9 +56,15 @@ export default function CalendarPage() {
       <PageHeader
         eyebrow="Planificación / Días libres"
         title="Festivos & Vacaciones"
-        description="Excluye los días libres del objetivo semanal sin trasladar sus horas al resto de días."
+        description="Excluye los días libres del objetivo semanal sin trasladar sus horas al resto de días. Las horas de asuntos propios se restan solo del día que elijas."
         actions={
           <>
+            <Button
+              icon="clock"
+              onClick={() => setForm({ date: today, defaultType: 'asuntos_propios' })}
+            >
+              Asuntos propios
+            </Button>
             <Button icon="globe" onClick={() => setSyncOpen(!syncOpen)}>
               {syncOpen ? 'Ocultar sincronización' : 'Sincronizar festivos'}
             </Button>
@@ -91,17 +103,26 @@ export default function CalendarPage() {
           {dates.map((date) => {
             const events = absencesOn(absences, date);
             const vacation = events.some((item) => item.tipo === 'vacaciones');
+            const wholeDay = events.filter((item) => item.tipo !== 'asuntos_propios');
+            const personalMinutes = events.reduce(
+              (sum, item) => sum + (item.tipo === 'asuntos_propios' ? (item.minutos ?? 0) : 0),
+              0,
+            );
             return (
               <button
                 key={date}
                 type="button"
-                className={`holiday-calendar__day ${events.length ? (vacation ? 'holiday-calendar__day--vacation' : 'holiday-calendar__day--holiday') : ''}`}
+                className={`holiday-calendar__day ${wholeDay.length ? (vacation ? 'holiday-calendar__day--vacation' : 'holiday-calendar__day--holiday') : personalMinutes ? 'holiday-calendar__day--personal' : ''}`}
                 aria-current={date === today ? 'date' : undefined}
                 aria-label={`${date}${events.length ? `: ${events.map((item) => item.titulo).join(', ')}` : ': añadir día libre'}`}
                 onClick={() => setForm({ date })}
               >
                 <strong>{Number(date.slice(-2))}</strong>
-                {events.length ? <span>{vacation ? 'Vacaciones' : 'Festivo'}</span> : null}
+                {wholeDay.length ? (
+                  <span>{vacation ? 'Vacaciones' : 'Festivo'}</span>
+                ) : personalMinutes ? (
+                  <span>Propios {formatHoursMinutes(personalMinutes)}</span>
+                ) : null}
               </button>
             );
           })}
@@ -109,9 +130,16 @@ export default function CalendarPage() {
         <div className="actions holiday-calendar__legend">
           <Badge tone="accent">Festivo</Badge>
           <Badge tone="success">Vacaciones</Badge>
+          <Badge tone="warning">Asuntos propios</Badge>
           <span className="muted">Selecciona un día para añadir un registro.</span>
         </div>
       </Panel>
+      <PersonalHoursSummary
+        year={month.year}
+        absences={absences}
+        allowance={readPersonalAllowance(data.profile.preferencias)}
+        onApply={() => setForm({ date: today, defaultType: 'asuntos_propios' })}
+      />
       {syncOpen ? (
         <HolidaySync
           key={month.year}
@@ -128,8 +156,20 @@ export default function CalendarPage() {
             {visible.map((absence) => (
               <article key={absence.id}>
                 <div>
-                  <Badge tone={absence.tipo === 'vacaciones' ? 'success' : 'accent'}>
-                    {absence.tipo === 'vacaciones' ? 'Vacaciones' : 'Festivo'}
+                  <Badge
+                    tone={
+                      absence.tipo === 'vacaciones'
+                        ? 'success'
+                        : absence.tipo === 'asuntos_propios'
+                          ? 'warning'
+                          : 'accent'
+                    }
+                  >
+                    {absence.tipo === 'vacaciones'
+                      ? 'Vacaciones'
+                      : absence.tipo === 'asuntos_propios'
+                        ? `Asuntos propios · ${formatHoursMinutes(absence.minutos ?? 0)}`
+                        : 'Festivo'}
                   </Badge>
                   <h3>{absence.titulo}</h3>
                   <p className="mono muted">
@@ -157,11 +197,15 @@ export default function CalendarPage() {
             ))}
           </div>
         ) : (
-          <p className="muted empty-state">No hay festivos ni vacaciones registrados este mes.</p>
+          <p className="muted empty-state">No hay días libres ni asuntos propios este mes.</p>
         )}
       </Panel>
       {form ? (
-        <AbsenceForm key={form.absence?.id ?? form.date} {...form} onClose={() => setForm(null)} />
+        <AbsenceForm
+          key={form.absence?.id ?? `${form.date}-${form.defaultType ?? ''}`}
+          {...form}
+          onClose={() => setForm(null)}
+        />
       ) : null}
       {removing ? (
         <ConfirmDialog
@@ -178,5 +222,57 @@ export default function CalendarPage() {
         />
       ) : null}
     </div>
+  );
+}
+
+/** Personal-matter hours of the year: taken, and left when an allowance is set. */
+function PersonalHoursSummary({
+  year,
+  absences,
+  allowance,
+  onApply,
+}: {
+  year: number;
+  absences: readonly CalendarAbsence[];
+  allowance: number | null;
+  onApply: () => void;
+}) {
+  const used = personalMinutesInYear(absences, year);
+  const left = allowance === null ? null : allowance - used;
+  return (
+    <Panel
+      title={`Asuntos propios ${year}`}
+      icon="clock"
+      action={
+        <Button icon="plus" onClick={onApply}>
+          Aplicar horas
+        </Button>
+      }
+    >
+      <div className="task-metrics personal-hours">
+        <div>
+          <span className="eyebrow">Usadas</span>
+          <strong>{formatHoursMinutes(used)}</strong>
+          <span className="dim">Restadas de la jornada</span>
+        </div>
+        <div>
+          <span className="eyebrow">Bolsa anual</span>
+          <strong>{allowance === null ? '—' : formatHoursMinutes(allowance)}</strong>
+          <span className="dim">
+            {allowance === null ? 'Configúrala en ' : 'Se cambia en '}
+            <MenuPath parts={['Ajustes', 'Jornada']} />
+          </span>
+        </div>
+        <div>
+          <span className="eyebrow">Disponibles</span>
+          <strong className={left !== null && left < 0 ? 'warning' : 'accent'}>
+            {left === null ? '—' : `${left < 0 ? '−' : ''}${formatHoursMinutes(Math.abs(left))}`}
+          </strong>
+          <span className="dim">
+            {left !== null && left < 0 ? 'Has superado la bolsa' : 'Elige cuándo aplicarlas'}
+          </span>
+        </div>
+      </div>
+    </Panel>
   );
 }

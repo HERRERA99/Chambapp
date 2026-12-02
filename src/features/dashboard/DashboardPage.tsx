@@ -8,6 +8,9 @@ import { useFeedback } from '../../shared/feedback/FeedbackContext';
 import { Button, ButtonLink, IconButton } from '../../shared/ui/Button';
 import { Icon } from '../../shared/ui/Icon';
 import { Badge, Panel } from '../../shared/ui/Panel';
+import { StatGrid } from '../../shared/ui/StatGrid';
+import { breakSecondsBetween, breaksBetween } from '../../domain/breaks';
+import { BreakModal } from '../breaks/BreakModal';
 import { AttendanceControls } from '../attendance/AttendanceControls';
 import { useAttendance } from '../attendance/useAttendance';
 import { formatHoursMinutes } from '../extension/protocol';
@@ -38,6 +41,7 @@ export default function DashboardPage() {
   const notify = useFeedback();
   const [search, setSearch] = useSearchParams();
   const [editor, setEditor] = useState<TimeEntry | 'new' | null>(null);
+  const [breakOpen, setBreakOpen] = useState(false);
   const zone = data?.profile.zona_horaria ?? 'Europe/Madrid';
   const today = DateTime.fromISO(attendance.now, { zone }).toISODate()!;
   const selectedDate = parseDashboardDate(search.get('fecha'), today);
@@ -47,6 +51,11 @@ export default function DashboardPage() {
     [data, today, attendance.now, selectedDate],
   );
   if (!data || !summary) return null;
+  const midnight = DateTime.fromISO(selectedDate, { zone });
+  const dayStart = midnight.toMillis();
+  const dayEnd = midnight.plus({ days: 1 }).toMillis();
+  const dayBreaks = breaksBetween(data.breaks ?? [], dayStart, dayEnd);
+  const dayBreakSeconds = breakSecondsBetween(data.breaks ?? [], dayStart, dayEnd);
 
   const { profile, entries, tasks, projects } = data;
   const { today: daySummary, alerts } = summary;
@@ -122,7 +131,13 @@ export default function DashboardPage() {
           </div>
         </div>
         <div className="page-actions">
-          <Button icon="plus" onClick={() => setEditor('new')}>
+          <ButtonLink to="/semana" icon="calendarRange">
+            Ver semana
+          </ButtonLink>
+          <Button icon="coffee" onClick={() => setBreakOpen(true)}>
+            Descanso
+          </Button>
+          <Button icon="plus" variant="primary" onClick={() => setEditor('new')}>
             Nuevo registro
           </Button>
         </div>
@@ -141,38 +156,43 @@ export default function DashboardPage() {
       >
         <AttendanceControls />
       </Panel>
-      <section
-        className="panel today-strip"
-        aria-label={isToday ? 'Resumen de hoy' : `Resumen del ${dayTitle}`}
-      >
-        <div className="today-strip__metrics">
-          <div className="today-strip__item">
-            <span className="eyebrow">Fichado</span>
-            <span className="mono today-strip__value">
-              {hoursMinutes(daySummary.workedSeconds)}
-              {daySummary.provisional ? <small className="muted"> provisional</small> : null}
-            </span>
-          </div>
-          <div className="today-strip__item">
-            <span className="eyebrow">Imputado</span>
-            <span className="mono today-strip__value">
-              {hoursMinutes(daySummary.imputedSeconds)}
-            </span>
-          </div>
-          <div className="today-strip__item">
-            <span className="eyebrow">% del día</span>
-            <strong
-              className="mono today-strip__value today-strip__percent"
-              data-tone={daySummary.tone ?? undefined}
-            >
-              {formatDashboardPercent(daySummary.imputedPercent)}
-            </strong>
-          </div>
-        </div>
-        <Link className="text-link" to="/semana">
-          Ver semana <Icon name="arrow" size={14} />
-        </Link>
-      </section>
+      <StatGrid
+        stats={[
+          {
+            label: 'Fichado',
+            value: hoursMinutes(daySummary.workedSeconds),
+            detail: daySummary.provisional ? 'Provisional: jornada abierta' : 'Entradas y salidas',
+            icon: 'clock',
+          },
+          {
+            label: 'Imputado',
+            value: hoursMinutes(daySummary.imputedSeconds),
+            detail: 'Redondeado por tarea, como en Odoo',
+            icon: 'wallet',
+            accent: true,
+          },
+          {
+            label: '% del día',
+            value: formatDashboardPercent(daySummary.imputedPercent),
+            detail: 'Imputado sobre fichado',
+            icon: 'gauge',
+            tone: daySummary.tone,
+          },
+          {
+            label: 'Descansos',
+            value: hoursMinutes(dayBreakSeconds),
+            detail: dayBreaks.length
+              ? dayBreaks
+                  .map(
+                    (item) =>
+                      `${formatTime(item.inicio_en, zone)}–${formatTime(item.fin_en, zone)}`,
+                  )
+                  .join(' · ')
+              : 'Tienen prioridad sobre las tareas',
+            icon: 'coffee',
+          },
+        ]}
+      />
       {alerts.length ? (
         <ul className="dashboard-alerts" aria-label="Avisos de la semana">
           {alerts.map((alert) => (
@@ -311,6 +331,7 @@ export default function DashboardPage() {
           </Link>
         </Panel>
       </div>
+      {breakOpen ? <BreakModal date={selectedDate} onClose={() => setBreakOpen(false)} /> : null}
       <EntryModal
         open={editor !== null}
         entry={editor && editor !== 'new' ? editor : null}

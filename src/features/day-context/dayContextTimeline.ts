@@ -10,7 +10,7 @@ export const DAY_BLOCK_PX_PER_HOUR = 36;
 export const MIN_GAP_SECONDS = 60;
 
 export type DayContextBlockKind = 'attendance' | 'outside';
-export type DayContextItemKind = 'entry' | 'gap' | 'draft';
+export type DayContextItemKind = 'entry' | 'gap' | 'draft' | 'break';
 
 export type DayContextBlockItem = {
   id: string;
@@ -70,7 +70,8 @@ type Span = { startMs: number; endMs: number };
 const ITEM_KIND_ORDER: Record<DayContextItemKind, number> = {
   entry: 0,
   draft: 1,
-  gap: 2,
+  break: 2,
+  gap: 3,
 };
 
 /** Computes a proportional row height clamped to a legible min/max range. */
@@ -132,6 +133,8 @@ function sortItems(items: DayContextBlockItem[]): DayContextBlockItem[] {
 export function buildDayContextTimeline(
   context: DayContext,
   now: string,
+  /** Breaks of the user: shown as such and never counted as time left to impute. */
+  breaks: readonly { id: string; inicio_en: string; fin_en: string }[] = [],
 ): DayContextTimelineModel | null {
   const dayStart = DateTime.fromISO(context.date, { zone: context.zone }).startOf('day');
   if (!dayStart.isValid) return null;
@@ -288,6 +291,13 @@ export function buildDayContextTimeline(
 
   const placedPointEntryIds = new Set<string>();
   let placedPointDraft = false;
+  const rawBreaks = breaks
+    .map((item) => ({
+      id: item.id,
+      startMs: Date.parse(item.inicio_en),
+      endMs: Date.parse(item.fin_en),
+    }))
+    .filter((item) => Number.isFinite(item.startMs) && item.endMs > item.startMs);
 
   const attendanceBlocks: DayContextBlock[] = rawAttendance.map((att) => {
     const items: DayContextBlockItem[] = [];
@@ -328,6 +338,35 @@ export function buildDayContextTimeline(
       }
     }
 
+    const busy = mergeSpans(items.map((item) => ({ startMs: item.startMs, endMs: item.endMs })));
+    // Breaks inside the attendance, minus whatever entries still sit there.
+    for (const pause of rawBreaks) {
+      const inside = subtractSpans(
+        [
+          {
+            startMs: Math.max(att.startMs, pause.startMs),
+            endMs: Math.min(att.endMs, pause.endMs),
+          },
+        ],
+        busy,
+      );
+      for (const part of inside) {
+        const seconds = (part.endMs - part.startMs) / 1000;
+        if (seconds <= 0) continue;
+        items.push({
+          id: `${att.id}:break:${pause.id}:${part.startMs}`,
+          kind: 'break',
+          startMs: part.startMs,
+          endMs: part.endMs,
+          start: formatTimeShort(part.startMs, context.zone),
+          end: formatTimeShort(part.endMs, context.zone),
+          seconds,
+          durationLabel: formatReadableDuration(seconds),
+          title: 'Descanso',
+          heightPx: computeItemHeightPx(seconds),
+        });
+      }
+    }
     const covered = mergeSpans(items.map((item) => ({ startMs: item.startMs, endMs: item.endMs })));
     const gaps = subtractSpans([{ startMs: att.startMs, endMs: att.endMs }], covered);
     for (const gap of gaps) {
@@ -458,7 +497,7 @@ export function buildDayContextTimeline(
     });
   }
 
-  const mergedEntries = mergeSpans(rawEntries);
+  const mergedEntries = mergeSpans([...rawEntries, ...rawBreaks]);
   const unimputedSeconds = subtractSpans(mergedAttendance, mergedEntries).reduce(
     (sum, gap) => sum + (gap.endMs - gap.startMs) / 1000,
     0,

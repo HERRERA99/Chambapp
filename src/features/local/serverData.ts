@@ -13,6 +13,7 @@ import {
   isServerData,
   readServerBackup,
   summarize,
+  withAddedTables,
 } from '../../lib/serverBackup';
 import type { ServerData } from '../../lib/serverBackup';
 import type { Json } from '../../domain/models';
@@ -84,7 +85,10 @@ export async function replaceWithBackup(userId: string, data: ServerData) {
   await downloadServerBackup(userId, undefined, '-antes-de-restaurar');
   const { error, status } = await getSupabase()
     .rpc('chambapp_copia_importar', {
-      p_datos: { generacion_esperada: previous, datos: data as unknown as Json },
+      p_datos: {
+        generacion_esperada: previous,
+        datos: withAddedTables(data) as unknown as Json,
+      },
     })
     .abortSignal(AbortSignal.timeout(180_000));
   if (error)

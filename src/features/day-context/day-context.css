@@ -272,6 +272,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.day-context-row--break {
+  background: color-mix(in srgb, var(--success) 8%, transparent);
+  border-color: color-mix(in srgb, var(--success) 30%, transparent);
+  border-left: 3px solid color-mix(in srgb, var(--success) 70%, transparent);
+}
+.day-context-row--break .day-context-row__title {
+  color: var(--success);
+}
 .day-context-row--gap .day-context-row__title {
   color: var(--warning);
 }

@@ -12,6 +12,12 @@ export function DayTimeline({ timeline }: { timeline: DayTimelineModel }) {
           <i className="day-timeline__swatch day-timeline__swatch--entry" />
           Partes
         </span>
+        {timeline.breaks.length ? (
+          <span>
+            <i className="day-timeline__swatch day-timeline__swatch--break" />
+            Descanso
+          </span>
+        ) : null}
         {timeline.unimputedSeconds >= 60 ? (
           <span>
             <i className="day-timeline__swatch day-timeline__swatch--gap" />
@@ -45,6 +51,14 @@ export function DayTimeline({ timeline }: { timeline: DayTimelineModel }) {
               title={gap.title}
             />
           ))}
+          {timeline.breaks.map((item) => (
+            <span
+              key={`break-${item.startMs}`}
+              className="day-timeline__break"
+              style={{ left: `${item.leftPercent}%`, width: `${item.widthPercent}%` }}
+              title={item.title}
+            />
+          ))}
           {timeline.entries.map((entry) => (
             <span
               key={entry.id}
@@ -57,11 +71,7 @@ export function DayTimeline({ timeline }: { timeline: DayTimelineModel }) {
         <div className="day-timeline__axis" aria-hidden="true">
           {timeline.ticks.map((tick) => {
             const align =
-              tick.leftPercent <= 0.1
-                ? 'start'
-                : tick.leftPercent >= 99.9
-                  ? 'end'
-                  : 'center';
+              tick.leftPercent <= 0.1 ? 'start' : tick.leftPercent >= 99.9 ? 'end' : 'center';
             return (
               <span
                 key={tick.ms}

@@ -1,4 +1,8 @@
 const messages: Record<string, string> = {
+  DESCANSOS_SOLAPADOS: 'Ese descanso se solapa con otro. Ajusta las horas o edita el existente.',
+  DESCANSO_DEMASIADO_LARGO: 'Un descanso puede durar como mucho 24 horas.',
+  DESCANSO_NO_DISPONIBLE: 'El descanso ya no está disponible. Actualiza los datos.',
+  MINUTOS_REQUERIDOS: 'Indica cuántas horas de asuntos propios aplicas ese día.',
   NOTA_DATOS_INVALIDOS: 'Revisa el título, el contenido y los vínculos de la nota.',
   NOTA_DEBE_CIFRARSE:
     'Tus notas están cifradas: desbloquea la bóveda con tu clave maestra para guardar.',

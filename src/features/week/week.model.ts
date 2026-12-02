@@ -7,7 +7,7 @@ import type {
   Workday,
   WorkspaceData,
 } from '../../domain/models';
-import { absencesOn } from '../../domain/calendar.ts';
+import { absencesOn, dayTargetSeconds } from '../../domain/calendar.ts';
 import { weekDates } from '../../domain/time.ts';
 import { attendanceDays } from '../../domain/attendance.ts';
 
@@ -26,6 +26,8 @@ export type CalendarDay = {
   absences: CalendarAbsence[];
   plannedTargetSeconds: number;
   targetSeconds: number;
+  /** Personal-matter time taken this day (already subtracted from the target). */
+  personalSeconds: number;
   workedSeconds: number;
   provisionalSeconds: number;
   blocks: WeekBlock[];
@@ -78,6 +80,8 @@ export function buildWeek(
     const dayBlocks = (blocks.get(date) ?? []).sort(
       (a, b) => Date.parse(a.entry.inicio_en) - Date.parse(b.entry.inicio_en),
     );
+    const planned = dayTargetSeconds(targets.get(index + 1) ?? 0, absences);
+    const target = dayTargetSeconds((jornada?.minutos_objetivo ?? 0) * 60, absences);
     return {
       date,
       name: local.toFormat('cccc'),
@@ -85,8 +89,12 @@ export function buildWeek(
       isFuture: date > today,
       jornada,
       absences,
-      plannedTargetSeconds: absences.length ? 0 : (targets.get(index + 1) ?? 0),
-      targetSeconds: absences.length ? 0 : (jornada?.minutos_objetivo ?? 0) * 60,
+      // A day with only personal hours still needs its workday row.
+      plannedTargetSeconds: absences.some((absence) => absence.tipo !== 'asuntos_propios')
+        ? 0
+        : (targets.get(index + 1) ?? 0),
+      targetSeconds: target.targetSeconds,
+      personalSeconds: jornada ? target.personalSeconds : planned.personalSeconds,
       workedSeconds: attendance[index]!.workedSeconds,
       provisionalSeconds: attendance[index]!.provisionalSeconds,
       blocks: dayBlocks,
@@ -104,6 +112,7 @@ export function buildWeek(
     entries: days.flatMap((day) => day.blocks),
     missingDays: days.filter((day) => day.plannedTargetSeconds > 0 && !day.jornada).length,
     targetSeconds: days.reduce((sum, day) => sum + day.targetSeconds, 0),
+    personalSeconds: days.reduce((sum, day) => sum + day.personalSeconds, 0),
     workedSeconds: days.reduce((sum, day) => sum + day.workedSeconds, 0),
   };
 }

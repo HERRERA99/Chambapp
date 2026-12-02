@@ -25,6 +25,8 @@ export function rpcForAction(action: CommandAction) {
   if (['guardar_ausencia', 'eliminar_ausencia', 'sincronizar_festivos'].includes(action))
     return 'chambapp_calendario';
   if (['imputar_partes', 'deshacer_imputacion'].includes(action)) return 'chambapp_imputaciones';
+  if (['guardar_descanso', 'eliminar_descanso'].includes(action)) return 'chambapp_descansos';
+  if (action === 'guardar_notas_tarea') return 'chambapp_notas_tarea';
   return 'chambapp_operar';
 }
 
@@ -104,6 +106,27 @@ export function isValidCommandResponse(
           data.proyecto_id === payload.proyecto_id &&
           data.boveda_generacion === payload.boveda_generacion &&
           (payload.version === undefined || data.version === Number(payload.version) + 1))
+    );
+  if (action === 'guardar_descanso' || action === 'eliminar_descanso')
+    return (
+      identifier(data.id) &&
+      (payload.id === undefined || data.id === payload.id) &&
+      timestamp(data.inicio_en) &&
+      timestamp(data.fin_en) &&
+      typeof data.version === 'number' &&
+      Number.isSafeInteger(data.version) &&
+      (action === 'eliminar_descanso'
+        ? data.version === payload.version
+        : Date.parse(data.inicio_en as string) === Date.parse(String(payload.inicio_en)) &&
+          Date.parse(data.fin_en as string) === Date.parse(String(payload.fin_en)))
+    );
+  if (action === 'guardar_notas_tarea')
+    return (
+      identifier(data.id) &&
+      data.id === payload.id &&
+      Array.isArray(data.notas_temporales) &&
+      typeof data.version === 'number' &&
+      data.version === Number(payload.version) + 1
     );
   if (action === 'sincronizar_festivos')
     return (

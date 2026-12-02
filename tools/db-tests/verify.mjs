@@ -10,6 +10,7 @@ import { verifyOdooStatus } from './odoo-status.mjs';
 import { verifyOdooImputations } from './odoo-imputations.mjs';
 import { verifySelectedStartAndCredentials } from './selected-start-and-credentials.mjs';
 import { verifyCalendar } from './calendar.mjs';
+import { verifyBreaksAndNotes } from './breaks-and-notes.mjs';
 import { verifyNotes } from './notes.mjs';
 import { verifyVault } from './vault.mjs';
 import { verifyLocalStorage } from './local-storage.mjs';
@@ -694,6 +695,7 @@ try {
   );
   await verifyAttendance({ admin, ca, cb, anonymous, client, rpc, expectError, ok });
   await verifyCalendar({ ca, cb, anonymous, noSession, rpc, expectError, ok });
+  await verifyBreaksAndNotes({ ca, cb, anonymous, noSession, rpc, expectError, ok });
   await verifyNotes({ admin, ca, cb, anonymous, noSession, client, rpc, expectError, ok });
   await verifyVault({ admin, client, rpc, expectError, ok });
   await verifyLocalStorage({ admin, client, rpc, expectError, ok });
@@ -731,7 +733,7 @@ try {
     await admin.query(`select c.relname,c.relrowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname in ('public','chambapp_private') and c.relkind='r'`)
   ).rows;
-  assert.equal(catalog.length, 18);
+  assert.equal(catalog.length, 19);
   assert.ok(catalog.every((x) => x.relrowsecurity));
   const unsafe = (
     await admin.query(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace

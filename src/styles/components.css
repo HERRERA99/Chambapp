@@ -863,6 +863,15 @@
 .stat--accent .stat__value {
   color: var(--accent-soft);
 }
+.stat__value[data-tone='success'] {
+  color: var(--success);
+}
+.stat__value[data-tone='warning'] {
+  color: var(--warning);
+}
+.stat__value[data-tone='danger'] {
+  color: var(--danger);
+}
 
 /* Tracker and overview. */
 .timer-display {
@@ -2614,4 +2623,68 @@
 }
 .menu-path__sep {
   color: var(--muted);
+}
+
+/* What saving an overlapping entry or a break does to the other entries. */
+.break-effects {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* Temporary notes of a task (plain text, kept on the task). */
+.temp-notes__form {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.temp-notes__form textarea {
+  flex: 1;
+  min-height: 44px;
+  resize: vertical;
+  font-family: var(--font-body);
+  font-size: 13px;
+}
+.temp-notes__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.temp-notes__list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.temp-notes__list li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.temp-notes__list .mono {
+  font-size: 10px;
+}
+.temp-notes__text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.temp-notes__item--done .temp-notes__text {
+  color: var(--dim);
+  text-decoration: line-through;
+}
+@media (max-width: 640px) {
+  .temp-notes__form {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }

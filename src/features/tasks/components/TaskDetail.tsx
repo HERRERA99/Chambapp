@@ -15,6 +15,8 @@ import { entryTotals } from '../../time-entries/entryTotals';
 import { EntryModal } from '../../time-entries/components/EntryModal';
 import { TaskForm } from './TaskForm';
 import { TaskEntries } from './TaskEntries';
+import { TemporaryNotes } from './TemporaryNotes';
+import { useWorkspace } from '../../workspace/useWorkspace';
 import { OdooLink } from './OdooLink';
 import { taskStatusLabels } from '../taskLabels';
 
@@ -28,6 +30,8 @@ export function TaskDetail({
   entries: TimeEntry[];
 }) {
   const { run, pending } = useCommand();
+  const { data } = useWorkspace();
+  const zone = data?.profile.zona_horaria ?? 'Europe/Madrid';
   const extension = useExtension();
   const sending = extension.lockReason({ taskIds: [task.id] });
   const tracker = useTracker();
@@ -221,6 +225,7 @@ export function TaskDetail({
           </div>
         ) : null}
       </Panel>
+      <TemporaryNotes task={task} zone={tracker.active?.zona_horaria ?? zone} />
       <TaskEntries
         task={task}
         entries={entries}

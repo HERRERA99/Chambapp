@@ -4,6 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/useAuth';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { executeCommand } from '../../lib/supabase/workspace.repository';
+import { planAroundBreaks } from '../../domain/overlap';
+import type { TimeEntry } from '../../domain/models';
 import { DataError, readableError } from '../../lib/supabase/errors';
 import { TrackerContext } from './useTracker';
 import {
@@ -91,9 +93,15 @@ function TrackerSession({
         }
         setQueued(operation);
         try {
-          await executeCommand(operation.action, operation.payload, undefined, userId);
+          const result = await executeCommand<{ ok?: boolean; parte?: TimeEntry }>(
+            operation.action,
+            operation.payload,
+            undefined,
+            userId,
+          );
           clearPending(scope, String(operation.payload.operacion_id));
           paused(operation.after === 'pause' ? operation.taskId : null);
+          if (operation.action === 'detener' && result?.parte) await cutAroundBreaks(result.parte);
         } catch (cause) {
           if (cause instanceof DataError && !cause.retryable)
             clearPending(scope, String(operation.payload.operacion_id));
@@ -114,6 +122,30 @@ function TrackerSession({
       setQueued(readPending(scope));
       inFlight.current = false;
       setBusy(false);
+    }
+  }
+
+  /** Breaks win over task time: a timer that ran over one is split around it. */
+  async function cutAroundBreaks(part: TimeEntry) {
+    const steps = planAroundBreaks(
+      {
+        id: part.id,
+        version: part.version,
+        tarea_id: part.tarea_id,
+        inicio_en: part.inicio_en,
+        fin_en: part.fin_en,
+        descripcion: part.descripcion,
+        imputado_en_odoo: part.imputado_en_odoo,
+      },
+      data?.breaks ?? [],
+    );
+    try {
+      for (const step of steps) await executeCommand(step.action, step.payload, undefined, userId!);
+    } catch (cause) {
+      // The stop is saved; only the cut failed. Say so without undoing the stop.
+      setError(
+        `Cronómetro detenido, pero no se pudo recortar el descanso: ${readableError(cause)}`,
+      );
     }
   }
 

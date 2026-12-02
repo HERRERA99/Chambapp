@@ -9,6 +9,8 @@ export interface Stat {
   icon: IconName;
   accent?: boolean;
   progress?: number;
+  /** Colours the value (e.g. the imputed % against its thresholds). */
+  tone?: 'success' | 'warning' | 'danger' | null;
 }
 
 export function StatGrid({ stats }: { stats: readonly Stat[] }) {
@@ -20,7 +22,9 @@ export function StatGrid({ stats }: { stats: readonly Stat[] }) {
             <span>{stat.label}</span>
             <Icon name={stat.icon} size={17} />
           </div>
-          <p className="stat__value">{stat.value}</p>
+          <p className="stat__value" data-tone={stat.tone ?? undefined}>
+            {stat.value}
+          </p>
           <p className="stat__detail">{stat.detail}</p>
           {stat.progress !== undefined ? (
             <Progress value={stat.progress} label={stat.label} />

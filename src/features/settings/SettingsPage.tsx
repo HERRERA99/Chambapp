@@ -10,6 +10,7 @@ import type { IconName } from '../../shared/ui/Icon';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { Button } from '../../shared/ui/Button';
 import { Panel, Notice } from '../../shared/ui/Panel';
+import { InputField } from '../../shared/ui/FormField';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { useCommand } from '../workspace/useCommand';
 import { WorkdaySettings } from './components/WorkdaySettings';
@@ -23,7 +24,12 @@ import { ServerBackupSettings } from './components/ServerBackupSettings';
 import { isLocalEdition } from '../../lib/edition';
 import { useExtension } from '../extension/useExtension';
 import '../vault/vault.css';
-import { initialSchedule, minimumScheduleMonday, profileDraft } from './settingsDraft';
+import {
+  initialSchedule,
+  minimumScheduleMonday,
+  parseAllowance,
+  profileDraft,
+} from './settingsDraft';
 import type { Profile, WorkspaceData } from '../../domain/models';
 
 type SectionId = 'perfil' | 'jornada' | 'redondeo' | 'datos' | 'extension' | 'seguridad';
@@ -55,7 +61,9 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
   const [message, setMessage] = useState<string | null>(null);
   const profileDirty = JSON.stringify(profile) !== JSON.stringify(baseline);
   const thresholdsDirty =
-    JSON.stringify(profile.imputationThresholds) !== JSON.stringify(baseline.imputationThresholds);
+    JSON.stringify(profile.imputationThresholds) !==
+      JSON.stringify(baseline.imputationThresholds) ||
+    profile.personalAllowance !== baseline.personalAllowance;
   const dirty = profileDirty || scheduleDirty;
   const changedElsewhere = data.profile.version !== version;
   const minimumDate = minimumScheduleMonday(data);
@@ -158,6 +166,11 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
       setError('Completa tu nombre y el nombre del Workspace.');
       return;
     }
+    const allowance = parseAllowance(profile.personalAllowance);
+    if (allowance === undefined) {
+      setError('Indica la bolsa de asuntos propios en horas (por ejemplo 20 o 22:30).');
+      return;
+    }
     const holidays = profile.holidays.pais || profile.holidays.region ? profile.holidays : null;
     if (holidays && !validHolidayPreference(holidays)) {
       setError('Introduce un código de país de dos letras. La región es opcional.');
@@ -223,6 +236,7 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
             aviso_copia_dias: profile.avisoCopiaDias,
             umbrales_imputacion: profile.imputationThresholds,
             festivos: holidays,
+            asuntos_propios_minutos_anuales: allowance,
           },
         });
         const saved = {
@@ -346,6 +360,25 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
               disabled={saving}
               data={data}
             />
+            <Panel title="Asuntos propios" icon="clock" className="settings-personal-hours">
+              <p className="muted section-intro">
+                Horas al año para asuntos personales. Tú eliges cuándo aplicarlas desde Calendario:
+                se restan del objetivo de ese día y de la semana.
+              </p>
+              <InputField
+                label="Bolsa anual (horas)"
+                inputMode="decimal"
+                placeholder="20:00"
+                hint="Vacío si no tienes una bolsa fija. Formato h:mm o decimal."
+                value={profile.personalAllowance}
+                disabled={saving}
+                onChange={(event) => {
+                  const personalAllowance = event.target.value;
+                  setProfile((current) => ({ ...current, personalAllowance }));
+                  setMessage(null);
+                }}
+              />
+            </Panel>
           </div>
           <div hidden={active !== 'redondeo'}>
             <RoundingSettings

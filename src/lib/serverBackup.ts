@@ -177,6 +177,15 @@ export function withoutRemovedTables(data: ServerData): ServerData {
   return { ...data, tablas };
 }
 
+/** Tables added after older copies were made: the server requires them, restored empty. */
+export const ADDED_TABLES = ['public.descansos'];
+
+export function withAddedTables(data: ServerData): ServerData {
+  const tablas = { ...data.tablas };
+  for (const name of ADDED_TABLES) tablas[name] ??= [];
+  return { ...data, tablas };
+}
+
 /** Counts shown before replacing everything. */
 export function summarize(data: ServerData) {
   const live = (table: string) =>

@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon';
 import { attendanceInPeriod } from '../../domain/attendance.ts';
+import { breakSecondsBetween, breaksBetween } from '../../domain/breaks.ts';
 import { readImputationThresholds } from '../../domain/imputationThresholds.ts';
 import type { ImputationThresholds } from '../../domain/imputationThresholds.ts';
 import type { WorkspaceData } from '../../domain/models';
@@ -80,6 +81,8 @@ export function buildWeekOverview(data: WorkspaceData, monday: string, today: st
         hasData: attendance.length > 0 || count > 0,
         provisional: attendance.some((record) => record.provisional),
         provisionalSeconds: day.provisionalSeconds,
+        breaks: breaksBetween(data.breaks ?? [], start, end),
+        breakSeconds: breakSecondsBetween(data.breaks ?? [], start, end),
         ...distribution(imputedSeconds, day.workedSeconds, thresholds),
         odoo: !count ? '—' : !sent ? 'Sin enviar' : sent === count ? 'Enviado' : 'Parcial',
       },
@@ -90,6 +93,18 @@ export function buildWeekOverview(data: WorkspaceData, monday: string, today: st
     canAdd: week.canAdd,
     missingDays: week.missingDays,
     targetSeconds: week.targetSeconds,
+    personalSeconds: week.personalSeconds,
+    breakSeconds: week.days.reduce((sum, day) => {
+      const midnight = DateTime.fromISO(day.date, { zone });
+      return (
+        sum +
+        breakSecondsBetween(
+          data.breaks ?? [],
+          midnight.toMillis(),
+          midnight.plus({ days: 1 }).toMillis(),
+        )
+      );
+    }, 0),
     reportDays: week.days,
     timesheetDays: timesheet.days,
     days,

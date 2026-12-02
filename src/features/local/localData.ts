@@ -18,10 +18,15 @@ import {
   localSnapshot,
   mutateLocal,
 } from '../../lib/local/runtime';
-import type { LocalImputation, LocalPart, LocalSnapshot } from '../../lib/local/types';
+import type { LocalImputation, LocalPart, LocalSnapshot, LocalTask } from '../../lib/local/types';
 import { LocalCommandError } from '../../lib/local/types';
 import { DataError, readableError } from '../../lib/supabase/errors';
-import { executeCommand, executeTransfer } from '../../lib/supabase/workspace.repository';
+import {
+  executeCloudCommand,
+  executeCommand,
+  executeTransfer,
+} from '../../lib/supabase/workspace.repository';
+import { getSupabase } from '../../lib/supabase/client';
 
 const asDataError = (cause: unknown) =>
   cause instanceof LocalCommandError
@@ -304,6 +309,7 @@ export async function moveProjectToCloud(userId: string, projectId: string) {
     },
     userId,
   );
+  await copyTaskNotesToCloud(tasks, userId);
   await mutateLocal((snapshot) => ({
     snapshot: {
       ...snapshot,
@@ -314,6 +320,34 @@ export async function moveProjectToCloud(userId: string, projectId: string) {
     result: null,
   }));
   await finishMove(userId, projectId);
+}
+
+/**
+ * The transfer copies tasks without their temporary notes: write them on the cloud
+ * copies before the local ones are removed. Safe to repeat (it replaces the list).
+ */
+async function copyTaskNotesToCloud(tasks: readonly LocalTask[], userId: string) {
+  const withNotes = tasks.filter((row) => row.notas_temporales?.length);
+  if (!withNotes.length) return;
+  const { data, error } = await getSupabase()
+    .from('tareas')
+    .select('id,version')
+    .in(
+      'id',
+      withNotes.map((row) => row.id),
+    );
+  if (error) throw new DataError(readableError(error), true, error.code, error.message);
+  const versions = new Map((data ?? []).map((row) => [row.id, row.version]));
+  for (const row of withNotes) {
+    const version = versions.get(row.id);
+    if (version === undefined) continue;
+    await executeCloudCommand(
+      'guardar_notas_tarea',
+      { id: row.id, version, notas: row.notas_temporales ?? [] },
+      undefined,
+      userId,
+    );
+  }
 }
 
 /** Second half of a move: clean the origin and mark it done. Safe to repeat. */

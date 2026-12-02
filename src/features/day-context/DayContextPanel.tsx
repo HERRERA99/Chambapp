@@ -68,7 +68,7 @@ export function DayContextPanel({
   } catch {
     context = null;
   }
-  const timeline = context ? buildDayContextTimeline(context, now) : null;
+  const timeline = context ? buildDayContextTimeline(context, now, data.breaks ?? []) : null;
   const attendanceSeconds = timeline?.attendanceSeconds ?? context?.attendanceSeconds ?? 0;
   const entrySeconds = timeline?.entrySeconds ?? context?.entrySeconds ?? 0;
   const unimputedSeconds = timeline?.unimputedSeconds ?? 0;

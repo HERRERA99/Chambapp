@@ -147,6 +147,7 @@ test('profile drafts retain valid saved preferences and safely default incompati
     avisoCopiaDias: 7,
     imputationThresholds: { verdeDesde: 90, ambarDesde: 85, maximo: 100 },
     holidays: { pais: '', region: '' },
+    personalAllowance: '',
   });
   data.profile.preferencias = { workspace: { nested: true }, especialidad: 42 };
   assert.equal(profileDraft(data).workspace, 'Mi Workspace');

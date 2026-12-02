@@ -1,10 +1,12 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { DateTime } from 'luxon';
 import { mondayForDate } from '../../domain/time';
+import type { Break } from '../../domain/models';
 import { Button, ButtonLink, IconButton } from '../../shared/ui/Button';
 import { DataTable } from '../../shared/ui/DataTable';
 import { Icon } from '../../shared/ui/Icon';
 import { Notice, Panel } from '../../shared/ui/Panel';
+import { StatGrid } from '../../shared/ui/StatGrid';
 import { AttendanceChart } from '../attendance/AttendanceChart';
 import { HeraDayBadge, HeraDayDetails } from '../attendance/AttendanceHeraRequests';
 import { useAttendance } from '../attendance/useAttendance';
@@ -12,6 +14,7 @@ import type { HeraChangeRequest } from '../extension/heraRequests';
 import { formatHoursMinutes } from '../extension/protocol';
 import { useExtension } from '../extension/useExtension';
 import { EntryModal } from '../time-entries/components/EntryModal';
+import { BreakModal } from '../breaks/BreakModal';
 import { TimesheetGroups } from '../timesheet/components/TimesheetGroups';
 import { useTimesheetOdoo } from '../timesheet/useTimesheetOdoo';
 import { useCommand } from '../workspace/useCommand';
@@ -84,6 +87,8 @@ export default function WeekOverviewPage() {
   const [selectedMonday, setSelectedMonday] = useState<string | null>(null);
   const [selectedDay, setSelectedDay] = useState<string | null>();
   const [entryDate, setEntryDate] = useState<string | null>(null);
+  const [breakDate, setBreakDate] = useState<string | null>(null);
+  const [breakItem, setBreakItem] = useState<{ date: string; item: Break } | null>(null);
   const menu = useRef<HTMLDetailsElement>(null);
   const zone = data?.profile.zona_horaria ?? 'Europe/Madrid';
   const today = DateTime.fromISO(now, { zone }).toISODate()!;
@@ -147,20 +152,32 @@ export default function WeekOverviewPage() {
   return (
     <div className="page-stack week-page week-overview">
       {odoo.dialogs}
-      <header className="week-overview__header">
-        <h1>{title}</h1>
-        <div className="week-overview__actions" role="group" aria-label="Cambiar de semana">
-          <IconButton icon="left" label="Semana anterior" onClick={() => moveWeek(-1)} />
-          <Button
-            variant="ghost"
-            disabled={monday === currentMonday}
-            onClick={() => navigateWeek(null)}
-          >
-            Hoy
-          </Button>
-          <IconButton icon="right" label="Semana siguiente" onClick={() => moveWeek(1)} />
+      <header className="page-header week-overview__header">
+        <div>
+          <p className="eyebrow">Operaciones / Semana</p>
+          <h1>{title}</h1>
+          <div className="dashboard-header__meta">
+            <p className="page-description">{summaryDetail}</p>
+            <div className="dashboard-day-nav" role="group" aria-label="Cambiar de semana">
+              <IconButton icon="left" label="Semana anterior" onClick={() => moveWeek(-1)} />
+              <Button
+                variant="ghost"
+                disabled={monday === currentMonday}
+                onClick={() => navigateWeek(null)}
+              >
+                Hoy
+              </Button>
+              <IconButton icon="right" label="Semana siguiente" onClick={() => moveWeek(1)} />
+            </div>
+          </div>
         </div>
-        <div className="week-overview__actions week-overview__tools">
+        <div className="page-actions week-overview__tools">
+          <Button
+            icon="coffee"
+            onClick={() => setBreakDate(openDay ?? (monday === currentMonday ? today : monday))}
+          >
+            Descanso
+          </Button>
           <Button
             id="timesheet-send-week"
             icon="send"
@@ -249,17 +266,50 @@ export default function WeekOverviewPage() {
           {odoo.actionError}
         </p>
       ) : null}
-      <section className="week-overview__summary" aria-label="Balance semanal">
-        <strong
-          className="mono"
-          data-tone={week.total.tone ?? undefined}
-          data-empty={totalEmpty ? 'true' : undefined}
-          aria-label={`Porcentaje imputado de la semana: ${totalEmpty ? 'sin datos' : percentLabel(week.total.imputedPercent)}`}
-        >
-          {percentLabel(week.total.imputedPercent)}
-        </strong>
-        <span className="muted">{summaryDetail}</span>
-      </section>
+      <StatGrid
+        stats={[
+          {
+            label: '% imputado',
+            value: percentLabel(week.total.imputedPercent),
+            detail: totalEmpty ? 'Sin fichajes esta semana' : 'Imputado sobre fichado',
+            icon: 'gauge',
+            tone: week.total.tone,
+          },
+          {
+            label: 'Fichado',
+            value: hoursMinutes(week.total.workedSeconds),
+            detail:
+              week.targetSeconds > 0
+                ? `de ${hoursMinutes(week.targetSeconds)} de jornada${
+                    week.personalSeconds > 0
+                      ? ` (−${hoursMinutes(week.personalSeconds)} asuntos propios)`
+                      : ''
+                  }`
+                : 'Sin objetivo semanal',
+            icon: 'clock',
+            ...(week.targetSeconds > 0
+              ? {
+                  progress: Math.min(100, (week.total.workedSeconds * 100) / week.targetSeconds),
+                }
+              : {}),
+          },
+          {
+            label: 'Imputado',
+            value: hoursMinutes(week.total.imputedSeconds),
+            detail: 'Redondeado por tarea y día, como en Odoo',
+            icon: 'wallet',
+            accent: true,
+          },
+          {
+            label: 'Descansos',
+            value: hoursMinutes(week.breakSeconds),
+            detail: hasSendable
+              ? `${formatHoursMinutes(odoo.sendableMinutes)} pendientes de enviar a Odoo`
+              : 'Nada pendiente de enviar a Odoo',
+            icon: 'coffee',
+          },
+        ]}
+      />
       <Panel className="week-overview__chart">
         <AttendanceChart days={week.days} today={today} />
       </Panel>
@@ -282,6 +332,11 @@ export default function WeekOverviewPage() {
                     task: item.title,
                     start: item.entry.inicio_en,
                     end: item.entry.fin_en,
+                  })),
+                  breaks: day.breaks.map((item) => ({
+                    id: item.id,
+                    start: item.inicio_en,
+                    end: item.fin_en,
                   })),
                   zone,
                   now,
@@ -397,6 +452,34 @@ export default function WeekOverviewPage() {
                             ) : (
                               <p className="muted">Sin fichajes</p>
                             )}
+                            <ul className="week-overview__breaks" aria-label="Descansos">
+                              {day.breaks.map((item) => (
+                                <li key={item.id}>
+                                  <Icon name="coffee" size={13} />
+                                  <span>
+                                    Descanso{' '}
+                                    <span className="mono">
+                                      {formatClockShort(item.inicio_en, zone)}–
+                                      {formatClockShort(item.fin_en, zone)}
+                                    </span>
+                                    {item.nota ? ` · ${item.nota}` : ''}
+                                  </span>
+                                  <IconButton
+                                    icon="edit"
+                                    label="Editar descanso"
+                                    onClick={() => setBreakItem({ date: day.date, item })}
+                                  />
+                                </li>
+                              ))}
+                            </ul>
+                            <Button
+                              variant="ghost"
+                              icon="coffee"
+                              className="week-overview__detail-action"
+                              onClick={() => setBreakDate(day.date)}
+                            >
+                              Añadir descanso
+                            </Button>
                           </section>
                           <section
                             className="week-overview__detail-block"
@@ -471,6 +554,14 @@ export default function WeekOverviewPage() {
       </Panel>
       <WeekReport days={week.reportDays} entries={week.entries} />
       {entryDate ? <EntryModal open date={entryDate} onClose={() => setEntryDate(null)} /> : null}
+      {breakDate ? <BreakModal date={breakDate} onClose={() => setBreakDate(null)} /> : null}
+      {breakItem ? (
+        <BreakModal
+          date={breakItem.date}
+          item={breakItem.item}
+          onClose={() => setBreakItem(null)}
+        />
+      ) : null}
     </div>
   );
 }

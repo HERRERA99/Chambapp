@@ -2,23 +2,12 @@
   gap: 14px;
 }
 
-.week-overview__header,
 .week-overview__actions,
-.week-overview__summary,
 .week-overview__detail-header,
 .week-overview__day-label {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.week-overview__header {
-  flex-wrap: wrap;
-}
-
-.week-overview__header h1 {
-  margin: 0;
-  font-size: clamp(1.2rem, 2.3vw, 1.65rem);
 }
 
 .week-overview__actions {
@@ -62,39 +51,6 @@
 .week-overview__menu-items .button {
   justify-content: flex-start;
   white-space: nowrap;
-}
-
-.week-overview__summary {
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-}
-
-.week-overview__summary strong {
-  font-size: clamp(1.75rem, 3.6vw, 2.4rem);
-  font-weight: 600;
-  line-height: 1;
-}
-
-.week-overview__summary strong[data-empty='true'] {
-  color: var(--dim);
-  font-weight: 500;
-}
-
-.week-overview__summary > span {
-  font-size: 0.85rem;
-}
-
-.week-overview__summary strong[data-tone='success'] {
-  color: var(--success);
-}
-
-.week-overview__summary strong[data-tone='warning'] {
-  color: var(--warning);
-}
-
-.week-overview__summary strong[data-tone='danger'] {
-  color: var(--danger);
 }
 
 /* Compact chart panel kept at or under ~220 px total height. */
@@ -510,10 +466,6 @@
     gap: 12px;
   }
 
-  .week-overview__header h1 {
-    flex: 1 1 100%;
-  }
-
   .week-overview__chart.panel {
     padding: 12px;
   }
@@ -684,4 +636,45 @@
 .week-overview__detail-content {
   border-top: 0;
   padding-top: 4px;
+}
+
+/* Breaks (descansos): above the attendance, below the entries. */
+.day-timeline__break {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  min-width: 2px;
+  border: 1px solid color-mix(in srgb, var(--success) 50%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--success) 22%, transparent);
+}
+
+.day-timeline__swatch--break {
+  background: color-mix(in srgb, var(--success) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--success) 55%, transparent);
+}
+
+.week-overview__breaks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-overview__breaks li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.week-overview__breaks .icon {
+  color: var(--success);
+}
+
+.week-overview__detail-block > .week-overview__detail-action.button {
+  justify-self: start;
 }
