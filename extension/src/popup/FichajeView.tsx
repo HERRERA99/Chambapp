@@ -5,10 +5,26 @@ import type { HeraSyncResult, HeraWeekPreview, HeraWeekResult } from '../shared/
 import { HERA_ORIGIN, HERA_URL } from '../shared/hera';
 import type { AttendanceRow } from '../shared/hera';
 import { originPattern } from '../shared/patterns';
-import { Button, ErrorText, Notice } from '../shared/ui';
+import { Button, ErrorText, IconButton, Notice } from '../shared/ui';
 import { errorMessage } from '../shared/feedback';
 
 const KIND = { entrada: 'Entrada', salida: 'Salida' } as const;
+
+/** Monday (yyyy-mm-dd) of the week that contains `date`. */
+function mondayOf(date: DateTime) {
+  return date
+    .startOf('day')
+    .minus({ days: date.weekday - 1 })
+    .toISODate()!;
+}
+
+function weekLabel(monday: string) {
+  const start = DateTime.fromISO(monday, { locale: 'es' });
+  const end = start.plus({ days: 6 });
+  return start.month === end.month
+    ? `${start.toFormat('d')}–${end.toFormat('d LLL yyyy')}`
+    : `${start.toFormat('d LLL')} – ${end.toFormat('d LLL yyyy')}`;
+}
 
 /** What Hera shows for each day and what was done with it (applied on its own). */
 function WeekPreview({ preview }: { preview: HeraWeekPreview }) {
@@ -58,6 +74,8 @@ export function FichajeView() {
   const [preview, setPreview] = useState<HeraWeekPreview | null>(null);
   const [weekResult, setWeekResult] = useState<HeraWeekResult | null>(null);
   const [requestsCount, setRequestsCount] = useState<number | null>(null);
+  const currentMonday = mondayOf(DateTime.now());
+  const [monday, setMonday] = useState(currentMonday);
   const origins = [originPattern(HERA_ORIGIN)];
 
   useEffect(() => {
@@ -93,7 +111,12 @@ export function FichajeView() {
     setWeekResult(null);
     setRequestsCount(null);
     try {
-      const next = await ask<HeraWeekPreview>({ type: 'hera-week-preview' });
+      // This week goes without a Monday: the background resolves it in the profile zone,
+      // which may differ from this browser's.
+      const next = await ask<HeraWeekPreview>({
+        type: 'hera-week-preview',
+        ...(monday === currentMonday ? {} : { monday }),
+      });
       setPreview(next);
       const changes = next.days.reduce(
         (sum, day) => sum + day.create.length + day.update.length,
@@ -154,6 +177,23 @@ export function FichajeView() {
       >
         {busy ? 'Leyendo Hera…' : 'Añadir mi último fichaje'}
       </Button>
+      <div className="row" role="group" aria-label="Semana a recuperar">
+        <IconButton
+          icon="left"
+          label="Semana anterior"
+          disabled={weekBusy !== null}
+          onClick={() => setMonday(DateTime.fromISO(monday).minus({ weeks: 1 }).toISODate()!)}
+        />
+        <span className="mono hera-week-label" aria-live="polite">
+          {monday === currentMonday ? 'Esta semana' : weekLabel(monday)}
+        </span>
+        <IconButton
+          icon="right"
+          label="Semana siguiente"
+          disabled={weekBusy !== null || monday >= currentMonday}
+          onClick={() => setMonday(DateTime.fromISO(monday).plus({ weeks: 1 }).toISODate()!)}
+        />
+      </div>
       <Button
         block
         disabled={busy || weekBusy !== null || permission !== true}

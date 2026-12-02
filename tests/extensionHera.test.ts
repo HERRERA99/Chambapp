@@ -172,19 +172,46 @@ test('pairs one or two registered shifts in the order received', () => {
   ]);
 });
 
-test('an incomplete Hera day never schedules writes, even if some pairs are complete', () => {
-  for (const [accesses, reason] of [
-    [[...first, entrada('13:00')], /no tiene salida/],
-    [[salida('12:00')], /salida sin entrada/],
-    [[entrada('08:00'), entrada('09:00')], /dos entradas/],
-    [[entrada('08:00'), salida('08:00')], /posterior/],
+test('an incomplete Hera day only brings the complete pairs read before the problem', () => {
+  for (const [accesses, reason, created] of [
+    [[...first, entrada('13:00')], /no tiene salida/, [shift('08:00', '12:00')]],
+    [[salida('12:00')], /salida sin entrada/, []],
+    [[entrada('08:00'), entrada('09:00')], /dos entradas/, []],
+    [[entrada('08:00'), salida('08:00')], /posterior/, []],
+    [[...first, entrada('13:00'), entrada('14:00')], /dos entradas/, [shift('08:00', '12:00')]],
   ] as const) {
     const plan = planDay([], [...accesses]);
     assert.equal(plan.status, 'incomplete');
     assert.match(plan.message!, reason);
-    assert.deepEqual(plan.create, []);
+    assert.deepEqual(plan.create, created);
     assert.deepEqual(plan.update, []);
   }
+  // A Chambapp row after the last complete pair is unknown to Hera: never updated.
+  const afternoon = { id: 'late', version: 1, ...shift('13:00', '15:00') };
+  const plan = planDay([afternoon], [...first, entrada('13:00')]);
+  assert.deepEqual(plan.update, []);
+  assert.deepEqual(plan.create, [shift('08:00', '12:00')]);
+});
+
+test('a chosen week runs Monday to Sunday and never past today', () => {
+  const today = DateTime.fromISO('2026-11-12T10:00', { zone });
+  assert.deepEqual(heraWeekDates(today, '2026-11-02'), [
+    '2026-11-02',
+    '2026-11-03',
+    '2026-11-04',
+    '2026-11-05',
+    '2026-11-06',
+    '2026-11-07',
+    '2026-11-08',
+  ]);
+  assert.deepEqual(heraWeekDates(today, monday), [
+    monday,
+    '2026-11-10',
+    '2026-11-11',
+    '2026-11-12',
+  ]);
+  assert.throws(() => heraWeekDates(today, '2026-11-16'), /ya haya empezado/);
+  assert.throws(() => heraWeekDates(today, '2026-11-03'), /ya haya empezado/);
 });
 
 test('creates missing shifts and treats touching endpoints as non-overlapping', () => {
@@ -398,4 +425,12 @@ test('discards malformed request rows and caps long text fields', () => {
   assert.equal(items[0]?.reason.length, 1000);
   assert.equal(items[0]?.statusText.length, 120);
   assert.throws(() => normalizeHeraRequests(null), /solicitudes no válidas/);
+});
+
+test('an incomplete day never shrinks a clock-in that reaches past the known pairs', () => {
+  const allDay = { id: 'all-day', version: 1, ...shift('08:00', '17:00') };
+  const plan = planDay([allDay], [...first, entrada('13:00')]);
+  assert.equal(plan.status, 'incomplete');
+  assert.deepEqual(plan.update, []);
+  assert.deepEqual(plan.create, []);
 });

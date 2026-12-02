@@ -92,7 +92,8 @@ export type PopupRequest =
   | { type: 'odoo-origin-set'; origin: string | null }
   | { type: 'backend-set'; backend: Backend; localOrigin: string }
   | { type: 'hera-sync' }
-  | { type: 'hera-week-preview' }
+  /** monday: yyyy-mm-dd of the chosen week; absent for this week (or last, on Mondays). */
+  | { type: 'hera-week-preview'; monday?: string }
   | { type: 'hera-week-apply'; previewId: string }
   | { type: 'hera-requests-refresh' }
   | { type: 'vault-unlock'; password: string }
@@ -134,6 +135,8 @@ export type HeraWeekPreview = {
   zone: string;
   days: HeraDayPlan[];
   requestsError?: string;
+  /** Days read from Hera (yyyy-mm-dd). */
+  dates: string[];
 };
 export type HeraWeekResult = {
   created: number;

@@ -135,15 +135,35 @@ export type HeraDayPlan = {
 };
 
 /**
- * Dates in the user's zone, ending today. On Mondays, the whole previous week and today;
- * on other days, from this week's Monday to today.
+ * Dates in the user's zone, never after today.
+ * - With a chosen week (`monday`, yyyy-mm-dd of a Monday): that week, Monday to Sunday,
+ *   cut at today for the current week.
+ * - Without one: on Mondays, the whole previous week and today; on other days, from this
+ *   week's Monday to today.
  */
-export function heraWeekDates(today: DateTime): string[] {
+export function heraWeekDates(today: DateTime, monday?: string): string[] {
   const day = today.startOf('day');
+  if (monday !== undefined) {
+    const start = DateTime.fromISO(monday, { zone: today.zone });
+    if (!isHeraMonday(monday) || !start.isValid || start > day)
+      throw new Error('Elige una semana que ya haya empezado.');
+    const last = DateTime.min(start.plus({ days: 6 }), day);
+    const count = Math.round(last.diff(start, 'days').days);
+    return Array.from({ length: count + 1 }, (_, index) =>
+      start.plus({ days: index }).toISODate()!,
+    );
+  }
   const count = day.weekday === 1 ? 7 : day.weekday - 1;
   return Array.from({ length: count + 1 }, (_, index) =>
     day.minus({ days: count - index }).toISODate()!,
   );
+}
+
+/** yyyy-mm-dd of a Monday. */
+export function isHeraMonday(value: unknown): value is string {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = DateTime.fromISO(value, { zone: 'utc' });
+  return date.isValid && date.weekday === 1;
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -264,10 +284,28 @@ function planHeraDay(
     };
   const { segments, message } = pairHeraAccesses(day, zone, allowOpen);
   plan.segments = segments;
-  if (message) return { ...plan, status: 'incomplete', message };
+  // An inconsistent day (a missing exit, two entries in a row…) still brings the
+  // complete pairs read before the problem; the rest waits until Hera is fixed.
+  if (message && segments.length === 0) return { ...plan, status: 'incomplete', message };
+  if (message) {
+    plan.status = 'incomplete';
+    plan.message = `${message} Solo se recuperan los tramos completos anteriores.`;
+  }
 
-  const matches = segments.map((segment) =>
-    rows.filter((row) => matchesSegment(row, segment, segments)),
+  // Past the last complete pair Hera says nothing reliable: rows that start there, or
+  // reach into it, are never touched, and pairs overlapping such a row are left alone.
+  let planned = segments;
+  if (message) {
+    const last = segments.at(-1)!;
+    const known = ms(last.fin_en ?? last.inicio_en);
+    const reaching = rows.filter(
+      (row) => ms(row.inicio_en) < known && (row.fin_en === null || ms(row.fin_en) > known),
+    );
+    rows = rows.filter((row) => ms(row.inicio_en) < known && !reaching.includes(row));
+    planned = segments.filter((segment) => !reaching.some((row) => overlaps(row, segment)));
+  }
+  const matches = planned.map((segment) =>
+    rows.filter((row) => matchesSegment(row, segment, planned)),
   );
   plan.onlyChambapp = rows.filter((row) => !segments.some((segment) => overlaps(row, segment)));
   if (segments.length === 0) return { ...plan, status: 'empty', message: 'Sin fichajes en Hera.' };
@@ -279,7 +317,7 @@ function planHeraDay(
       message: 'Hay fichajes solapados sin una correspondencia única entre Hera y Chambapp.',
     };
 
-  segments.forEach((segment, index) => {
+  planned.forEach((segment, index) => {
     const row = matches[index]?.[0];
     if (!row) plan.create.push(segment);
     else if (

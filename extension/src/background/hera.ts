@@ -382,19 +382,24 @@ type StoredPreview = {
   zone: string;
   hera: ReturnType<typeof normalizeHeraWeek>;
   signature: string;
+  /** Week chosen in the popup (its Monday); absent for the default period. */
+  monday?: string;
 };
 
-export async function previewHeraWeek(): Promise<HeraWeekPreview> {
+/** Today in the profile zone (yyyy-mm-dd): the only day that may stay open. */
+const todayIn = (zone: string) => DateTime.now().setZone(zone).toISODate()!;
+
+export async function previewHeraWeek(monday?: string): Promise<HeraWeekPreview> {
   const session = await requireSession();
   const zone = await readProfileZone(session);
   const today = DateTime.now().setZone(zone);
   if (!today.isValid) throw new Error('La zona horaria de tu perfil no es válida.');
-  const dates = heraWeekDates(today);
+  const dates = heraWeekDates(today, monday);
   const [{ days: hera, requestsError }, rows] = await Promise.all([
     readHeraWeek(dates, session.account),
     readWeekRows(session, dates, zone),
   ]);
-  const plan = heraWeekPlan(hera, rows, zone, dates.at(-1));
+  const plan = heraWeekPlan(hera, rows, zone, todayIn(zone));
   const id = crypto.randomUUID();
   const preview: StoredPreview = {
     id,
@@ -402,11 +407,12 @@ export async function previewHeraWeek(): Promise<HeraWeekPreview> {
     zone,
     hera,
     signature: heraWeekPlanSignature(plan),
+    ...(monday ? { monday } : {}),
   };
   // Keep the latest preview available if the service worker goes idle.
   if (applyingWeek) throw new Error(APPLYING_WEEK);
   await chrome.storage.session.set({ [WEEK_PREVIEW_KEY]: preview });
-  return { id, zone, days: plan.days, requestsError };
+  return { id, zone, days: plan.days, requestsError, dates };
 }
 
 export async function applyHeraWeek(id: string): Promise<HeraWeekResult> {
@@ -420,7 +426,7 @@ export async function applyHeraWeek(id: string): Promise<HeraWeekResult> {
     if (session.account !== preview.account) throw new Error(REPEAT_PREVIEW);
     const zone = await readProfileZone(session);
     if (zone !== preview.zone) throw new Error(`Ha cambiado la zona del perfil. ${REPEAT_PREVIEW}`);
-    const dates = heraWeekDates(DateTime.now().setZone(zone));
+    const dates = heraWeekDates(DateTime.now().setZone(zone), preview.monday);
     if (
       dates.length !== preview.hera.length ||
       dates.some((date, index) => date !== preview.hera[index]?.date)
@@ -431,7 +437,7 @@ export async function applyHeraWeek(id: string): Promise<HeraWeekResult> {
       preview.hera,
       await readWeekRows(session, dates, zone),
       zone,
-      dates.at(-1),
+      todayIn(zone),
     );
     if (preview.signature !== heraWeekPlanSignature(plan))
       throw new Error(`Han cambiado los fichajes de Chambapp. ${REPEAT_PREVIEW}`);
