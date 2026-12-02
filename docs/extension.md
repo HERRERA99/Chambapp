@@ -67,6 +67,8 @@ La pestaña **Fichaje** del popup añade tu último fichaje de Hera (`https://ne
 - Una **ENTRADA** abre un fichaje a esa hora (en tu zona horaria).
 - Una **SALIDA** cierra el fichaje abierto a esa hora.
 
+**Recuperar fichajes de la semana** compara los accesos de Hera con Chambapp y añade todos los fichajes disponibles de la semana que elijas con las flechas (de lunes a domingo, nunca días futuros; por defecto, esta semana). En el día de hoy, una última entrada sin salida abre (o mantiene) un fichaje abierto. Si un día anterior está incompleto en Hera (falta una salida, hay dos entradas seguidas…), se recuperan los tramos completos anteriores al problema y el resto de ese día no se toca.
+
 Si ya está registrado, no lo duplica. Si no encaja (por ejemplo, una salida sin entrada abierta, una entrada con otra abierta o anterior a fichajes ya guardados), lo explica y no cambia nada. Necesita el permiso de host para Hera, incluido en el manifiesto; en Firefox, si falta, la sección ofrece «Conceder permiso».
 
 ### Conexión: nube o Chambapp local

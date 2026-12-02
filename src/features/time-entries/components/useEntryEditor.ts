@@ -7,6 +7,10 @@ import { DataError } from '../../../lib/supabase/errors';
 import { useFeedback } from '../../../shared/feedback/FeedbackContext';
 import { useCommand } from '../../workspace/useCommand';
 import { useExtension } from '../../extension/useExtension';
+import { planEntry } from '../../../domain/overlap';
+import type { OverlapPlan } from '../../../domain/overlap';
+import { useCommandSequence } from '../../workspace/useCommandSequence';
+import { plannedEntries } from '../overlapPlanning';
 
 export function useEntryEditor({
   data,
@@ -21,7 +25,9 @@ export function useEntryEditor({
   date?: string;
   onClose: () => void;
 }) {
-  const { run, pending } = useCommand();
+  const { run, pending: single } = useCommand();
+  const sequence = useCommandSequence();
+  const pending = single || sequence.pending;
   const notify = useFeedback();
   const extension = useExtension();
   const zone = entry?.zona_horaria ?? data.profile.zona_horaria;
@@ -50,6 +56,8 @@ export function useEntryEditor({
   const [targetZone, setTargetZone] = useState<string | null>(null);
   const [acceptZone, setAcceptZone] = useState(false);
   const interval = entry?.intervalo_redondeo_minutos ?? data.profile.intervalo_redondeo_minutos;
+  // A running timer counts until "now" for the overlap preview; fixed while the form is open.
+  const [openedAt] = useState(() => Date.now());
 
   function updateProject(value: string) {
     setProjectId(value);
@@ -91,14 +99,30 @@ export function useEntryEditor({
         throw new Error('La fecha y hora de fin deben ser posteriores al inicio.');
       if (targetZone && !acceptZone)
         throw new Error('Confirma el cambio de zona horaria antes de guardar.');
-      await run(entry ? 'editar_parte' : 'crear_parte', {
-        ...(entry ? { id: entry.id, version: entry.version } : {}),
+      const payload = {
         tarea_id: selectedTask,
         inicio_en: inicio,
         fin_en: fin,
         descripcion: description.trim() || null,
         imputado_en_odoo: imputedInOdoo,
         ...(targetZone && acceptZone ? { confirmar_zona: targetZone } : {}),
+      };
+      const plan = unchangedInterval ? null : planFor(inicio, fin, payload);
+      if (plan && !plan.ok) throw new Error(plan.reason);
+      if (plan?.adjusted) {
+        // Overlaps: the longer entry yields and breaks always win (domain/overlap.ts).
+        await sequence.runSteps(plan.steps);
+        notify(
+          plan.affected.length
+            ? `Parte guardado; ${plan.affected.length === 1 ? 'se ajustó 1 parte solapado' : `se ajustaron ${plan.affected.length} partes solapados`}.`
+            : 'Parte guardado en varios tramos alrededor de los partes y descansos existentes.',
+        );
+        onClose();
+        return;
+      }
+      await run(entry ? 'editar_parte' : 'crear_parte', {
+        ...(entry ? { id: entry.id, version: entry.version } : {}),
+        ...payload,
       });
       notify(entry ? 'Parte actualizado.' : 'Parte de horas creado.');
       onClose();
@@ -118,6 +142,36 @@ export function useEntryEditor({
     }
   }
 
+  function planFor(
+    inicio: string,
+    fin: string,
+    payload: Record<string, string | number | boolean | null>,
+  ): OverlapPlan {
+    return planEntry({
+      draft: { start: Date.parse(inicio), end: Date.parse(fin) },
+      draftId: entry?.id ?? null,
+      draftVersion: entry?.version ?? null,
+      draftPayload: payload,
+      entries: plannedEntries(data, (id) => extension.lockReason({ entryIds: [id] })),
+      breaks: data.breaks ?? [],
+      now: openedAt,
+    });
+  }
+
+  /** What saving would do to overlapping entries, for the form (null while incomplete). */
+  let overlapPlan: OverlapPlan | null = null;
+  try {
+    const inicio = exactStart();
+    const fin = exactEnd();
+    if (
+      Date.parse(fin) > Date.parse(inicio) &&
+      !(entry?.inicio_en === inicio && entry.fin_en === fin)
+    )
+      overlapPlan = planFor(inicio, fin, { tarea_id: selectedTask });
+  } catch {
+    overlapPlan = null;
+  }
+
   let duration: number | null = null;
   try {
     const inicio = exactStart();
@@ -134,6 +188,7 @@ export function useEntryEditor({
   return {
     pending,
     submit,
+    overlapPlan,
     zone,
     interval,
     availableTasks,

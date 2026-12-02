@@ -1,5 +1,6 @@
 import type {
   Attendance,
+  Break,
   CalendarAbsence,
   CredentialRow,
   NoteRow as NoteRowModel,
@@ -11,6 +12,7 @@ import type {
 import { validDateRange } from '../../domain/calendar.ts';
 import type { Database } from './database.types';
 import { isOdooId, isOdooUrl } from '../../domain/odoo.ts';
+import { isTaskNoteList } from '../../domain/taskNotes.ts';
 
 type Tables = Database['public']['Tables'];
 type EntryRow = Database['public']['Views']['partes_detalle']['Row'];
@@ -72,7 +74,10 @@ export function assertNote(row: NoteRow): asserts row is NoteRowModel {
 
 export function assertAbsence(row: Tables['ausencias']['Row']): asserts row is CalendarAbsence {
   if (
-    !['festivo', 'vacaciones'].includes(row.tipo) ||
+    !['festivo', 'vacaciones', 'asuntos_propios'].includes(row.tipo) ||
+    (row.tipo === 'asuntos_propios'
+      ? !Number.isSafeInteger(row.minutos) || (row.minutos ?? 0) < 1 || row.inicio !== row.fin
+      : row.minutos != null) ||
     !['manual', 'nager'].includes(row.fuente) ||
     !validDateRange(row.inicio, row.fin) ||
     typeof row.titulo !== 'string' ||
@@ -109,6 +114,19 @@ export function assertTask(row: Tables['tareas']['Row']): asserts row is Task {
   ) {
     throw new Error('La tarea contiene datos de Odoo no válidos.');
   }
+  if (row.notas_temporales != null && !isTaskNoteList(row.notas_temporales))
+    throw new Error('La tarea contiene notas temporales no válidas.');
+}
+
+export function assertBreak(row: Tables['descansos']['Row']): asserts row is Break {
+  if (
+    typeof row.id !== 'string' ||
+    !Number.isFinite(Date.parse(row.inicio_en)) ||
+    !(Date.parse(row.fin_en) > Date.parse(row.inicio_en)) ||
+    !Number.isSafeInteger(row.version) ||
+    row.version < 1
+  )
+    throw new Error('Hay un descanso no válido.');
 }
 
 export function assertAttendance(row: AttendanceRow): asserts row is Attendance {

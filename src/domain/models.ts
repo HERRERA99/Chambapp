@@ -35,6 +35,15 @@ export type Project = OwnedRecord & {
   eliminado_en: string | null;
 };
 
+/** Plain-text development note kept on a task (never encrypted). */
+export type TaskNote = {
+  id: string;
+  texto: string;
+  creado_en: string;
+  /** Ticked off: kept but shown as done. */
+  hecha?: boolean;
+};
+
 export type Task = OwnedRecord & {
   origen?: DataOrigin;
   proyecto_id: string;
@@ -46,6 +55,20 @@ export type Task = OwnedRecord & {
   odoo_url: string | null;
   archivado_en: string | null;
   eliminado_en: string | null;
+  /** Temporary plain-text notes; absent in rows written before they existed. */
+  notas_temporales?: TaskNote[];
+};
+
+/** A break: it always takes priority over task time (see domain/overlap.ts). */
+export type Break = {
+  id: string;
+  usuario_id: string;
+  inicio_en: string;
+  fin_en: string;
+  nota: string | null;
+  creado_en: string;
+  actualizado_en: string;
+  version: number;
 };
 
 /** Note as shown and edited in the app (decrypted). */
@@ -152,6 +175,7 @@ export type WorkspaceData = {
   jornadas: Workday[];
   fichajes: Attendance[];
   absences: CalendarAbsence[];
+  breaks: Break[];
   serverTime: string;
   receivedAt: number;
   /** State of the projects, tasks and entries kept in this browser. */
@@ -162,9 +186,11 @@ export type WorkspaceData = {
 
 export type CalendarAbsence = OwnedRecord & {
   titulo: string;
-  tipo: 'festivo' | 'vacaciones';
+  tipo: 'festivo' | 'vacaciones' | 'asuntos_propios';
   inicio: string;
   fin: string;
+  /** Only for asuntos_propios: minutes taken that day (lowers the day target). */
+  minutos?: number | null;
   fuente: 'manual' | 'nager';
   ambito: string | null;
 };
@@ -203,4 +229,7 @@ export type CommandAction =
   | 'iniciar'
   | 'detener'
   | 'consultar_operacion'
-  | 'consultar_cronometro';
+  | 'consultar_cronometro'
+  | 'guardar_descanso'
+  | 'eliminar_descanso'
+  | 'guardar_notas_tarea';

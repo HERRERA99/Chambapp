@@ -75,6 +75,7 @@ const BACKUP_TABLES = [
   'public.partes_horas',
   'public.fichajes',
   'public.ausencias',
+  'public.descansos',
   'public.bovedas',
   'public.notas',
   'public.nota_proyectos',

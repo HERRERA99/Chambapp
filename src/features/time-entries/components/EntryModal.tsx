@@ -11,6 +11,7 @@ import { localDateTimeToIso } from '../../../domain/time';
 import { DayContextPanel, DayContextToggle } from '../../day-context/DayContextPanel';
 import { dayContextSummary } from '../../day-context/dayContextSummary';
 import { useDayContextVisibility } from '../../day-context/useDayContextVisibility';
+import { describeAffected } from '../../../domain/overlap';
 
 /** ISO instant of a date and time typed in the form; null while incomplete or invalid. */
 function typedInstant(date: string, time: string, zone: string) {
@@ -201,7 +202,7 @@ function EntryEditor({
           >
             {editor.duration !== null ? (
               <span className="mono">
-                Real: {formatClock(editor.duration)} → Imputada:{' '}
+                Real: {formatClock(editor.duration)} · Imputada:{' '}
                 {formatClock(roundDuration(editor.duration, editor.interval))}
               </span>
             ) : (
@@ -211,6 +212,30 @@ function EntryEditor({
               <p className="field__hint">Se conserva la regla de redondeo original del registro.</p>
             ) : null}
           </Notice>
+          {editor.overlapPlan && !editor.overlapPlan.ok ? (
+            <Notice title="No se puede encajar este parte">{editor.overlapPlan.reason}</Notice>
+          ) : editor.overlapPlan?.adjusted ? (
+            <Notice title="Se solapa con otros partes o descansos">
+              <ul className="break-effects">
+                {describeAffected(editor.overlapPlan).map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+                {editor.overlapPlan.pieces.length === 1 && !editor.overlapPlan.affected.length ? (
+                  <li>Este parte se acortará para no pisar partes más cortos ni descansos.</li>
+                ) : null}
+                {editor.overlapPlan.pieces.length > 1 ? (
+                  <li>
+                    Este parte se guardará en {editor.overlapPlan.pieces.length} tramos, alrededor
+                    de los descansos y partes más cortos.
+                  </li>
+                ) : null}
+              </ul>
+              <p className="field__hint">
+                La tarea más larga se divide y la más corta queda en medio; los descansos siempre
+                tienen prioridad.
+              </p>
+            </Notice>
+          ) : null}
           {editor.targetZone ? (
             <label className="warning">
               <input

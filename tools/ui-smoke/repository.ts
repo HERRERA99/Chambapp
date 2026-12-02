@@ -159,10 +159,22 @@ export let data: WorkspaceData = {
     },
   ],
   absences: [],
+  breaks: [
+    {
+      id: 'b0000000-0000-4000-8000-000000000001',
+      usuario_id: uid,
+      inicio_en: '2026-10-02T11:00:00Z',
+      fin_en: '2026-10-02T11:30:00Z',
+      nota: 'Comida rápida',
+      creado_en: now,
+      actualizado_en: now,
+      version: 1,
+    },
+  ],
   serverTime: now,
   receivedAt: Date.now(),
 };
-// Extra tasks and a full current week of entries for /tareas and /parte-semanal.
+// Extra tasks and entries in the fixture's week for /tareas and /semana.
 const extraTasks: WorkspaceData['tasks'] = [
   [
     'ccccccc3',
@@ -198,7 +210,7 @@ const extraTasks: WorkspaceData['tasks'] = [
   eliminado_en: null,
 }));
 function weekEntries(): WorkspaceData['entries'] {
-  const today = new Date();
+  const today = new Date(now);
   const monday = new Date(
     Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
   );
@@ -471,12 +483,94 @@ export async function executeCommand(action: string, payload: Record<string, Jso
     window.dispatchEvent(new Event('chambapp-smoke-workspace'));
     return result;
   }
+  const changed = () => window.dispatchEvent(new Event('chambapp-smoke-workspace'));
+  if (action === 'guardar_descanso') {
+    const previous = data.breaks.find((item) => item.id === payload.id);
+    if (previous && previous.version !== payload.version)
+      throw new Error('Conflicto de versión de prueba.');
+    const item = {
+      id: String(payload.id),
+      usuario_id: uid,
+      inicio_en: String(payload.inicio_en),
+      fin_en: String(payload.fin_en),
+      nota: typeof payload.nota === 'string' ? payload.nota : null,
+      creado_en: previous?.creado_en ?? new Date().toISOString(),
+      actualizado_en: new Date().toISOString(),
+      version: (previous?.version ?? 0) + 1,
+    };
+    data = { ...data, breaks: [...data.breaks.filter((other) => other.id !== item.id), item] };
+    changed();
+    return item;
+  }
+  if (action === 'eliminar_descanso') {
+    const previous = data.breaks.find((item) => item.id === payload.id);
+    if (!previous || previous.version !== payload.version)
+      throw new Error('Conflicto de versión de prueba.');
+    data = { ...data, breaks: data.breaks.filter((item) => item.id !== previous.id) };
+    changed();
+    return previous;
+  }
+  if (action === 'eliminar_parte') {
+    const previous = data.entries.find((entry) => entry.id === payload.id);
+    if (!previous || previous.version !== payload.version)
+      throw new Error('Conflicto de versión de prueba.');
+    data = { ...data, entries: data.entries.filter((entry) => entry.id !== previous.id) };
+    changed();
+    return { ...previous, eliminado_en: new Date().toISOString() };
+  }
+  if (action === 'guardar_notas_tarea') {
+    const task = data.tasks.find((item) => item.id === payload.id);
+    if (!task || task.version !== payload.version)
+      throw new Error('Conflicto de versión de prueba.');
+    const next = {
+      ...task,
+      notas_temporales: payload.notas as never,
+      version: task.version + 1,
+    };
+    data = { ...data, tasks: data.tasks.map((item) => (item.id === task.id ? next : item)) };
+    changed();
+    return next;
+  }
+  if (action === 'guardar_ausencia' || action === 'eliminar_ausencia') {
+    const previous = data.absences.find((item) => item.id === payload.id);
+    if (action === 'eliminar_ausencia') {
+      data = { ...data, absences: data.absences.filter((item) => item.id !== payload.id) };
+      changed();
+      return previous;
+    }
+    const item = {
+      id: String(payload.id),
+      usuario_id: uid,
+      titulo: String(payload.titulo),
+      tipo: payload.tipo as 'festivo',
+      inicio: String(payload.inicio),
+      fin: String(payload.fin),
+      minutos: typeof payload.minutos === 'number' ? payload.minutos : null,
+      fuente: 'manual' as const,
+      ambito: null,
+      creado_en: previous?.creado_en ?? new Date().toISOString(),
+      actualizado_en: new Date().toISOString(),
+      version: (previous?.version ?? 0) + 1,
+    };
+    data = { ...data, absences: [...data.absences.filter((other) => other.id !== item.id), item] };
+    changed();
+    return item;
+  }
   if (action !== 'editar_parte' && action !== 'crear_parte')
     throw new Error('Operación fuera de esta prueba.');
   const previous = data.entries.find((entry) => entry.id === payload.id);
   if (previous && previous.version !== payload.version)
     throw new Error('Conflicto de versión de prueba.');
-  const base = previous ?? data.entries[0]!;
+  const base = previous ?? {
+    ...data.entries[0]!,
+    imputado_en_odoo: false,
+    imputacion_odoo_id: null,
+    descripcion: null,
+    fecha: String(payload.inicio_en ?? '').slice(0, 10) || data.entries[0]!.fecha,
+    proyecto_id:
+      data.tasks.find((task) => task.id === payload.tarea_id)?.proyecto_id ??
+      data.entries[0]!.proyecto_id,
+  };
   const start = String(payload.inicio_en ?? base.inicio_en);
   const end = String(payload.fin_en ?? base.fin_en);
   const real = (Date.parse(end) - Date.parse(start)) / 1000;

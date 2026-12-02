@@ -5,8 +5,9 @@
 // changes its input and returns a new snapshot.
 import { DateTime } from 'luxon';
 import { isOdooId, isOdooUrl } from '../../domain/odoo.ts';
+import { isTaskNoteList } from '../../domain/taskNotes.ts';
 import { roundDuration, roundingIntervals } from '../../domain/time.ts';
-import type { CommandAction, Json, TimeEntry } from '../../domain/models.ts';
+import type { CommandAction, Json, TaskNote, TimeEntry } from '../../domain/models.ts';
 import { LocalCommandError } from './types.ts';
 import type {
   LocalImputation,
@@ -49,6 +50,7 @@ export const LOCAL_ACTIONS = [
   'consultar_cronometro',
   'imputar_partes',
   'deshacer_imputacion',
+  'guardar_notas_tarea',
 ] as const satisfies readonly CommandAction[];
 export type LocalAction = (typeof LOCAL_ACTIONS)[number];
 
@@ -404,6 +406,23 @@ function createTask(state: State, payload: Payload): Result {
   if (!parent || parent.eliminado_en !== null || parent.archivado_en !== null)
     fail('PROYECTO_NO_DISPONIBLE');
   state.snapshot.tareas.push(row);
+  return asJson(row);
+}
+
+/** chambapp_notas_tarea: replaces the plain-text temporary notes of a task. */
+function saveTaskNotes(state: State, payload: Payload): Result {
+  const row = task(state, id(payload, 'id'));
+  if (!row || row.eliminado_en !== null) return fail('TAREA_NO_DISPONIBLE');
+  if (version(payload) !== row.version) fail('CONFLICTO_VERSION');
+  const notes = payload.notas;
+  if (!isTaskNoteList(notes)) return fail('DATOS_INVALIDOS');
+  row.notas_temporales = notes.map((note: TaskNote) => ({
+    id: note.id,
+    texto: note.texto,
+    creado_en: note.creado_en,
+    ...(note.hecha === undefined ? {} : { hecha: note.hecha }),
+  }));
+  bump(state, row);
   return asJson(row);
 }
 
@@ -800,6 +819,9 @@ export function runLocalCommand(
       break;
     case 'deshacer_imputacion':
       result = undoImputation(state, payload);
+      break;
+    case 'guardar_notas_tarea':
+      result = saveTaskNotes(state, payload);
       break;
   }
   checkTree(state);

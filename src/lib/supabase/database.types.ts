@@ -86,14 +86,40 @@ export type Database = {
         Update: { nota_id?: string; tarea_id?: string; usuario_id?: string };
         Relationships: [];
       };
+      descansos: {
+        Row: {
+          id: string;
+          usuario_id: string;
+          inicio_en: string;
+          fin_en: string;
+          nota: string | null;
+          creado_en: string;
+          actualizado_en: string;
+          version: number;
+        };
+        Insert: {
+          id?: string;
+          usuario_id?: string;
+          inicio_en: string;
+          fin_en: string;
+          nota?: string | null;
+        };
+        Update: {
+          inicio_en?: string;
+          fin_en?: string;
+          nota?: string | null;
+        };
+        Relationships: [];
+      };
       ausencias: {
         Row: {
           id: string;
           usuario_id: string;
           titulo: string;
-          tipo: 'festivo' | 'vacaciones';
+          tipo: 'festivo' | 'vacaciones' | 'asuntos_propios';
           inicio: string;
           fin: string;
+          minutos?: number | null;
           fuente: 'manual' | 'nager';
           ambito: string | null;
           creado_en: string;
@@ -506,6 +532,7 @@ export type Database = {
           titulo: string;
           usuario_id: string;
           version: number;
+          notas_temporales?: Json;
         };
         Insert: {
           actualizado_en?: string;
@@ -795,6 +822,8 @@ export type Database = {
       chambapp_credenciales: { Args: { p_accion: string; p_datos?: Json }; Returns: Json };
       chambapp_calendario: { Args: { p_accion: string; p_datos?: Json }; Returns: Json };
       chambapp_imputaciones: { Args: { p_accion: string; p_datos?: Json }; Returns: Json };
+      chambapp_descansos: { Args: { p_accion: string; p_datos?: Json }; Returns: Json };
+      chambapp_notas_tarea: { Args: { p_accion: string; p_datos?: Json }; Returns: Json };
       chambapp_traspasos: { Args: { p_accion: string; p_datos?: Json }; Returns: Json };
       chambapp_operar: {
         Args: { p_accion: string; p_datos?: Json };

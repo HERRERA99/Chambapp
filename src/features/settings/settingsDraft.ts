@@ -2,6 +2,11 @@ import { DateTime } from 'luxon';
 import type { WorkspaceData } from '../../domain/models';
 import { mondayForDate, todayInZone } from '../../domain/time.ts';
 import { backupReminderDays, storageMode } from '../../lib/local/preferences.ts';
+import { readImputationThresholds } from '../../domain/imputationThresholds.ts';
+import { readPersonalAllowance } from '../../domain/calendar.ts';
+import type { ImputationThresholds } from '../../domain/imputationThresholds.ts';
+import { readHolidayPreference } from '../../domain/holidayPreference.ts';
+import type { HolidayPreference } from '../../domain/holidayPreference.ts';
 
 export type ProfileDraft = {
   nombre: string;
@@ -13,6 +18,10 @@ export type ProfileDraft = {
   almacenamiento: 'nube' | 'local';
   /** Days without a backup before the reminder (preferencias.aviso_copia_dias). */
   avisoCopiaDias: number;
+  imputationThresholds: ImputationThresholds;
+  holidays: HolidayPreference;
+  /** Yearly personal-matter hours as typed (h:mm or decimal); empty for none. */
+  personalAllowance: string;
 };
 
 export type ScheduleDraft = {
@@ -46,7 +55,28 @@ export function profileDraft(data: WorkspaceData): ProfileDraft {
     intervaloRedondeo: data.profile.intervalo_redondeo_minutos,
     almacenamiento: storageMode(data.profile),
     avisoCopiaDias: backupReminderDays(data.profile),
+    imputationThresholds: readImputationThresholds(data.profile.preferencias),
+    holidays: readHolidayPreference(data.profile.preferencias) ?? { pais: '', region: '' },
+    personalAllowance: allowanceText(readPersonalAllowance(data.profile.preferencias)),
   };
+}
+
+function allowanceText(minutes: number | null) {
+  if (minutes === null) return '';
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+/** Typed yearly allowance → minutes; null for empty, undefined when invalid. */
+export function parseAllowance(value: string): number | null | undefined {
+  const text = value.trim();
+  if (!text) return null;
+  const clock = /^(\d{1,4}):([0-5]\d)$/.exec(text);
+  const minutes = clock
+    ? Number(clock[1]) * 60 + Number(clock[2])
+    : /^\d{1,4}([.,]\d{1,2})?$/.test(text)
+      ? Math.round(Number(text.replace(',', '.')) * 60)
+      : NaN;
+  return Number.isSafeInteger(minutes) && minutes > 0 && minutes <= 2000 * 60 ? minutes : undefined;
 }
 
 export function nextMonday(monday: string) {

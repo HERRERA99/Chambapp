@@ -3,6 +3,7 @@ import { DataError, readableError } from './errors';
 import {
   assertAbsence,
   assertAttendance,
+  assertBreak,
   assertEntry,
   assertProfile,
   assertTask,
@@ -10,7 +11,7 @@ import {
   withNoteDefaults,
 } from './rowValidation';
 import { isRetryableStatus, isValidCommandResponse, rpcForAction } from './commandValidation';
-import type { CommandAction, Json, WorkspaceData } from '../../domain/models';
+import type { Break, CommandAction, Json, WorkspaceData } from '../../domain/models';
 import { isLocalAction } from '../local/engine';
 import { mergeLocal, registerCloudCommand, routeCommand } from '../local/runtime';
 import { isLocalEdition } from '../edition';
@@ -239,6 +240,7 @@ export async function loadWorkspace(
         .range(from, to)
         .abortSignal(signal),
     ),
+    loadBreaks(signal),
   ]);
   const [
     profile,
@@ -252,6 +254,7 @@ export async function loadWorkspace(
     clock,
     absences,
     notes,
+    breaks,
   ] = results;
   if (profile.error) throw new DataError(readableError(profile.error));
   assertProfile(profile.data);
@@ -266,6 +269,7 @@ export async function loadWorkspace(
       ...fichajes,
       ...absences,
       ...notes,
+      ...breaks,
     ].some((row) => row.usuario_id !== userId)
   )
     throw new DataError(
@@ -296,6 +300,7 @@ export async function loadWorkspace(
       return row;
     }),
     jornadas,
+    breaks,
     fichajes: fichajes.map((row) => {
       assertAttendance(row);
       return row;
@@ -305,6 +310,32 @@ export async function loadWorkspace(
     ...(dataGeneration ? { dataGeneration } : {}),
   };
   return isLocalEdition ? cloud : mergeLocal(cloud, userId);
+}
+
+/**
+ * Every break (small rows; old ones still protect historical days). A database without
+ * the breaks table yet (migration not applied) reads as no breaks instead of failing.
+ */
+async function loadBreaks(signal: AbortSignal): Promise<Break[]> {
+  try {
+    const rows = await readAll((from, to) =>
+      getSupabase()
+        .from('descansos')
+        .select('*')
+        .order('inicio_en')
+        .order('id')
+        .range(from, to)
+        .abortSignal(signal),
+    );
+    return rows.map((row) => {
+      assertBreak(row);
+      return row;
+    });
+  } catch (cause) {
+    const code = cause instanceof DataError ? cause.code : undefined;
+    if (code === '42P01' || code === 'PGRST205' || code === 'PGRST200') return [];
+    throw cause;
+  }
 }
 
 registerCloudCommand(executeCloudCommand);

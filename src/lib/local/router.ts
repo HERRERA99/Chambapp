@@ -108,6 +108,7 @@ export function createCommandRouter(deps: RouterDeps) {
         return placeOf(text(payload.proyecto_id), cloud.projectIds, local.projects, access);
       case 'editar_tarea':
       case 'eliminar_tarea':
+      case 'guardar_notas_tarea':
         return placeOf(text(payload.id), cloud.taskIds, local.tasks, access);
       case 'crear_parte':
       case 'iniciar':

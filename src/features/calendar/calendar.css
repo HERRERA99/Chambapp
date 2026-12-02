@@ -32,6 +32,10 @@
   background: #e5003f18;
   border-color: #e5003f55;
 }
+.holiday-calendar__day--personal {
+  background: color-mix(in srgb, var(--warning) 10%, transparent);
+  border-color: color-mix(in srgb, var(--warning) 35%, transparent);
+}
 .holiday-calendar__day--vacation {
   background: #88cbb218;
   border-color: #88cbb255;
