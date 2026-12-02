@@ -35,11 +35,18 @@
     "ext:icons": "node extension/scripts/make-icons.mjs"
   },
   "dependencies": {
+    "@codemirror/lang-json": "6.0.2",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/lint": "6.9.8",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.2",
     "@fontsource/geist": "5.3.0",
     "@fontsource/jetbrains-mono": "5.3.0",
     "@fontsource/space-grotesk": "5.3.0",
+    "@lezer/highlight": "1.2.5",
     "@supabase/supabase-js": "2.117.1",
     "@tanstack/react-query": "5.104.0",
+    "codemirror": "6.0.2",
     "lucide-react": "1.48.0",
     "luxon": "3.7.2",
     "motion": "14.0.0",

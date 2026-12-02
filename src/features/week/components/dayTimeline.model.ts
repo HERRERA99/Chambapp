@@ -6,12 +6,18 @@ export type TimelineAttendanceInput = {
   provisional?: boolean;
 };
 
+export type TimelineEntryStatus = 'imputed' | 'pending' | 'running';
+
 export type TimelineEntryInput = {
   id: string;
   task: string;
   start: string;
   /** null while the entry timer is still running. */
   end: string | null;
+  /** Group the entry belongs to (task and day), to highlight it with its card. */
+  group?: string;
+  /** Imputed in Odoo, still to impute, or running (derived from `end` when absent). */
+  status?: TimelineEntryStatus;
 };
 
 export type TimelineBreakInput = { id: string; start: string; end: string };
@@ -48,6 +54,8 @@ export type TimelineAttendanceBlock = {
 export type TimelineEntryBlock = {
   id: string;
   task: string;
+  group: string | null;
+  status: TimelineEntryStatus;
   startMs: number;
   endMs: number;
   leftPercent: number;
@@ -85,6 +93,12 @@ export type DayTimelineModel = {
 };
 
 const HOUR_MS = 3_600_000;
+
+export const ENTRY_STATUS_LABEL: Record<TimelineEntryStatus, string> = {
+  imputed: 'Imputado',
+  pending: 'Sin imputar',
+  running: 'En curso',
+};
 
 /** Formats seconds as human-readable Spanish duration ("6 h 09 min", "2 h", "54 min"). */
 export function formatReadableDuration(seconds: number): string {
@@ -199,7 +213,15 @@ export function buildDayTimeline({
       const running = entry.end === null;
       const endMs = entry.end ? Date.parse(entry.end) : Math.max(startMs, nowMs);
       if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) return null;
-      return { id: entry.id, task: entry.task, startMs, endMs, running };
+      return {
+        id: entry.id,
+        task: entry.task,
+        group: entry.group ?? null,
+        status: entry.status ?? (running ? 'running' : 'pending'),
+        startMs,
+        endMs,
+        running,
+      };
     })
     .filter((item): item is NonNullable<typeof item> => item !== null)
     .sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs);
@@ -271,7 +293,7 @@ export function buildDayTimeline({
       startLabel,
       endLabel,
       seconds,
-      title: `${item.task} · ${startLabel}–${endLabel} · ${formatReadableDuration(seconds)}`,
+      title: `${item.task} · ${startLabel}–${endLabel} · ${formatReadableDuration(seconds)} · ${ENTRY_STATUS_LABEL[item.status]}`,
     };
   });
 
@@ -310,7 +332,7 @@ export function buildDayTimeline({
       startLabel,
       endLabel,
       seconds,
-      title: `Sin imputar · ${startLabel}–${endLabel} · ${formatReadableDuration(seconds)}`,
+      title: `Fichado sin parte · ${startLabel}–${endLabel} · ${formatReadableDuration(seconds)}`,
     };
   });
 
@@ -336,7 +358,7 @@ export function buildDayTimeline({
   if (attendanceBlocks.length) {
     summaryParts.push(
       unimputedSeconds >= 60
-        ? `sin imputar ${formatReadableDuration(unimputedSeconds)}`
+        ? `sin parte ${formatReadableDuration(unimputedSeconds)}`
         : 'todo imputado',
     );
   }

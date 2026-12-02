@@ -50,22 +50,6 @@ export function elapsedMinutes(start: string, end: string, nextDay = false): num
   return difference + (nextDay || difference < 0 ? minutesPerDay : 0);
 }
 
-export function subtractTime(
-  time: string,
-  durationMinutes: number,
-): { time: string; dayOffset: number } | null {
-  const startMinutes = clockMinutes(time);
-  if (startMinutes === null || !Number.isSafeInteger(durationMinutes) || durationMinutes < 0)
-    return null;
-  const result = startMinutes - durationMinutes;
-  const dayOffset = Math.floor(result / minutesPerDay);
-  const clock = ((result % minutesPerDay) + minutesPerDay) % minutesPerDay;
-  return {
-    time: `${String(Math.floor(clock / 60)).padStart(2, '0')}:${String(clock % 60).padStart(2, '0')}`,
-    dayOffset,
-  };
-}
-
 export function formatMinutes(totalMinutes: number): string {
   if (!Number.isSafeInteger(totalMinutes) || totalMinutes < 0)
     throw new Error('Duración inválida.');
@@ -102,4 +86,14 @@ export function sumDurations(rows: readonly { hours: string; minutes: string }[]
     total += minutes;
   }
   return total;
+}
+
+/** A duration minus the sum of others, in minutes; negative when they exceed it. */
+export function remainingMinutes(baseMinutes: number, subtractedMinutes: number): number {
+  return baseMinutes - subtractedMinutes;
+}
+
+/** Signed duration text: "-1 h 15 min" when negative. */
+export function formatSignedMinutes(totalMinutes: number): string {
+  return totalMinutes < 0 ? `-${formatMinutes(-totalMinutes)}` : formatMinutes(totalMinutes);
 }

@@ -30,3 +30,15 @@ test('plain text respects exact requested character count and bounds', () => {
   for (const n of [1, 17, 500, 100000]) assert.equal(generatePlainText(n).length, n);
   for (const n of [0, -1, 1.5, 100001, NaN]) assert.throws(() => generatePlainText(n));
 });
+
+test('JSON helpers: stats, sorted keys, pointers and search paths', async () => {
+  const { stats, sortKeys, pointer, matchingPaths } =
+    await import('../src/features/developer/json.model.ts');
+  const doc = { b: [1, { a: 'x/y' }], a: null };
+  assert.deepEqual(stats(doc), { nodes: 6, objects: 2, arrays: 1, values: 3, depth: 3 });
+  assert.deepEqual(Object.keys(sortKeys(doc) as object), ['a', 'b']);
+  assert.equal(pointer(['b', '1', 'a/b~']), '/b/1/a~1b~0');
+  assert.equal(pointer([]), '/');
+  assert.deepEqual([...matchingPaths(doc, 'x/Y')!].sort(), ['/', '/b', '/b/1', '/b/1/a']);
+  assert.equal(matchingPaths(doc, '  '), null);
+});

@@ -44,7 +44,23 @@ const status: Record<TimesheetGroup['status'], { label: string; icon: IconName }
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
-export function TimesheetGroups({ days, ...actions }: { days: TimesheetDay[] } & Actions) {
+/** Optional link with the day timeline: open cards and the card under the pointer. */
+type Linking = {
+  /** Open cards (controlled); without it each card keeps its own state. */
+  openKeys?: ReadonlySet<string>;
+  onToggleOpen?: (key: string) => void;
+  highlightKey?: string | null;
+  onHover?: (key: string | null) => void;
+};
+
+export function TimesheetGroups({
+  days,
+  openKeys,
+  onToggleOpen,
+  highlightKey,
+  onHover,
+  ...actions
+}: { days: TimesheetDay[] } & Actions & Linking) {
   return (
     <div
       className="timesheet__grid timesheet__grid--embedded"
@@ -54,7 +70,19 @@ export function TimesheetGroups({ days, ...actions }: { days: TimesheetDay[] } &
         <section key={day.date} className="timesheet__day">
           <ul className="timesheet__items">
             {day.groups.length ? (
-              day.groups.map((group) => <GroupCard key={group.key} group={group} {...actions} />)
+              day.groups.map((group) => (
+                <GroupCard
+                  key={group.key}
+                  group={group}
+                  link={{
+                    open: openKeys ? openKeys.has(group.key) : undefined,
+                    onToggle: onToggleOpen ? () => onToggleOpen(group.key) : undefined,
+                    highlighted: highlightKey === group.key,
+                    onHover,
+                  }}
+                  {...actions}
+                />
+              ))
             ) : (
               <li className="timesheet__empty dim">—</li>
             )}
@@ -67,12 +95,21 @@ export function TimesheetGroups({ days, ...actions }: { days: TimesheetDay[] } &
 
 function GroupCard({
   group,
+  link,
   busy,
   onImpute,
   onUndo,
   onSend,
   onQueueAction,
-}: { group: TimesheetGroup } & Actions) {
+}: {
+  group: TimesheetGroup;
+  link?: {
+    open?: boolean;
+    onToggle?: () => void;
+    highlighted?: boolean;
+    onHover?: (key: string | null) => void;
+  };
+} & Actions) {
   const detailId = useId();
   const extension = useExtension();
   const entryIds = new Set(group.entries.map((entry) => entry.id));
@@ -94,7 +131,9 @@ function GroupCard({
   const markLocked = queued.some((item) =>
     ['pending', 'processing', 'uncertain'].includes(item.status),
   );
-  const [expanded, setExpanded] = useState(false);
+  const [ownExpanded, setOwnExpanded] = useState(false);
+  const expanded = link?.open ?? ownExpanded;
+  const toggleExpanded = link?.onToggle ?? (() => setOwnExpanded((value) => !value));
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   // Entries that stop being pending (imputed elsewhere, deleted) leave the selection for
   // good, so undoing an imputation never re-selects them silently.
@@ -154,14 +193,17 @@ function GroupCard({
 
   return (
     <li
-      className={`timesheet-group timesheet-group--${group.status} ${group.running.length ? 'timesheet-group--running' : ''}`}
+      className={`timesheet-group timesheet-group--${group.status} ${group.running.length ? 'timesheet-group--running' : ''} ${link?.highlighted ? 'timesheet-group--highlight' : ''}`}
+      data-group-key={group.key}
+      onMouseEnter={() => link?.onHover?.(group.key)}
+      onMouseLeave={() => link?.onHover?.(null)}
     >
       <button
         type="button"
         className="timesheet-group__toggle"
         aria-expanded={expanded}
         aria-controls={detailId}
-        onClick={() => setExpanded((value) => !value)}
+        onClick={toggleExpanded}
       >
         <span className="timesheet__item-head">
           <span className="timesheet__item-title">{group.title}</span>
@@ -378,9 +420,7 @@ function GroupCard({
                       title={sendTitle(group.pending)}
                       onClick={() => void send(group.pending)}
                     >
-                      Enviar todos (
-                      {formatHoursMinutes(odooMinutes(group.pendingLoggedSeconds))}
-                      )
+                      Enviar todos ({formatHoursMinutes(odooMinutes(group.pendingLoggedSeconds))})
                     </OdooSendButton>
                   </>
                 ) : null}

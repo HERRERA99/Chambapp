@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { LazyMotion, MotionConfig, domAnimation, m } from 'motion/react';
 import './bar-chart.css';
 
@@ -34,6 +34,8 @@ export function BarChart({
   showProvisionalLegend = false,
   minColumnWidth = 0,
   height = 200,
+  selected,
+  onSelect,
 }: {
   series: readonly BarSeries[];
   columns: readonly BarChartColumn[];
@@ -41,6 +43,10 @@ export function BarChart({
   showProvisionalLegend?: boolean;
   minColumnWidth?: number;
   height?: number;
+  /** Key of the column shown as open (with `onSelect`). */
+  selected?: string | null;
+  /** Makes each column a button (e.g. open that day's detail). */
+  onSelect?: (key: string) => void;
 }) {
   const maximum = Math.max(
     3600,
@@ -64,8 +70,8 @@ export function BarChart({
           </div>
           <div
             className="bar-chart__plot"
-            role="img"
-            tabIndex={0}
+            role={onSelect ? 'group' : 'img'}
+            tabIndex={onSelect ? undefined : 0}
             aria-label={ariaLabel}
             style={
               {
@@ -77,8 +83,23 @@ export function BarChart({
             {columns.map((column, columnIndex) => (
               <div
                 key={column.key}
-                className={`bar-chart__day ${column.active ? 'bar-chart__day--active' : ''}`}
+                className={`bar-chart__day ${column.active ? 'bar-chart__day--active' : ''} ${onSelect ? 'bar-chart__day--button' : ''} ${selected === column.key ? 'bar-chart__day--selected' : ''}`}
                 title={column.title}
+                {...(onSelect
+                  ? {
+                      role: 'button',
+                      tabIndex: 0,
+                      'aria-pressed': selected === column.key,
+                      'aria-label': column.title,
+                      onClick: () => onSelect(column.key),
+                      onKeyDown: (event: KeyboardEvent) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          onSelect(column.key);
+                        }
+                      },
+                    }
+                  : {})}
               >
                 {column.badge ? <span className="bar-chart__badge">{column.badge}</span> : null}
                 <span className="bar-chart__columns" aria-hidden="true">

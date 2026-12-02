@@ -2,28 +2,29 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   MAX_SUBTRACTIONS,
-  subtractTime,
+  remainingMinutes,
   sumDurations,
 } from '../src/features/calculators/calculators.model.ts';
 
-test('adds every subtraction row before subtracting from the reference time', () => {
+test('adds every subtraction row before subtracting it from the starting duration', () => {
   const total = sumDurations([
     { hours: '1', minutes: '30' },
     { hours: '2', minutes: '15' },
   ]);
   assert.equal(total, 225);
-  assert.deepEqual(subtractTime('17:30', total!), { time: '13:45', dayOffset: 0 });
+  // A working day of 8 h minus 3 h 45 min leaves 4 h 15 min.
+  assert.equal(remainingMinutes(8 * 60, total!), 255);
   assert.equal(sumDurations([{ hours: '1', minutes: '45' }]), 105);
-  // Crossing midnight with several rows.
-  assert.deepEqual(
-    subtractTime(
-      '01:00',
+  // More than the starting duration: negative, never wrapped like a clock.
+  assert.equal(
+    remainingMinutes(
+      60,
       sumDurations([
         { hours: '0', minutes: '45' },
         { hours: '1', minutes: '0' },
       ])!,
     ),
-    { time: '23:15', dayOffset: -1 },
+    -45,
   );
 });
 

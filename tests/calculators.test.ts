@@ -6,7 +6,8 @@ import {
   parseDurationMinutes,
   parsePercentage,
   percentageMinutes,
-  subtractTime,
+  remainingMinutes,
+  formatSignedMinutes,
   todayWorkedSeconds,
 } from '../src/features/calculators/calculators.model.ts';
 
@@ -89,16 +90,12 @@ test('elapsed time handles minutes, midnight and explicit next-day spans', () =>
     assert.equal(elapsedMinutes(start!, end!), null);
 });
 
-test('subtracting time preserves the clock and reports every crossed day', () => {
-  assert.deepEqual(subtractTime('17:30', 8 * 60 + 15), { time: '09:15', dayOffset: 0 });
-  assert.deepEqual(subtractTime('00:15', 30), { time: '23:45', dayOffset: -1 });
-  assert.deepEqual(subtractTime('08:00', 32 * 60), { time: '00:00', dayOffset: -1 });
-  assert.deepEqual(subtractTime('08:00', 56 * 60 + 1), { time: '23:59', dayOffset: -3 });
-  assert.deepEqual(subtractTime('00:00', 24 * 60), { time: '00:00', dayOffset: -1 });
-  assert.deepEqual(subtractTime('17:30', 0), { time: '17:30', dayOffset: 0 });
-  for (const minutes of [-1, 0.5, Infinity, NaN, Number.MAX_SAFE_INTEGER + 1])
-    assert.equal(subtractTime('08:00', minutes), null);
-  assert.equal(subtractTime('24:00', 60), null);
+test('a duration minus others leaves the remaining time, negative when exceeded', () => {
+  assert.equal(remainingMinutes(8 * 60, 105), 6 * 60 + 15);
+  assert.equal(remainingMinutes(60, 60), 0);
+  assert.equal(remainingMinutes(60, 75), -15);
+  assert.equal(formatSignedMinutes(-75), '-1 h 15 min');
+  assert.equal(formatSignedMinutes(375), '6 h 15 min');
 });
 
 const session = (inicio_en: string, fin_en: string | null, eliminado_en: string | null = null) => ({

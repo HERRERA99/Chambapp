@@ -161,3 +161,24 @@
     print-color-adjust: exact;
   }
 }
+
+/* Clickable days (e.g. the week chart opens that day's entries). */
+.bar-chart__day--button {
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 0.15s ease;
+}
+.bar-chart__day--button:hover {
+  background: rgb(255 255 255 / 3%);
+}
+.bar-chart__day--button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.bar-chart__day--selected {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.bar-chart__day--selected .bar-chart__label {
+  color: var(--text);
+}

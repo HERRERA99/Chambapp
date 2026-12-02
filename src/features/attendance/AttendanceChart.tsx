@@ -15,7 +15,19 @@ type ChartDay = Pick<AttendanceDay, 'date' | 'workedSeconds' | 'provisionalSecon
   tone?: 'success' | 'warning' | 'danger' | null;
 };
 
-export function AttendanceChart({ days, today }: { days: readonly ChartDay[]; today: string }) {
+export function AttendanceChart({
+  days,
+  today,
+  selected,
+  onSelect,
+}: {
+  days: readonly ChartDay[];
+  today: string;
+  /** Day whose detail is open. */
+  selected?: string | null;
+  /** Clicking a day opens its detail. */
+  onSelect?: (date: string) => void;
+}) {
   const fmt = (seconds: number) => formatHoursMinutes(Math.floor(seconds / 60));
   const description = days
     .map(
@@ -30,6 +42,8 @@ export function AttendanceChart({ days, today }: { days: readonly ChartDay[]; to
       showProvisionalLegend={days.some((day) => day.provisionalSeconds > 0)}
       minColumnWidth={32}
       height={104}
+      selected={selected}
+      onSelect={onSelect}
       columns={days.map((day) => ({
         key: day.date,
         label: DateTime.fromISO(day.date, { zone: 'UTC' }).setLocale('es').toFormat('ccc dd'),
@@ -38,7 +52,7 @@ export function AttendanceChart({ days, today }: { days: readonly ChartDay[]; to
         provisional: { worked: day.provisionalSeconds },
         active: day.date === today,
         badge: day.date === today ? 'Hoy' : undefined,
-        title: `${day.date}: fichado exacto ${fmt(day.workedSeconds)}, imputado ${fmt(day.imputedSeconds)}${day.provisionalSeconds ? `; fichaje provisional ${fmt(day.provisionalSeconds)}` : ''}`,
+        title: `${onSelect ? 'Ver los partes del ' : ''}${day.date}: fichado exacto ${fmt(day.workedSeconds)}, imputado ${fmt(day.imputedSeconds)}${day.provisionalSeconds ? `; fichaje provisional ${fmt(day.provisionalSeconds)}` : ''}`,
       }))}
     />
   );

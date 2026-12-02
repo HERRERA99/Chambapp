@@ -10,23 +10,20 @@ import {
   MAX_SUBTRACTIONS,
   elapsedMinutes,
   formatMinutes,
+  formatSignedMinutes,
   parseDurationMinutes,
-  subtractTime,
+  remainingMinutes,
   sumDurations,
 } from './calculators.model';
 import './calculators.css';
-
-function dayLabel(offset: number) {
-  if (offset === 0) return 'El mismo día';
-  if (offset === -1) return 'El día anterior';
-  return `${Math.abs(offset)} días antes`;
-}
 
 export default function TimeCalculatorPage() {
   const [start, setStart] = useState('09:00');
   const [end, setEnd] = useState('17:30');
   const [nextDay, setNextDay] = useState(false);
-  const [baseTime, setBaseTime] = useState('17:30');
+  // The starting amount of time (e.g. a working day of 8 h), not a time of day.
+  const [baseHours, setBaseHours] = useState('8');
+  const [baseMinutes, setBaseMinutes] = useState('0');
   // Several durations can be subtracted; each row has a stable id for React keys.
   const [rows, setRows] = useState([{ id: 1, hours: '1', minutes: '45' }]);
   const [nextId, setNextId] = useState(2);
@@ -36,14 +33,15 @@ export default function TimeCalculatorPage() {
   function updateRow(id: number, change: Partial<{ hours: string; minutes: string }>) {
     setRows((current) => current.map((row) => (row.id === id ? { ...row, ...change } : row)));
   }
-  const subtraction = duration === null ? null : subtractTime(baseTime, duration);
+  const base = parseDurationMinutes(baseHours, baseMinutes);
+  const remaining = duration === null || base === null ? null : remainingMinutes(base, duration);
 
   return (
     <div className="page-stack calculator-page">
       <PageHeader
         eyebrow="Herramientas / Calculadora de horas"
         title="Las cuentas del tiempo, claras."
-        description="Calcula cuánto ha pasado entre dos horas o retrocede desde una hora concreta."
+        description="Calcula cuánto ha pasado entre dos horas o cuánto queda de un tiempo al restarle otros."
         actions={
           <ButtonLink to={paths.percentages} icon="percent">
             Calcular porcentajes
@@ -144,21 +142,24 @@ export default function TimeCalculatorPage() {
             <span className="eyebrow">02 / Restar una duración</span>
           </div>
           <div>
-            <h2 id="subtract-title">Un poco antes de esa hora.</h2>
+            <h2 id="subtract-title">Lo que queda de un tiempo.</h2>
             <p className="calculator-description">
-              Elige una hora y réstale el tiempo que necesites.
+              Parte de una duración —tu jornada, una bolsa de horas— y réstale los tiempos que
+              necesites.
             </p>
           </div>
 
-          <InputField
-            className="time-calculator__base-time"
-            label="Hora de referencia"
-            type="time"
-            value={baseTime}
-            required
-            aria-invalid={!baseTime}
-            onChange={(event) => setBaseTime(event.target.value)}
-          />
+          <div className="time-calculator__base-duration">
+            <span className="eyebrow">Tiempo de partida</span>
+            <DurationFields
+              legend="Tiempo de partida"
+              hours={baseHours}
+              minutes={baseMinutes}
+              onHoursChange={setBaseHours}
+              onMinutesChange={setBaseMinutes}
+              invalid={base === null}
+            />
+          </div>
           <ol className="time-calculator__subtractions" aria-label="Duraciones que quieres restar">
             {rows.map((row, index) => (
               <li key={row.id} className="time-calculator__subtract-duration">
@@ -198,27 +199,31 @@ export default function TimeCalculatorPage() {
           >
             Añadir otra resta
           </Button>
-          {duration === null || !baseTime ? (
+          {duration === null || base === null ? (
             <p className="calculator-error" role="status">
-              Completa la hora, las horas enteras (0–9999) y los minutos (0–59).
+              Completa las horas enteras (0–9999) y los minutos (0–59) de cada tiempo.
             </p>
           ) : null}
 
           <div className="time-calculator__result time-calculator__result--accent">
             <div className="split-label">
-              <p className="eyebrow">La hora resultante</p>
-              <Badge tone={subtraction && subtraction.dayOffset < 0 ? 'warning' : 'accent'}>
-                {subtraction ? dayLabel(subtraction.dayOffset) : '—'}
+              <p className="eyebrow">Tiempo restante</p>
+              <Badge tone={remaining !== null && remaining < 0 ? 'warning' : 'accent'}>
+                {remaining === null ? '—' : remaining < 0 ? 'Te pasas' : 'Te queda'}
               </Badge>
             </div>
             <div aria-live="polite" aria-atomic="true">
-              <span className="calculator-clock-result">{subtraction?.time ?? '—'}</span>
-              <span className="sr-only">
-                {subtraction ? dayLabel(subtraction.dayOffset) : 'Sin resultado'}
-              </span>
+              {remaining !== null && remaining < 0 ? (
+                <span className="calculator-value calculator-value--negative">
+                  <span aria-hidden="true">−</span>
+                  <DurationValue minutes={-remaining} />
+                </span>
+              ) : (
+                <DurationValue minutes={remaining} />
+              )}
             </div>
             <p className="calculator-equation mono">
-              {baseTime || '--:--'}{' '}
+              {base === null ? '—' : formatMinutes(base)}{' '}
               {rows.map((row) => {
                 const minutes = parseDurationMinutes(row.hours, row.minutes);
                 return (
@@ -227,18 +232,12 @@ export default function TimeCalculatorPage() {
                   </span>
                 );
               })}
-              <span>=</span> {subtraction?.time ?? '—'}
+              <span>=</span> {remaining === null ? '—' : formatSignedMinutes(remaining)}
             </p>
             {rows.length > 1 && duration !== null ? (
               <p className="calculator-description">Total restado: {formatMinutes(duration)}</p>
             ) : null}
-            <CopyResult
-              value={
-                subtraction
-                  ? `${subtraction.time} · ${dayLabel(subtraction.dayOffset).toLowerCase()}`
-                  : null
-              }
-            />
+            <CopyResult value={remaining === null ? null : formatSignedMinutes(remaining)} />
           </div>
         </section>
       </div>
@@ -255,7 +254,10 @@ export default function TimeCalculatorPage() {
           <Icon name="clock" size={18} />
           <div>
             <strong>Resta tanto tiempo como necesites</strong>
-            <p>También admite más de 24 horas y te indica cuántos días has retrocedido.</p>
+            <p>
+              Admite más de 24 horas y, si lo restado supera el tiempo de partida, te dice cuánto te
+              pasas.
+            </p>
           </div>
         </div>
       </div>

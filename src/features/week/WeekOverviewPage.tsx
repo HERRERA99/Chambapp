@@ -88,6 +88,17 @@ export default function WeekOverviewPage() {
   const [selectedDay, setSelectedDay] = useState<string | null>();
   const [entryDate, setEntryDate] = useState<string | null>(null);
   const [breakDate, setBreakDate] = useState<string | null>(null);
+  // Task cards of the open day and the timeline share these.
+  const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(() => new Set());
+  const [hoveredGroup, setHoveredGroup] = useState<string | null>(null);
+  function toggleGroup(key: string) {
+    setOpenGroups((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
   const [breakItem, setBreakItem] = useState<{ date: string; item: Break } | null>(null);
   const menu = useRef<HTMLDetailsElement>(null);
   const zone = data?.profile.zona_horaria ?? 'Europe/Madrid';
@@ -311,7 +322,20 @@ export default function WeekOverviewPage() {
         ]}
       />
       <Panel className="week-overview__chart">
-        <AttendanceChart days={week.days} today={today} />
+        <AttendanceChart
+          days={week.days}
+          today={today}
+          selected={openDay ?? null}
+          onSelect={(date) => {
+            setSelectedDay(openDay === date ? null : date);
+            // Bring the opened day into view (after it renders).
+            requestAnimationFrame(() =>
+              document
+                .getElementById(`week-detail-${date}`)
+                ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }),
+            );
+          }}
+        />
       </Panel>
       <Panel className="table-panel week-overview__days">
         <DataTable
@@ -324,6 +348,11 @@ export default function WeekOverviewPage() {
             const requests = requestsByDate.get(day.date) ?? [];
             const toggle = () => setSelectedDay(expanded ? null : day.date);
             const dayNumber = Number(day.date.slice(-2));
+            const groupOf = new Map(
+              (day.sheetDay?.groups ?? []).flatMap((group) =>
+                group.entries.map((entry) => [entry.id, group.key] as const),
+              ),
+            );
             const timeline = expanded
               ? buildDayTimeline({
                   attendance: day.attendance,
@@ -332,6 +361,12 @@ export default function WeekOverviewPage() {
                     task: item.title,
                     start: item.entry.inicio_en,
                     end: item.entry.fin_en,
+                    group: groupOf.get(item.entry.id),
+                    status: !item.entry.fin_en
+                      ? ('running' as const)
+                      : item.entry.imputacion_odoo_id
+                        ? ('imputed' as const)
+                        : ('pending' as const),
                   })),
                   breaks: day.breaks.map((item) => ({
                     id: item.id,
@@ -399,7 +434,22 @@ export default function WeekOverviewPage() {
                   <tr className="week-overview__detail">
                     <td colSpan={5} id={detailId}>
                       <div className="week-overview__detail-content">
-                        {timeline ? <DayTimeline timeline={timeline} /> : null}
+                        {timeline ? (
+                          <DayTimeline
+                            timeline={timeline}
+                            activeGroups={openGroups}
+                            hoveredGroup={hoveredGroup}
+                            onHoverGroup={setHoveredGroup}
+                            onSelectGroup={(key) => {
+                              toggleGroup(key);
+                              requestAnimationFrame(() =>
+                                document
+                                  .querySelector(`[data-group-key="${CSS.escape(key)}"]`)
+                                  ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }),
+                              );
+                            }}
+                          />
+                        ) : null}
                         <div className="week-overview__detail-columns">
                           <section
                             className="week-overview__detail-block"
@@ -506,10 +556,17 @@ export default function WeekOverviewPage() {
                             </div>
                             {hasGroups && day.sheetDay ? (
                               <>
-                                <TimesheetGroups days={[day.sheetDay]} {...odoo.groupActions} />
+                                <TimesheetGroups
+                                  days={[day.sheetDay]}
+                                  openKeys={openGroups}
+                                  onToggleOpen={toggleGroup}
+                                  highlightKey={hoveredGroup}
+                                  onHover={setHoveredGroup}
+                                  {...odoo.groupActions}
+                                />
                                 {unimputedSeconds >= 60 ? (
                                   <p className="week-overview__unimputed">
-                                    Sin imputar:{' '}
+                                    Fichado sin parte:{' '}
                                     <strong>{formatReadableDuration(unimputedSeconds)}</strong>
                                   </p>
                                 ) : null}
@@ -518,8 +575,8 @@ export default function WeekOverviewPage() {
                               <div className="week-overview__empty-parts">
                                 {unimputedSeconds >= 60 ? (
                                   <p className="week-overview__unimputed">
-                                    <strong>{formatReadableDuration(unimputedSeconds)}</strong> sin
-                                    imputar
+                                    <strong>{formatReadableDuration(unimputedSeconds)}</strong>{' '}
+                                    fichadas sin parte
                                   </p>
                                 ) : (
                                   <p className="muted">Sin partes</p>

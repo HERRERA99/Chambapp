@@ -53,3 +53,69 @@ export function compareJson(a: Json, b: Json): Difference[] {
   walk(a, b, '');
   return result;
 }
+
+export type JsonKind = 'object' | 'array' | 'string' | 'number' | 'boolean' | 'null';
+
+export function kindOf(value: Json): JsonKind {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'array';
+  return typeof value as JsonKind;
+}
+
+/** Size and shape of a document, for the status bar. */
+export function stats(value: Json) {
+  const result = { nodes: 0, objects: 0, arrays: 0, values: 0, depth: 0 };
+  function visit(item: Json, depth: number) {
+    result.nodes++;
+    result.depth = Math.max(result.depth, depth);
+    const kind = kindOf(item);
+    if (kind === 'object') result.objects++;
+    else if (kind === 'array') result.arrays++;
+    else result.values++;
+    for (const [, child] of entries(item)) visit(child, depth + 1);
+  }
+  visit(value, 0);
+  return result;
+}
+
+/** Same value with object keys in alphabetical order (arrays keep their order). */
+export function sortKeys(value: Json): Json {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (value !== null && typeof value === 'object')
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort((a, b) => a.localeCompare(b))
+        .map((key) => [key, sortKeys(value[key]!)]),
+    );
+  return value;
+}
+
+/** JSON Pointer (RFC 6901) of a path of keys. */
+export function pointer(keys: readonly string[]): string {
+  return keys.length
+    ? keys.map((key) => `/${key.replace(/~/g, '~0').replace(/\//g, '~1')}`).join('')
+    : '/';
+}
+
+/**
+ * Paths (as joined keys) of nodes whose key or primitive value contains `query`, plus
+ * their ancestors, so a filtered tree can show matches in context. Empty query: null.
+ */
+export function matchingPaths(value: Json, query: string): Set<string> | null {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return null;
+  const found = new Set<string>();
+  function visit(item: Json, keys: string[]): boolean {
+    const own =
+      (keys.length > 0 && keys.at(-1)!.toLowerCase().includes(needle)) ||
+      (kindOf(item) !== 'object' &&
+        kindOf(item) !== 'array' &&
+        String(item).toLowerCase().includes(needle));
+    let child = false;
+    for (const [key, next] of entries(item)) if (visit(next, [...keys, key])) child = true;
+    if (own || child) found.add(pointer(keys));
+    return own || child;
+  }
+  visit(value, []);
+  return found;
+}

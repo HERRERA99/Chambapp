@@ -355,9 +355,6 @@
 .time-calculator__day-choice .calculator-description {
   font-size: 11px;
 }
-.time-calculator__base-time {
-  max-width: 220px;
-}
 .time-calculator__subtract-duration {
   display: flex;
   align-items: end;
@@ -506,9 +503,6 @@
   .time-calculators {
     grid-template-columns: 1fr;
   }
-  .time-calculator__base-time {
-    max-width: none;
-  }
 }
 
 @media (max-width: 540px) {
@@ -607,4 +601,19 @@
 }
 .calculator-equation__term > span {
   color: var(--dim);
+}
+
+/* Starting amount of time of the subtraction calculator. */
+.time-calculator__base-duration {
+  display: grid;
+  gap: 8px;
+}
+.calculator-value--negative {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--warning);
+}
+.calculator-value--negative .calculator-value {
+  color: inherit;
 }

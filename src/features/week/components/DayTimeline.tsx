@@ -1,6 +1,29 @@
-import type { DayTimelineModel } from './dayTimeline.model';
+import type { DayTimelineModel, TimelineEntryStatus } from './dayTimeline.model';
+import { ENTRY_STATUS_LABEL } from './dayTimeline.model';
 
-export function DayTimeline({ timeline }: { timeline: DayTimelineModel }) {
+/** Narrowest bar (in % of the axis) that still shows its task name. */
+const LABEL_MIN_PERCENT = 6;
+
+const STATUS_ORDER: TimelineEntryStatus[] = ['imputed', 'pending', 'running'];
+
+export function DayTimeline({
+  timeline,
+  activeGroups,
+  hoveredGroup = null,
+  onHoverGroup,
+  onSelectGroup,
+}: {
+  timeline: DayTimelineModel;
+  /** Groups (task and day) whose card is open: their bars stand out. */
+  activeGroups?: ReadonlySet<string>;
+  /** Group under the pointer (here or on its card). */
+  hoveredGroup?: string | null;
+  onHoverGroup?: (group: string | null) => void;
+  /** Clicking a bar opens its task card. */
+  onSelectGroup?: (group: string) => void;
+}) {
+  const statuses = new Set(timeline.entries.map((entry) => entry.status));
+  const focus = hoveredGroup ?? null;
   return (
     <div className="day-timeline">
       <div className="day-timeline__legend" aria-hidden="true">
@@ -8,10 +31,12 @@ export function DayTimeline({ timeline }: { timeline: DayTimelineModel }) {
           <i className="day-timeline__swatch day-timeline__swatch--attendance" />
           Fichado
         </span>
-        <span>
-          <i className="day-timeline__swatch day-timeline__swatch--entry" />
-          Partes
-        </span>
+        {STATUS_ORDER.filter((status) => statuses.has(status)).map((status) => (
+          <span key={status}>
+            <i className={`day-timeline__swatch day-timeline__swatch--${status}`} />
+            {ENTRY_STATUS_LABEL[status]}
+          </span>
+        ))}
         {timeline.breaks.length ? (
           <span>
             <i className="day-timeline__swatch day-timeline__swatch--break" />
@@ -21,12 +46,16 @@ export function DayTimeline({ timeline }: { timeline: DayTimelineModel }) {
         {timeline.unimputedSeconds >= 60 ? (
           <span>
             <i className="day-timeline__swatch day-timeline__swatch--gap" />
-            Sin imputar
+            Sin parte
           </span>
         ) : null}
       </div>
-      <div className="day-timeline__chart" role="img" aria-label={timeline.ariaLabel}>
-        <div className="day-timeline__track">
+      <div className="day-timeline__chart">
+        <div
+          className={`day-timeline__track ${focus ? 'day-timeline__track--focus' : ''}`}
+          role="img"
+          aria-label={timeline.ariaLabel}
+        >
           {timeline.ticks.map((tick) => (
             <span
               key={tick.ms}
@@ -59,14 +88,35 @@ export function DayTimeline({ timeline }: { timeline: DayTimelineModel }) {
               title={item.title}
             />
           ))}
-          {timeline.entries.map((entry) => (
-            <span
-              key={entry.id}
-              className={`day-timeline__entry ${entry.running ? 'day-timeline__entry--running' : ''}`}
-              style={{ left: `${entry.leftPercent}%`, width: `${entry.widthPercent}%` }}
-              title={entry.title}
-            />
-          ))}
+          {timeline.entries.map((entry) => {
+            const active = entry.group !== null && !!activeGroups?.has(entry.group);
+            const hovered = entry.group !== null && entry.group === focus;
+            const classes = [
+              'day-timeline__entry',
+              `day-timeline__entry--${entry.status}`,
+              active ? 'day-timeline__entry--active' : '',
+              hovered ? 'day-timeline__entry--hovered' : '',
+              focus && !hovered ? 'day-timeline__entry--dimmed' : '',
+              onSelectGroup && entry.group ? 'day-timeline__entry--clickable' : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
+            return (
+              <span
+                key={entry.id}
+                className={classes}
+                style={{ left: `${entry.leftPercent}%`, width: `${entry.widthPercent}%` }}
+                title={entry.title}
+                onMouseEnter={() => onHoverGroup?.(entry.group)}
+                onMouseLeave={() => onHoverGroup?.(null)}
+                onClick={() => (entry.group ? onSelectGroup?.(entry.group) : undefined)}
+              >
+                {entry.widthPercent >= LABEL_MIN_PERCENT ? (
+                  <span className="day-timeline__entry-label">{entry.task}</span>
+                ) : null}
+              </span>
+            );
+          })}
         </div>
         <div className="day-timeline__axis" aria-hidden="true">
           {timeline.ticks.map((tick) => {

@@ -252,9 +252,19 @@
   border: 1px solid var(--border);
 }
 
-.day-timeline__swatch--entry {
-  background: color-mix(in srgb, var(--accent) 78%, var(--accent-deep));
+.day-timeline__swatch--pending {
+  background: color-mix(in srgb, var(--accent) 72%, var(--accent-deep));
   border: 1px solid color-mix(in srgb, var(--accent-soft) 45%, var(--accent));
+}
+
+.day-timeline__swatch--imputed {
+  background: color-mix(in srgb, var(--success) 55%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--success) 75%, transparent);
+}
+
+.day-timeline__swatch--running {
+  background: color-mix(in srgb, var(--warning) 65%, var(--surface));
+  border: 1px dashed var(--warning);
 }
 
 .day-timeline__swatch--gap {
@@ -320,22 +330,82 @@
 
 .day-timeline__entry {
   position: absolute;
-  top: 8px;
-  bottom: 8px;
+  top: 6px;
+  bottom: 6px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
   min-width: 3px;
-  border: 1px solid color-mix(in srgb, var(--accent-soft) 45%, var(--accent));
+  padding: 0 6px;
+  overflow: hidden;
+  border: 1px solid var(--entry-border);
   border-radius: 3px;
-  background: color-mix(in srgb, var(--accent) 78%, var(--accent-deep));
-  transition: background 0.15s ease;
+  background: var(--entry-bg);
+  color: var(--entry-text);
+  transition:
+    background 0.15s ease,
+    opacity 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.15s ease;
+  /* Pending (to impute) by default. */
+  --entry-bg: color-mix(in srgb, var(--accent) 72%, var(--accent-deep));
+  --entry-border: color-mix(in srgb, var(--accent-soft) 45%, var(--accent));
+  --entry-text: #fff;
 }
 
-.day-timeline__entry:hover {
-  z-index: 2;
-  background: var(--accent);
+/* A thin gap between consecutive entries so each task reads as its own bar. */
+.day-timeline__entry + .day-timeline__entry {
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--bg) 70%, transparent);
+}
+
+.day-timeline__entry--imputed {
+  --entry-bg: color-mix(in srgb, var(--success) 55%, var(--surface));
+  --entry-border: color-mix(in srgb, var(--success) 75%, transparent);
+  --entry-text: color-mix(in srgb, var(--success) 25%, #fff);
 }
 
 .day-timeline__entry--running {
+  --entry-bg: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--warning) 70%, var(--surface)) 0 6px,
+    color-mix(in srgb, var(--warning) 50%, var(--surface)) 6px 12px
+  );
+  --entry-border: var(--warning);
+  --entry-text: #1b1208;
   border-style: dashed;
+}
+
+.day-timeline__entry-label {
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.day-timeline__entry--clickable {
+  cursor: pointer;
+}
+
+.day-timeline__entry:hover,
+.day-timeline__entry--hovered {
+  z-index: 3;
+  box-shadow:
+    0 0 0 2px var(--text),
+    0 4px 14px rgb(0 0 0 / 45%);
+}
+
+.day-timeline__entry--active {
+  z-index: 2;
+  top: 3px;
+  bottom: 3px;
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.day-timeline__entry--dimmed {
+  opacity: 0.35;
 }
 
 .day-timeline__axis {
@@ -677,4 +747,10 @@
 
 .week-overview__detail-block > .week-overview__detail-action.button {
   justify-self: start;
+}
+
+/* Task cards linked to the day timeline (hovering a bar highlights its card). */
+.timesheet-group--highlight {
+  border-color: var(--text) !important;
+  box-shadow: 0 0 0 1px var(--text);
 }

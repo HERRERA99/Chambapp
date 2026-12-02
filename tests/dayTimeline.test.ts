@@ -48,8 +48,8 @@ test('computes gaps at start, middle and end with rounded hour axis and accessib
   assert.equal(timeline.attendance.length, 1);
   assert.equal(timeline.attendance[0]!.open, false);
   assert.equal(timeline.entries.length, 2);
-  assert.equal(timeline.entries[0]!.title, 'Diseño · 10:30–12:30 · 2 h');
-  assert.equal(timeline.entries[1]!.title, 'Desarrollo · 13:00–16:15 · 3 h 15 min');
+  assert.equal(timeline.entries[0]!.title, 'Diseño · 10:30–12:30 · 2 h · Sin imputar');
+  assert.equal(timeline.entries[1]!.title, 'Desarrollo · 13:00–16:15 · 3 h 15 min · Sin imputar');
   assert.deepEqual(
     timeline.gaps.map((gap) => [gap.startLabel, gap.endLabel, gap.seconds]),
     [
@@ -61,7 +61,7 @@ test('computes gaps at start, middle and end with rounded hour axis and accessib
   assert.equal(timeline.unimputedSeconds, 54 * 60);
   assert.equal(
     timeline.ariaLabel,
-    'Fichado 10:14–16:23; partes 5 h 15 min; sin imputar 54 min',
+    'Fichado 10:14–16:23; partes 5 h 15 min; sin parte 54 min',
   );
 });
 
@@ -177,7 +177,7 @@ test('extends open attendance until now and marks uncovered tail as unimputed', 
   );
   assert.equal(
     timeline.ariaLabel,
-    'Fichado 09:30–en curso; partes 1 h 30 min; sin imputar 1 h 15 min',
+    'Fichado 09:30–en curso; partes 1 h 30 min; sin parte 1 h 15 min',
   );
 });
 
@@ -234,6 +234,6 @@ test('merges overlapping entries to report full coverage without gaps and handle
   });
   assert.ok(running);
   assert.equal(running.entries[0]!.running, true);
-  assert.equal(running.entries[0]!.title, 'En vivo · 09:00–en curso · 1 h 30 min');
+  assert.equal(running.entries[0]!.title, 'En vivo · 09:00–en curso · 1 h 30 min · En curso');
   assert.deepEqual(running.gaps, []);
 });
