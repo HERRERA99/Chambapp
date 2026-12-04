@@ -1,4 +1,14 @@
-# Files run or hashed inside Linux containers keep LF line endings.
-*.sh text eol=lf
-docker/** text eol=lf
-supabase/migrations/*.sql text eol=lf
+# Every text file is stored and checked out with LF line endings, on every OS, so
+# Prettier, Docker builds and migration hashes see the same bytes everywhere.
+* text=auto eol=lf
+
+# Binary assets.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.mp4 binary
+*.xpi binary
+*.zip binary
+*.woff binary
+*.woff2 binary
