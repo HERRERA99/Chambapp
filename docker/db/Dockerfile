@@ -1,6 +1,6 @@
 # Chambapp local edition — database image: PostgreSQL 17 + every migration + the runner.
 # Build context: the repository root.
-FROM postgres:17-alpine
+FROM postgres:19-alpine
 
 COPY docker/db/shim /chambapp/migrations/shim
 COPY supabase/migrations /chambapp/migrations/supabase
