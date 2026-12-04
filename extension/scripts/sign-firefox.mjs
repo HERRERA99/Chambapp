@@ -1,6 +1,11 @@
 // Signs the Firefox build with Mozilla (addons.mozilla.org, "unlisted" channel: it is
-// distributed from Chambapp, not listed in the store) and stores the result in
-// extension/signed/chambapp-firefox-<version>.xpi, which `ext:pack` then serves.
+// distributed from Chambapp, not listed in the store). The signed .xpi is then:
+//   - uploaded to the GitHub release "extension-firmadas" (needs the GitHub CLI, `gh`,
+//     signed in with write access to the repository);
+//   - pinned by its SHA-256 in extension/signed-xpi.json, which must be committed;
+//   - kept in extension/.signed-cache/ for local builds.
+// Do it BEFORE pushing a branch that changes the extension: production and release builds
+// refuse to ship an unsigned Firefox build.
 //
 // Needs an AMO developer account and its API credentials
 // (https://addons.mozilla.org/developers/addon/api/key/) in .env.local or the environment:
@@ -17,12 +22,20 @@ import {
   readdirSync,
   readFileSync,
   writeFileSync,
-  renameSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { listFiles, zipEntries } from './zip.mjs';
+import {
+  CACHE_DIR,
+  STORE_REPOSITORY,
+  STORE_TAG,
+  readHashes,
+  sha256,
+  signedName,
+  writeHash,
+} from './signed-store.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -51,11 +64,13 @@ if (!apiKey || !apiSecret) {
 const build = spawnSync(process.execPath, [join(here, '../build.mjs')], { stdio: 'inherit' });
 if (build.status !== 0) process.exit(build.status ?? 1);
 const { version } = JSON.parse(readFileSync(join(firefoxDist, 'manifest.json'), 'utf8'));
-const target = resolve(here, `../signed/chambapp-firefox-${version}.xpi`);
-if (existsSync(target)) {
-  console.error(`La versión ${version} ya está firmada (${target}). Sube la versión del manifest.`);
+if (readHashes()[version]) {
+  console.error(
+    `La versión ${version} ya está firmada (extension/signed-xpi.json). Sube la versión del manifest.`,
+  );
   process.exit(1);
 }
+const target = join(CACHE_DIR, signedName(version));
 
 // The add-on is bundled with Vite, so Mozilla asks for the sources and how to build them.
 const work = mkdtempSync(join(tmpdir(), 'chambapp-sign-'));
@@ -130,6 +145,25 @@ if (!produced) {
   console.error('No se encontró el .xpi firmado.');
   process.exit(1);
 }
-mkdirSync(dirname(target), { recursive: true });
-renameSync(join(artifacts, produced), target);
-console.log(`Firmada: ${target}. Ejecuta \`npm run ext:pack\` y haz commit de ese archivo.`);
+mkdirSync(CACHE_DIR, { recursive: true });
+const bytes = readFileSync(join(artifacts, produced));
+writeFileSync(target, bytes);
+writeHash(version, sha256(bytes));
+console.log(`Firmada: ${target} (SHA-256 ${sha256(bytes)}).`);
+
+// Publish it in the store before anything is pushed.
+const upload = spawnSync(
+  'gh',
+  ['release', 'upload', STORE_TAG, target, '--repo', STORE_REPOSITORY],
+  { stdio: 'inherit' },
+);
+if (upload.status !== 0) {
+  console.error(
+    `No se pudo subir a la release ${STORE_TAG}. Súbelo a mano antes de hacer push:
+  gh release upload ${STORE_TAG} "${target}" --repo ${STORE_REPOSITORY}`,
+  );
+  process.exit(1);
+}
+console.log(
+  `Subida a la release ${STORE_TAG}. Haz commit de extension/signed-xpi.json junto con el cambio de versión.`,
+);
