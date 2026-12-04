@@ -4,14 +4,14 @@
 # Build context: the repository root.
 
 # The bundle does not depend on the target architecture: build once on the host's.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY . .
 RUN node tools/mcp/build.mjs
 
-FROM node:24-alpine
+FROM node:26-alpine
 WORKDIR /app
 COPY --from=build /app/dist-mcp/http.mjs ./http.mjs
 ENV NODE_ENV=production MCP_PORT=8080
