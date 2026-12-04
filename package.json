@@ -2,6 +2,16 @@
   "name": "chambapp",
   "version": "0.1.0",
   "private": true,
+  "description": "Time tracking, attendance and Odoo/Hera timesheets — cloud or 100% local with Docker.",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "homepage": "https://chambapp-tracker.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HERRERA99/Chambapp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/HERRERA99/Chambapp/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -27,8 +37,8 @@
     "mcp": "node --experimental-strip-types --no-warnings tools/mcp/server.ts",
     "mcp:smoke": "node tools/mcp/smoke.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts && node tools/week-tests.mjs",
-    "format": "prettier --write src tests extension/src extension/*.mjs extension/scripts tools/*.mjs tools/mcp package.json README.md docs/base-de-datos.md docs/extension.md docs/copilot-mcp.md",
-    "format:check": "prettier --check src tests extension/src extension/*.mjs extension/scripts tools/*.mjs tools/mcp package.json README.md docs/base-de-datos.md docs/extension.md docs/copilot-mcp.md",
+    "format": "prettier --write src tests extension/src extension/*.mjs extension/scripts tools/*.mjs tools/mcp package.json README.md README.es.md CONTRIBUTING.md SECURITY.md docs/README.md docs/guia-de-uso.md docs/desarrollo.md docs/base-de-datos.md docs/extension.md docs/copilot-mcp.md docker/README.md .github",
+    "format:check": "prettier --check src tests extension/src extension/*.mjs extension/scripts tools/*.mjs tools/mcp package.json README.md README.es.md CONTRIBUTING.md SECURITY.md docs/README.md docs/guia-de-uso.md docs/desarrollo.md docs/base-de-datos.md docs/extension.md docs/copilot-mcp.md docker/README.md .github",
     "ext:build": "node extension/build.mjs",
     "ext:watch": "node extension/build.mjs --watch",
     "ext:pack": "node extension/build.mjs && node extension/scripts/pack.mjs",

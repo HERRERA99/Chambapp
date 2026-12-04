@@ -68,7 +68,7 @@ function LandingContent() {
               Extensión
             </a>
             <a href="#open-source" onClick={() => setMobileMenu(false)}>
-              Open source
+              Código abierto
             </a>
             <Link className="landing-nav__mobile-login" to="/login">
               Iniciar sesión
@@ -159,7 +159,7 @@ function LandingContent() {
                 <Icon name="check" size={13} /> Proyectos con contexto
               </span>
               <a href="#open-source">
-                <Icon name="github" size={13} /> Open source · también 100% local
+                <Icon name="github" size={13} /> Código abierto · también 100% local
               </a>
             </m.div>
           </div>
@@ -373,7 +373,7 @@ function LandingContent() {
       </main>
       <footer className="landing-footer landing-container">
         <Brand />
-        <p>© Chambapp · Cada minuto, en su sitio. Proyecto open source.</p>
+        <p>© Chambapp · Cada minuto, en su sitio. Código abierto para uso no comercial.</p>
         <div>
           <a href={REPOSITORY_URL} target="_blank" rel="noreferrer">
             GitHub
