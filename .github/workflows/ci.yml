@@ -157,7 +157,7 @@ jobs:
           echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum -c -
           tar -xzf gitleaks.tgz gitleaks
       - name: Escanear todo el historial
-        run: ./gitleaks git --redact --no-banner --exit-code 1 --log-opts="--all" .
+        run: ./gitleaks git --redact --verbose --no-banner --exit-code 1 --log-opts="--all" .
 
   actionlint:
     name: Workflows
