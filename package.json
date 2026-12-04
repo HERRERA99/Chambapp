@@ -12,8 +12,8 @@
     "build:local": "tsc --noEmit && vite build --mode edicion-local",
     "dev:local": "vite --host 127.0.0.1 --mode edicion-local",
     "preview": "vite preview --host 127.0.0.1",
-    "lint": "eslint src extension/src",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.extension.json",
+    "lint": "eslint src extension/src tools/mcp",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.extension.json && tsc --noEmit -p tsconfig.mcp.json",
     "db:cli": "supabase",
     "db:login": "supabase login",
     "db:link": "node tools/supabase.mjs link",
@@ -24,9 +24,11 @@
     "db:stop": "supabase stop",
     "db:test": "npm --prefix tools/db-tests test",
     "db:test:install": "npm --prefix tools/db-tests ci --ignore-scripts",
+    "mcp": "node --experimental-strip-types --no-warnings tools/mcp/server.ts",
+    "mcp:smoke": "node tools/mcp/smoke.mjs",
     "test": "node --experimental-strip-types --test tests/*.test.ts && node tools/week-tests.mjs",
-    "format": "prettier --write src tests extension/src extension/*.mjs extension/scripts tools/*.mjs package.json README.md docs/base-de-datos.md docs/extension.md",
-    "format:check": "prettier --check src tests extension/src extension/*.mjs extension/scripts tools/*.mjs package.json README.md docs/base-de-datos.md docs/extension.md",
+    "format": "prettier --write src tests extension/src extension/*.mjs extension/scripts tools/*.mjs tools/mcp package.json README.md docs/base-de-datos.md docs/extension.md docs/copilot-mcp.md",
+    "format:check": "prettier --check src tests extension/src extension/*.mjs extension/scripts tools/*.mjs tools/mcp package.json README.md docs/base-de-datos.md docs/extension.md docs/copilot-mcp.md",
     "ext:build": "node extension/build.mjs",
     "ext:watch": "node extension/build.mjs --watch",
     "ext:pack": "node extension/build.mjs && node extension/scripts/pack.mjs",
@@ -58,8 +60,10 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@types/chrome": "0.3.7",
     "@types/luxon": "3.7.1",
+    "@types/node": "24.19.4",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
     "@vitejs/plugin-react": "6.1.1",
@@ -71,6 +75,7 @@
     "supabase": "2.119.0",
     "typescript": "6.0.2",
     "typescript-eslint": "8.71.0",
-    "vite": "8.3.7"
+    "vite": "8.3.7",
+    "zod": "4.6.7"
   }
 }

@@ -18,4 +18,9 @@ export default tseslint.config(
       '@typescript-eslint/consistent-type-imports': 'error',
     },
   },
+  {
+    files: ['tools/mcp/**/*.{ts,mjs}'],
+    languageOptions: { globals: globals.node },
+    rules: { '@typescript-eslint/consistent-type-imports': 'error' },
+  },
 );
