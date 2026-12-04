@@ -80,9 +80,9 @@ export function classify({ sha, version, parentVersion, tags, headSha }) {
 /** Section `## X.Y.Z` (or `## [X.Y.Z](…)`) of a release-please CHANGELOG, without its heading. */
 export function changelogSection(changelog, version) {
   const lines = changelog.split(/\r?\n/);
-  const escaped = version.replace(/\./g, '\\.');
-  const heading = new RegExp(`^##\\s+\\[?${escaped}\\]?(\\(|\\s|$)`);
-  const start = lines.findIndex((line) => heading.test(line));
+  // Fixed pattern (no input in the regex): `## 1.0.0 (date)` or `## [1.0.0](compare-url) (date)`.
+  const heading = /^##\s+\[?(\d+\.\d+\.\d+)\]?(?:[(\s]|$)/;
+  const start = lines.findIndex((line) => heading.exec(line)?.[1] === version);
   if (start < 0) return null;
   let end = lines.findIndex((line, index) => index > start && /^##\s/.test(line));
   if (end < 0) end = lines.length;
