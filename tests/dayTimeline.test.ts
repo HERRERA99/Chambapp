@@ -59,10 +59,7 @@ test('computes gaps at start, middle and end with rounded hour axis and accessib
     ],
   );
   assert.equal(timeline.unimputedSeconds, 54 * 60);
-  assert.equal(
-    timeline.ariaLabel,
-    'Fichado 10:14–16:23; partes 5 h 15 min; sin parte 54 min',
-  );
+  assert.equal(timeline.ariaLabel, 'Fichado 10:14–16:23; partes 5 h 15 min; sin parte 54 min');
 });
 
 test('does not mark breaks between split attendance shifts as unimputed gaps', () => {
