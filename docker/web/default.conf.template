@@ -7,8 +7,8 @@
 #  - On /rest/, Origin must be empty, this app, or the Chambapp extension: in Chrome/Edge
 #    its fixed id (from "key" in extension/manifest.json); Firefox gives every install a
 #    random id, so any moz-extension origin is accepted there.
-#  - On /mcp (the MCP server for assistants such as GitHub Copilot), no web origin at
-#    all: clients outside the browser send none.
+#  - On /mcp (the MCP server for assistants such as GitHub Copilot), no web page or
+#    browser extension origin at all: clients outside the browser send none.
 
 map $http_host $chambapp_host_ok {
     default 0;
@@ -68,7 +68,7 @@ server {
     }
 
     location = /mcp {
-        if ($http_origin ~* "^(https?://|null$)") {
+        if ($http_origin ~* "^(https?://|[a-z-]*extension://|null$)") {
             return 403;
         }
         # Resolved per request: an installation without the mcp service still starts

@@ -94,19 +94,27 @@ const normalize = (value: string) =>
     .toLowerCase()
     .trim();
 
-/** By id, exact name or a fragment that matches only one. */
+/**
+ * By id, exact name or a fragment that matches only one. `exactOnly` (for deletions) skips
+ * fragments, so a loose word never picks what gets deleted.
+ */
 function pick<T extends { id: string }>(
   rows: readonly T[],
   ref: string,
   name: (row: T) => string,
   kind: string,
+  exactOnly = false,
 ) {
   const byId = rows.find((row) => row.id === ref);
   if (byId) return byId;
   const wanted = normalize(ref);
   const exact = rows.filter((row) => normalize(name(row)) === wanted);
   if (exact.length === 1) return exact[0]!;
-  const partial = rows.filter((row) => normalize(name(row)).includes(wanted));
+  const partial = exactOnly ? exact : rows.filter((row) => normalize(name(row)).includes(wanted));
+  if (!partial.length && exactOnly)
+    throw new ChambappError(
+      `No encuentro ${kind} «${ref}» por su id o su nombre exacto. Para borrar, indica uno de los dos.`,
+    );
   if (partial.length === 1) return partial[0]!;
   if (!partial.length) throw new ChambappError(`No encuentro ${kind} «${ref}».`);
   throw new ChambappError(
@@ -117,10 +125,10 @@ function pick<T extends { id: string }>(
   );
 }
 
-const findProject = (data: WorkspaceData, ref: string) =>
-  pick(data.projects, ref, (row) => row.nombre, 'el proyecto');
-const findTask = (data: WorkspaceData, ref: string) =>
-  pick(data.tasks, ref, (row) => row.titulo, 'la tarea');
+const findProject = (data: WorkspaceData, ref: string, exactOnly = false) =>
+  pick(data.projects, ref, (row) => row.nombre, 'el proyecto', exactOnly);
+const findTask = (data: WorkspaceData, ref: string, exactOnly = false) =>
+  pick(data.tasks, ref, (row) => row.titulo, 'la tarea', exactOnly);
 
 function byId<T extends { id: string }>(rows: readonly T[], id: string, kind: string) {
   const row = rows.find((item) => item.id === id);
@@ -969,7 +977,22 @@ function registerTools() {
     const zone = zoneOf(data);
     const date = args.fecha ? day(args.fecha, zone) : undefined;
     const start = instant(args.inicio, zone, date);
-    const end = instant(args.fin, zone, date);
+    let end = instant(args.fin, zone, date);
+    // Like the app: a break that ends "earlier" than it starts goes past midnight.
+    if (Date.parse(end) <= Date.parse(start))
+      end = new Date(Date.parse(end) + 24 * 3600 * 1000).toISOString();
+    // Checked before cutting any entry: the database would reject the break afterwards and
+    // leave the entries already cut.
+    const clash = data.breaks.find(
+      (other) =>
+        other.id !== existing?.id &&
+        Date.parse(other.inicio_en) < Date.parse(end) &&
+        Date.parse(other.fin_en) > Date.parse(start),
+    );
+    if (clash)
+      throw new ChambappError(
+        `Se solapa con otro descanso (${when(clash.inicio_en, zone)} – ${when(clash.fin_en, zone)}, id ${clash.id}).`,
+      );
     const plan = planBreak({
       pause: { start: Date.parse(start), end: Date.parse(end) },
       entries: plannedEntries(data),
@@ -1107,7 +1130,7 @@ function registerTools() {
     'Borra un proyecto con todas sus tareas y partes. Confirma antes con el usuario.',
     { proyecto: z.string() },
     async ({ proyecto }, data) => {
-      const project = findProject(data, proyecto);
+      const project = findProject(data, proyecto, true);
       await command('eliminar_proyecto', {
         id: project.id,
         version: project.version,
@@ -1201,7 +1224,7 @@ function registerTools() {
     'Borra una tarea con todos sus partes. Confirma antes con el usuario.',
     { tarea: z.string() },
     async ({ tarea }, data) => {
-      const task = findTask(data, tarea);
+      const task = findTask(data, tarea, true);
       const running = data.entries.some((entry) => entry.tarea_id === task.id && !entry.fin_en);
       await command('eliminar_tarea', {
         id: task.id,

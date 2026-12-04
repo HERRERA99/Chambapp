@@ -54,7 +54,7 @@ async function request(path: string, init: RequestInit = {}, timeout = 20_000) {
     });
   } catch (cause) {
     throw new ChambappError(
-      `No se puede conectar con la API de Chambapp local (${base}). Comprueba que Docker está en marcha (${readableError(cause)}).`,
+      `No se puede conectar con la API de Chambapp local (${base}). Comprueba que Docker está en marcha.${cause instanceof Error && cause.cause instanceof Error ? ` (${cause.cause.message})` : ''}`,
     );
   }
   const text = await response.text();
