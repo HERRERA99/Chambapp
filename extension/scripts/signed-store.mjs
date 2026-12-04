@@ -13,7 +13,16 @@ export const STORE_REPOSITORY = 'HERRERA99/Chambapp';
 export const HASHES_FILE = resolve(here, '../signed-xpi.json');
 export const CACHE_DIR = resolve(here, '../.signed-cache');
 
-export const signedName = (version) => `chambapp-firefox-${version}.xpi`;
+const VERSION = /^\d{1,4}\.\d{1,4}\.\d{1,4}$/;
+
+/** Only plain X.Y.Z versions reach a file name or a URL. */
+export function checkedVersion(version) {
+  if (typeof version !== 'string' || !VERSION.test(version))
+    throw new Error(`Versión de la extensión no válida: ${JSON.stringify(version)}`);
+  return version;
+}
+
+export const signedName = (version) => `chambapp-firefox-${checkedVersion(version)}.xpi`;
 export const storeUrl = (version) =>
   `https://github.com/${STORE_REPOSITORY}/releases/download/${STORE_TAG}/${signedName(version)}`;
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -43,12 +52,16 @@ export function strictSigning(env = process.env) {
  * downloaded from the store (and cached). Returns { bytes } or { error }.
  */
 export async function fetchSigned(version, { fetchImpl = fetch } = {}) {
+  checkedVersion(version);
   const expected = readHashes()[version];
   if (!expected) return { error: `signed-xpi.json no tiene el SHA-256 de la ${version}` };
   const cached = join(CACHE_DIR, signedName(version));
-  if (existsSync(cached)) {
+  // Read directly (no exists-then-read race); a missing or stale cache is just a miss.
+  try {
     const bytes = readFileSync(cached);
     if (sha256(bytes) === expected) return { bytes };
+  } catch {
+    // Not cached yet.
   }
   let response;
   try {
