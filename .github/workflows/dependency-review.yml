@@ -1,5 +1,6 @@
-# Blocks pull requests that add dependencies with known high or critical vulnerabilities.
-# Chambapp is AGPL-3.0-or-later, so GPL/AGPL dependencies are compatible and allowed.
+# Blocks pull requests that add dependencies with known high or critical vulnerabilities or
+# with a license incompatible with AGPL-3.0-or-later. GPL-3.0 and AGPL-3.0 are compatible;
+# GPL-2.0-only is not.
 name: Revisión de dependencias
 
 on:
@@ -19,4 +20,5 @@ jobs:
       - uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: high
+          deny-licenses: GPL-2.0-only
           comment-summary-in-pr: on-failure
