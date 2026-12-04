@@ -19,12 +19,13 @@ En la edición en la nube puedes además guardar proyectos, tareas y partes **so
 4. [Seguridad y privacidad](#seguridad-y-privacidad)
 5. [Chambapp local: instalar](#chambapp-local-instalar)
 6. [Chambapp local: actualizar](#chambapp-local-actualizar)
-7. [Desarrollo](#desarrollo)
-8. [Supabase (edición en la nube)](#supabase-edición-en-la-nube)
-9. [Pruebas](#pruebas)
-10. [Publicación y CI](#publicación-y-ci)
-11. [Estructura del repositorio](#estructura-del-repositorio)
-12. [Más documentación](#más-documentación)
+7. [Chambapp local con Copilot (MCP)](#chambapp-local-con-copilot-mcp)
+8. [Desarrollo](#desarrollo)
+9. [Supabase (edición en la nube)](#supabase-edición-en-la-nube)
+10. [Pruebas](#pruebas)
+11. [Publicación y CI](#publicación-y-ci)
+12. [Estructura del repositorio](#estructura-del-repositorio)
+13. [Más documentación](#más-documentación)
 
 ---
 
@@ -257,6 +258,14 @@ Hace falta cuando cambian las dependencias, por ejemplo al añadir CodeMirror pa
 
 ---
 
+## Chambapp local con Copilot (MCP)
+
+Chambapp local incluye un servidor MCP (el contenedor `mcp`, servido en `http://127.0.0.1:47800/mcp`) para que GitHub Copilot en modo agente, u otro asistente compatible, lea y cambie tus datos igual que tú desde la app. Abarca el estado del día y de la semana, el cronómetro, los partes (con las mismas reglas de solapes y descansos), los fichajes, los proyectos, las tareas, las notas temporales, el calendario y la jornada. Las notas cifradas y las contraseñas quedan fuera.
+
+**Conectarlo**: en **Ajustes → Copilot**, pulsa **Añadir a VS Code**. Configuración manual, seguridad y lista de herramientas: [docs/copilot-mcp.md](docs/copilot-mcp.md).
+
+---
+
 ## Desarrollo
 
 **Requisitos**: Node.js 24 y npm. Docker solo hace falta para la edición local o para Supabase local.
@@ -392,6 +401,7 @@ Las migraciones de la nube **no** se aplican solas: ejecuta `npm run db:migrate`
 | `docker`        | Chambapp local: compose, imágenes y migraciones solo locales.                 |
 | `tests`         | Pruebas unitarias (`npm test`).                                               |
 | `tools`         | Pruebas de base de datos, de humo y vista de prueba (`ui-smoke`).             |
+| `tools/mcp`     | Servidor MCP de Chambapp local para Copilot (contenedor y stdio).             |
 | `docs`          | Documentación técnica y planes de cada iteración (`docs/planes`).             |
 | `video`         | Vídeo promocional (Remotion), independiente de la app.                        |
 
@@ -400,6 +410,7 @@ Las migraciones de la nube **no** se aplican solas: ejecuta `npm run db:migrate`
 ## Más documentación
 
 - [docker/README.md](docker/README.md): Chambapp local en detalle.
+- [docs/copilot-mcp.md](docs/copilot-mcp.md): Copilot y Chambapp local (servidor MCP).
 - [docs/extension.md](docs/extension.md): extensión (instalar, compilar, firmar, probar).
 - [docs/datos-locales.md](docs/datos-locales.md): datos guardados en el navegador.
 - [docs/seguridad.md](docs/seguridad.md): modelo de seguridad.

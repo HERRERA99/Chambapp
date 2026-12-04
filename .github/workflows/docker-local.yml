@@ -44,6 +44,8 @@ jobs:
             dockerfile: docker/db/Dockerfile
           - image: chambapp-local-web
             dockerfile: docker/web/Dockerfile
+          - image: chambapp-local-mcp
+            dockerfile: docker/mcp/Dockerfile
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3

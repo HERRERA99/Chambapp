@@ -3,7 +3,8 @@
 Chambapp completa en tu PC: los datos se guardan en una base de datos de Docker y no salen del equipo. No hay página de inicio, ni cuentas, ni inicio de sesión. Sigue habiendo **clave maestra** para cifrar notas y contraseñas, y **copias de seguridad** (opcionalmente cifradas con contraseña) en **Ajustes → Datos**.
 
 - **Un solo puerto**, alto y solo en tu PC: `http://127.0.0.1:47800` (configurable). La base de datos y la API no publican ningún puerto.
-- **Poca memoria**: unos 50–60 MB en reposo entre los tres contenedores (medido: base de datos 25 MB, API 15 MB, web 12 MB), con límites de 256 / 64 / 32 MB.
+- **Poca memoria**: unos 50–60 MB en reposo entre la base de datos, la API y la web (medido: 25, 15 y 12 MB), con límites de 256 / 64 / 32 MB. El servidor MCP para Copilot usa unos 25 MB más (límite 96 MB).
+- **Copilot**: el contenedor `mcp` sirve un servidor MCP en `http://127.0.0.1:47800/mcp`. Conéctalo desde **Ajustes → Copilot** ([docs/copilot-mcp.md](../docs/copilot-mcp.md)).
 - **Se actualiza sola la base de datos**: al arrancar, se aplican las migraciones nuevas, una sola vez cada una.
 
 ## Requisitos
