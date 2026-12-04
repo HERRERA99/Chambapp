@@ -53,8 +53,10 @@ jobs:
 
   db:
     name: Tests de base de datos
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # embedded-postgres' Linux binaries need ICU 60 (Ubuntu 18.04), which current Ubuntu
+    # runners no longer ship; its Windows build is self-contained.
+    runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
