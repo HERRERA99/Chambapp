@@ -13,3 +13,7 @@ services:
         # Optional: package the browser extension offered for download.
         VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
         VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:-}
+  mcp:
+    build:
+      context: ..
+      dockerfile: docker/mcp/Dockerfile

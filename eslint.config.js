@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 
 export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'extension/dist'] },
+  { ignores: ['dist', 'dist-mcp', 'node_modules', 'extension/dist'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

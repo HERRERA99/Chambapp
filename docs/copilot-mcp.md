@@ -1,52 +1,43 @@
 # Copilot y Chambapp local (MCP)
 
-`tools/mcp/server.ts` es un servidor MCP que deja a GitHub Copilot (o a cualquier cliente MCP) consultar y cambiar tus datos de **Chambapp local (Docker)** igual que lo haces desde la app: fichajes, cronómetro, partes, descansos, proyectos, tareas, calendario y jornada.
+Chambapp local incluye un servidor MCP para que GitHub Copilot en modo agente, u otro asistente compatible, consulte y cambie tus datos igual que lo haces desde la app: fichajes, cronómetro, partes, descansos, proyectos, tareas, calendario y jornada.
 
-## Cómo funciona
+## Conectarlo a VS Code
 
-```
-Copilot (VS Code) ──stdio──> servidor MCP (proceso Node en tu PC)
-                                  │ http://127.0.0.1:47800/rest/v1
-                                  ▼
-                         Docker: nginx → PostgREST → PostgreSQL
-```
+1. Ten Chambapp local en marcha y actualizada: `docker compose pull` y luego `docker compose up -d`. Necesitas el `docker-compose.yml` actual, que incluye el servicio `mcp`.
+2. Abre Chambapp, ve a **Ajustes → Copilot** y pulsa **Añadir a VS Code**. VS Code te pide confirmación y añade el servidor `chambapp`.
+3. En el chat de Copilot, elige el modo **Agente** y comprueba en el icono de herramientas que **chambapp** está activado.
 
-- **Todo en tu PC.** VS Code arranca el servidor como un proceso local que no escucha en ningún puerto. Habla con la API de Chambapp local en `127.0.0.1` y solo acepta direcciones `127.0.0.1` o `localhost`.
-- **Las mismas reglas que la app.** Escribe a través de las mismas funciones de la base de datos, que validan versiones y que los partes no se solapen. Reutiliza el código de la app para las cifras (fichado, imputado, % y semáforo), el redondeo y el planificador de solapes y descansos.
-- **Lo que no puede tocar.** Las notas cifradas y las contraseñas necesitan tu clave maestra. El envío real a Odoo y la lectura de Hera los hace la extensión del navegador. Las copias de seguridad se hacen desde **Ajustes → Datos**.
-
-Lo que Copilot lee con estas herramientas entra en su conversación. Esa conversación se envía al servicio de Copilot según la política de tu cuenta, igual que el código que le enseñas.
-
-## Requisitos
-
-- Chambapp local en marcha (`docker compose up -d`, ver [docker/README.md](../docker/README.md)).
-- Node 24 o superior y un clon de este repositorio con las dependencias instaladas (`npm ci`).
-- VS Code con GitHub Copilot en modo agente (o cualquier cliente MCP: Copilot CLI, JetBrains, etc.).
-
-## Configurar VS Code
-
-**En este repositorio** ya está configurado: `.vscode/mcp.json` registra el servidor `chambapp`. Abre la vista de Chat, elige el modo **Agente** y pulsa **Iniciar** sobre el servidor cuando VS Code lo ofrezca, o usa el comando **MCP: List Servers**.
-
-**En cualquier proyecto** (lo normal, para usar Chambapp mientras trabajas en otros repositorios): ejecuta el comando **MCP: Open User Configuration** y añade el servidor con la ruta absoluta del clon:
+Si prefieres hacerlo a mano, ejecuta el comando **MCP: Open User Configuration** y añade esto (con tu puerto, si lo cambiaste):
 
 ```json
 {
   "servers": {
-    "chambapp": {
-      "type": "stdio",
-      "command": "node",
-      "args": [
-        "--experimental-strip-types",
-        "--no-warnings",
-        "C:\\ruta\\a\\Chambapp\\tools\\mcp\\server.ts"
-      ],
-      "env": { "CHAMBAPP_PORT": "47800" }
-    }
+    "chambapp": { "type": "http", "url": "http://127.0.0.1:47800/mcp" }
   }
 }
 ```
 
-Si cambiaste el puerto de Chambapp local (`CHAMBAPP_PORT` en `docker/.env`), pon el mismo aquí, o usa `CHAMBAPP_URL` (por ejemplo `http://127.0.0.1:47801`).
+Cualquier otro cliente MCP que hable Streamable HTTP (Copilot CLI, JetBrains, etc.) usa esa misma dirección.
+
+En una cuenta de Copilot de empresa, el administrador tiene que tener activada la política **MCP servers in Copilot**. Si no, VS Code no carga ningún servidor MCP.
+
+## Cómo funciona
+
+```
+Copilot (VS Code) ──HTTP──> 127.0.0.1:47800/mcp (nginx, contenedor web)
+                                  │ red interna de Docker
+                                  ▼
+                           contenedor mcp ──> PostgREST ──> PostgreSQL
+```
+
+- **Todo en tu PC.** El servidor es el contenedor `chambapp-local-mcp` y no publica ningún puerto propio. nginx lo sirve en `/mcp` por el mismo puerto de la app, solo en `127.0.0.1`.
+- **Las páginas web no pueden usarlo.** nginx exige el Host `127.0.0.1:<puerto>` o `localhost:<puerto>`, lo que protege frente a DNS rebinding, y rechaza cualquier petición con un Origin web (`http(s)://` o `null`). Los clientes como VS Code no envían ninguno. Solo acepta `POST`.
+- **Las mismas reglas que la app.** Escribe a través de las mismas funciones de la base de datos, que validan versiones y que los partes no se solapen. Reutiliza el código de la app para las cifras (fichado, imputado, % y semáforo), el redondeo y el planificador de solapes y descansos.
+- **Lo que no puede tocar.** Las notas cifradas y las contraseñas necesitan tu clave maestra. El envío real a Odoo y la lectura de Hera los hace la extensión del navegador. Las copias de seguridad se hacen desde **Ajustes → Datos**.
+- **Sin estado.** Cada petición crea su propio servidor, que lee los datos actuales y responde en JSON. Usa unos 25 MB de memoria, con un límite de 96 MB.
+
+Lo que Copilot lee con estas herramientas entra en su conversación. Esa conversación se envía al servicio de Copilot según la política de tu cuenta, igual que el código que le enseñas.
 
 ## Herramientas
 
@@ -74,12 +65,26 @@ Ejemplos de lo que puedes pedir:
 - «¿Qué días de esta semana no cuadran y por qué?»
 - «Crea la tarea "Migrar informes" en el proyecto Acme con 6 h de estimación.»
 
+## Para desarrollo
+
+| Archivo                 | Qué es                                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `tools/mcp/tools.ts`    | Las herramientas (una función `createServer()`).                                                             |
+| `tools/mcp/api.ts`      | Cliente de la API: PostgREST directo dentro de Docker (`CHAMBAPP_API_URL`) o `127.0.0.1:<puerto>/rest/v1`.   |
+| `tools/mcp/http.ts`     | Servidor Streamable HTTP del contenedor. `node tools/mcp/build.mjs` lo empaqueta en `dist-mcp/http.mjs`.     |
+| `tools/mcp/server.ts`   | El mismo servidor por stdio, ejecutado desde un clon (`npm run mcp`); es el que registra `.vscode/mcp.json`. |
+| `docker/mcp/Dockerfile` | La imagen `chambapp-local-mcp`, que se publica con las demás en cada subida a `main`.                        |
+
+El servidor stdio necesita Node 24 o superior y `npm ci`. Se configura en VS Code con `"type": "stdio"`, `"command": "node"` y `"args": ["--experimental-strip-types", "--no-warnings", "<clon>/tools/mcp/server.ts"]`, y usa `CHAMBAPP_PORT` o `CHAMBAPP_URL` si el puerto no es el 47800.
+
 ## Pruebas
 
-`tools/mcp/smoke.mjs` arranca el servidor y ejecuta todas las herramientas contra una instalación de prueba. Crea y borra datos, así que no acepta el puerto 47800:
+`tools/mcp/smoke.mjs` ejecuta todas las herramientas contra una instalación de prueba, por stdio o, con `--http`, a través de `/mcp`. Crea y borra datos, así que no acepta el puerto 47800:
 
 ```bash
-CHAMBAPP_PORT=47899 CHAMBAPP_VOLUME=chambapp-mcp-test docker compose -p chambapp-mcp -f docker/docker-compose.yml up -d
+export CHAMBAPP_PORT=47899 CHAMBAPP_VOLUME=chambapp-mcp-test CHAMBAPP_TAG=dev
+docker compose -p chambapp-mcp -f docker/docker-compose.yml -f docker/docker-compose.build.yml up -d --build
+CHAMBAPP_URL=http://127.0.0.1:47899 npm run mcp:smoke -- --http
 CHAMBAPP_URL=http://127.0.0.1:47899 npm run mcp:smoke
 docker compose -p chambapp-mcp -f docker/docker-compose.yml down -v
 ```

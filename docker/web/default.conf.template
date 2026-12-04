@@ -7,6 +7,8 @@
 #  - On /rest/, Origin must be empty, this app, or the Chambapp extension: in Chrome/Edge
 #    its fixed id (from "key" in extension/manifest.json); Firefox gives every install a
 #    random id, so any moz-extension origin is accepted there.
+#  - On /mcp (the MCP server for assistants such as GitHub Copilot), no web origin at
+#    all: clients outside the browser send none.
 
 map $http_host $chambapp_host_ok {
     default 0;
@@ -63,6 +65,28 @@ server {
         proxy_hide_header Access-Control-Expose-Headers;
         proxy_hide_header Access-Control-Max-Age;
         proxy_read_timeout 120s;
+    }
+
+    location = /mcp {
+        if ($http_origin ~* "^(https?://|null$)") {
+            return 403;
+        }
+        # Resolved per request: an installation without the mcp service still starts
+        # (and answers 503 here) instead of nginx failing on an unknown host.
+        resolver 127.0.0.11 valid=30s ipv6=off;
+        set $chambapp_mcp http://mcp:8080;
+        proxy_pass $chambapp_mcp;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_read_timeout 120s;
+        error_page 502 504 = @mcp_unavailable;
+    }
+
+    location @mcp_unavailable {
+        default_type application/json;
+        return 503 '{"jsonrpc":"2.0","error":{"code":-32000,"message":"El servidor MCP de Chambapp local no está en marcha. Actualiza docker-compose.yml y ejecuta docker compose up -d."},"id":null}';
     }
 
     location /downloads/ {

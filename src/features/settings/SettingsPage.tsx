@@ -19,6 +19,7 @@ import { RegionalSettings } from './components/RegionalSettings';
 import { SecuritySettings } from './components/SecuritySettings';
 import { VaultSettings } from './components/VaultSettings';
 import { ExtensionSettings } from './components/ExtensionSettings';
+import { CopilotSettings } from './components/CopilotSettings';
 import { StorageSettings } from './components/StorageSettings';
 import { ServerBackupSettings } from './components/ServerBackupSettings';
 import { isLocalEdition } from '../../lib/edition';
@@ -32,20 +33,26 @@ import {
 } from './settingsDraft';
 import type { Profile, WorkspaceData } from '../../domain/models';
 
-type SectionId = 'perfil' | 'jornada' | 'redondeo' | 'datos' | 'extension' | 'seguridad';
+type SectionId =
+  'perfil' | 'jornada' | 'redondeo' | 'datos' | 'extension' | 'copilot' | 'seguridad';
 const SECTION_IDS: readonly SectionId[] = [
   'perfil',
   'jornada',
   'redondeo',
   'datos',
   'extension',
+  'copilot',
   'seguridad',
 ];
 
-/** `#regional` (old link) is an alias of Perfil; unknown or empty hashes open Perfil. */
+/**
+ * `#regional` (old link) is an alias of Perfil; unknown or empty hashes open Perfil, and so
+ * does `#copilot` outside the local edition.
+ */
 function sectionFromHash(hash: string): SectionId {
   const id = hash.replace(/^#/, '');
   if (id === 'regional') return 'perfil';
+  if (id === 'copilot' && !isLocalEdition) return 'perfil';
   return (SECTION_IDS as readonly string[]).includes(id) ? (id as SectionId) : 'perfil';
 }
 
@@ -132,6 +139,17 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
       summary: extension.available ? `Instalada · v${extension.version}` : 'No instalada',
       dirty: false,
     },
+    ...(isLocalEdition
+      ? [
+          {
+            id: 'copilot' as const,
+            label: 'Copilot',
+            icon: 'code' as const,
+            summary: 'Servidor MCP para asistentes',
+            dirty: false,
+          },
+        ]
+      : []),
     {
       id: 'seguridad',
       label: 'Seguridad',
@@ -428,6 +446,11 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
           <div hidden={active !== 'extension'}>
             <ExtensionSettings />
           </div>
+          {isLocalEdition ? (
+            <div hidden={active !== 'copilot'}>
+              <CopilotSettings />
+            </div>
+          ) : null}
           <div hidden={active !== 'seguridad'}>
             {isLocalEdition ? null : <SecuritySettings disabled={saving} />}
             <VaultSettings disabled={saving} />

@@ -84,6 +84,19 @@ services:
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
 
+  # MCP server for assistants such as GitHub Copilot, published by nginx at /mcp.
+  mcp:
+    image: ${CHAMBAPP_IMAGE_PREFIX:-ghcr.io/herrera99}/chambapp-local-mcp:${CHAMBAPP_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      CHAMBAPP_API_URL: http://api:3000
+    depends_on:
+      - api
+    mem_limit: 96m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
   web:
     image: ${CHAMBAPP_IMAGE_PREFIX:-ghcr.io/herrera99}/chambapp-local-web:${CHAMBAPP_TAG:-latest}
     restart: unless-stopped
@@ -94,6 +107,7 @@ services:
       CHAMBAPP_PORT: ${CHAMBAPP_PORT:-47800}
     depends_on:
       - api
+      - mcp
     mem_limit: 32m
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']

@@ -1,5 +1,6 @@
 // Smoke test of the MCP server against a running Chambapp local (Docker) installation.
-//   CHAMBAPP_URL=http://127.0.0.1:47899 node tools/mcp/smoke.mjs
+//   CHAMBAPP_URL=http://127.0.0.1:47899 node tools/mcp/smoke.mjs          (stdio server)
+//   CHAMBAPP_URL=http://127.0.0.1:47899 node tools/mcp/smoke.mjs --http   (its /mcp container)
 // It creates and deletes data, so it refuses the default port of a real installation.
 // Start a throwaway one first, e.g.:
 //   CHAMBAPP_PORT=47899 CHAMBAPP_VOLUME=chambapp-mcp-test \
@@ -9,6 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
 const url = process.env.CHAMBAPP_URL;
 if (!url || new URL(url).port === '47800' || !new URL(url).port) {
@@ -18,14 +20,18 @@ if (!url || new URL(url).port === '47800' || !new URL(url).port) {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const client = new Client({ name: 'chambapp-mcp-smoke', version: '1.0.0' });
+const http = process.argv.includes('--http');
 await client.connect(
-  new StdioClientTransport({
-    command: process.execPath,
-    args: ['--experimental-strip-types', '--no-warnings', join(here, 'server.ts')],
-    env: { ...process.env, CHAMBAPP_URL: url },
-    stderr: 'inherit',
-  }),
+  http
+    ? new StreamableHTTPClientTransport(new URL('/mcp', url))
+    : new StdioClientTransport({
+        command: process.execPath,
+        args: ['--experimental-strip-types', '--no-warnings', join(here, 'server.ts')],
+        env: { ...process.env, CHAMBAPP_URL: url },
+        stderr: 'inherit',
+      }),
 );
+console.log(http ? `HTTP: ${new URL('/mcp', url)}` : 'stdio');
 
 let count = 0;
 const ok = (label) => console.log(`OK ${++count}: ${label}`);

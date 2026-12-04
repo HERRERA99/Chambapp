@@ -1,4 +1,5 @@
-// Client of the local edition's API (nginx → PostgREST at /rest/v1) for the MCP server.
+// Client of the local edition's API for the MCP server: nginx → PostgREST at
+// 127.0.0.1:<port>/rest/v1 from this PC (stdio), or PostgREST directly inside Docker.
 // Same requests the app makes: reads from the tables and views, writes through the
 // command RPCs, which validate ownership, versions and overlaps in the database.
 import type { CommandAction, Json, WorkspaceData } from '../../src/domain/models.ts';
@@ -26,21 +27,26 @@ export class ChambappError extends Error {
   }
 }
 
-export function localOrigin() {
+/**
+ * Base of the API. CHAMBAPP_API_URL (set only by docker-compose.yml) is PostgREST inside
+ * the Docker network; otherwise the app's port on this PC (CHAMBAPP_URL or CHAMBAPP_PORT).
+ */
+export function apiBase() {
+  if (process.env.CHAMBAPP_API_URL) return process.env.CHAMBAPP_API_URL.replace(/\/+$/, '');
   const raw = process.env.CHAMBAPP_URL ?? `http://127.0.0.1:${process.env.CHAMBAPP_PORT ?? 47800}`;
   const url = new URL(raw);
   // Only this PC: the local edition never listens anywhere else.
   if (!['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname))
     throw new Error('CHAMBAPP_URL debe apuntar a 127.0.0.1 o localhost.');
-  return url.origin;
+  return `${url.origin}/rest/v1`;
 }
 
-const origin = localOrigin();
+const base = apiBase();
 
 async function request(path: string, init: RequestInit = {}, timeout = 20_000) {
   let response: Response;
   try {
-    response = await fetch(`${origin}/rest/v1${path}`, {
+    response = await fetch(`${base}${path}`, {
       ...init,
       // No Origin header: nginx accepts requests that do not come from a web page.
       headers: { Accept: 'application/json', ...init.headers },
@@ -48,7 +54,7 @@ async function request(path: string, init: RequestInit = {}, timeout = 20_000) {
     });
   } catch (cause) {
     throw new ChambappError(
-      `No se puede conectar con Chambapp local en ${origin}. Comprueba que Docker está en marcha (${readableError(cause)}).`,
+      `No se puede conectar con la API de Chambapp local (${base}). Comprueba que Docker está en marcha (${readableError(cause)}).`,
     );
   }
   const text = await response.text();

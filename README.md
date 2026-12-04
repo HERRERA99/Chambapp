@@ -260,9 +260,9 @@ Hace falta cuando cambian las dependencias, por ejemplo al añadir CodeMirror pa
 
 ## Chambapp local con Copilot (MCP)
 
-`tools/mcp/server.ts` es un servidor MCP para que GitHub Copilot (modo agente) u otro cliente MCP lea y cambie tus datos de Chambapp local igual que tú desde la app: estado del día y de la semana, cronómetro, partes (con las mismas reglas de solapes y descansos), fichajes, proyectos, tareas, notas temporales, calendario y jornada. Se ejecuta en tu PC y solo habla con `127.0.0.1`. Las notas cifradas y las contraseñas quedan fuera.
+Chambapp local incluye un servidor MCP (el contenedor `mcp`, servido en `http://127.0.0.1:47800/mcp`) para que GitHub Copilot en modo agente, u otro asistente compatible, lea y cambie tus datos igual que tú desde la app. Abarca el estado del día y de la semana, el cronómetro, los partes (con las mismas reglas de solapes y descansos), los fichajes, los proyectos, las tareas, las notas temporales, el calendario y la jornada. Las notas cifradas y las contraseñas quedan fuera.
 
-En este repositorio ya está registrado en `.vscode/mcp.json`. Para usarlo desde cualquier proyecto, configuración y lista de herramientas: [docs/copilot-mcp.md](docs/copilot-mcp.md).
+**Conectarlo**: en **Ajustes → Copilot**, pulsa **Añadir a VS Code**. Configuración manual, seguridad y lista de herramientas: [docs/copilot-mcp.md](docs/copilot-mcp.md).
 
 ---
 
@@ -401,7 +401,7 @@ Las migraciones de la nube **no** se aplican solas: ejecuta `npm run db:migrate`
 | `docker`        | Chambapp local: compose, imágenes y migraciones solo locales.                 |
 | `tests`         | Pruebas unitarias (`npm test`).                                               |
 | `tools`         | Pruebas de base de datos, de humo y vista de prueba (`ui-smoke`).             |
-| `tools/mcp`     | Servidor MCP de Chambapp local para Copilot.                                  |
+| `tools/mcp`     | Servidor MCP de Chambapp local para Copilot (contenedor y stdio).             |
 | `docs`          | Documentación técnica y planes de cada iteración (`docs/planes`).             |
 | `video`         | Vídeo promocional (Remotion), independiente de la app.                        |
 
