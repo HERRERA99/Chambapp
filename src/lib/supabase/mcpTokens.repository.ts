@@ -13,8 +13,20 @@ export type McpToken = {
 
 export type CreatedMcpToken = McpToken & { token: string };
 
+// Kept here, not in errors.ts: that map is also bundled into the browser extension.
+const TOKEN_ERRORS: Record<string, string> = {
+  NOMBRE_TOKEN_INVALIDO: 'Pon un nombre al token (hasta 60 caracteres).',
+  DEMASIADOS_TOKENS_MCP: 'Ya tienes 10 tokens activos. Revoca alguno antes de crear otro.',
+  TOKEN_MCP_NO_DISPONIBLE: 'Ese token ya no existe o ya estaba revocado.',
+};
+
 const fail = (error: { message: string; code?: string }) =>
-  new DataError(readableError(error), false, error.code, error.message);
+  new DataError(
+    TOKEN_ERRORS[error.message] ?? readableError(error),
+    false,
+    error.code,
+    error.message,
+  );
 
 export async function listMcpTokens(): Promise<McpToken[]> {
   const { data, error } = await getSupabase()
