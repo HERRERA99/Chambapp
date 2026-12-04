@@ -3,7 +3,7 @@
 # Build context: the repository root.
 
 # Static files do not depend on the target architecture: build once on the host's.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS build
+FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
