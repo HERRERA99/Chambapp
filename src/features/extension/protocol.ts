@@ -7,6 +7,8 @@
  */
 import { isHeraRequestsSnapshot } from './heraRequests.ts';
 import type { HeraRequestsSnapshot } from './heraRequests.ts';
+import { REMINDER_KINDS, isLedgerState } from '../../domain/reminders.ts';
+import type { LedgerState, Reminder, ReminderScope } from '../../domain/reminders.ts';
 
 export const APP_SOURCE = 'chambapp-app';
 export const EXTENSION_SOURCE = 'chambapp-extension';
@@ -71,6 +73,11 @@ export type QueueSummaryItem = {
 
 export type QueueAction = 'retry' | 'discard' | 'confirm-created' | 'confirm-not-created';
 
+/** Capability of an extension that shows the reminders as system notifications (PR 3). */
+export const REMINDERS_CAPABILITY = 'recordatorios';
+export type ReminderAction = 'done' | 'snooze';
+export const MAX_REMINDERS = 8;
+
 export type AppMessage =
   | { source: typeof APP_SOURCE; type: 'ping' }
   | {
@@ -88,12 +95,29 @@ export type AppMessage =
       data?: unknown;
     }
   | { source: typeof APP_SOURCE; type: 'send-odoo'; request: OdooRequest }
-  | { source: typeof APP_SOURCE; type: 'queue-action'; requestId: string; action: QueueAction };
+  | { source: typeof APP_SOURCE; type: 'queue-action'; requestId: string; action: QueueAction }
+  | {
+      source: typeof APP_SOURCE;
+      type: 'reminders-due';
+      scope: ReminderScope;
+      reminders: Reminder[];
+    }
+  | {
+      source: typeof APP_SOURCE;
+      type: 'reminder-action';
+      scope: ReminderScope;
+      reminderId: string;
+      action: ReminderAction;
+    };
 
 export type ExtensionHello = {
   version: string;
   userId: string | null;
   odooOrigin: string | null;
+  /** Features of this extension (absent in 0.8.0 and older). */
+  capabilities?: string[];
+  /** Whether it may show system notifications. */
+  notifications?: boolean;
 };
 
 export type ExtensionMessage =
@@ -111,6 +135,12 @@ export type ExtensionMessage =
       requestId: string;
       userId: string;
       op: LocalOperation;
+    }
+  | {
+      source: typeof EXTENSION_SOURCE;
+      type: 'reminders-state';
+      /** Ledger states of the reminders the app sent, by reminder id. */
+      states: Record<string, LedgerState>;
     }
   | {
       source: typeof EXTENSION_SOURCE;
@@ -249,6 +279,35 @@ const isEntryRefs = (value: unknown) =>
 const isNullableText = (value: unknown, max: number) =>
   value === null || (typeof value === 'string' && value.length <= max);
 
+const reminderIdPattern = /^(salida|sin-imputar|semana|cronometro):\d{4}-\d{2}-\d{2}$/;
+const isShortText = (value: unknown, max: number) =>
+  typeof value === 'string' && value.length > 0 && value.length <= max;
+
+export const isReminderId = (value: unknown): value is string =>
+  typeof value === 'string' && reminderIdPattern.test(value);
+
+export function isReminderScope(value: unknown): value is ReminderScope {
+  return (
+    isRecord(value) &&
+    (value.backend === 'nube' || value.backend === 'local') &&
+    isShortText(value.account, 128) &&
+    isNullableText(value.generation, 128)
+  );
+}
+
+export function isReminder(value: unknown): value is Reminder {
+  return (
+    isRecord(value) &&
+    isReminderId(value.id) &&
+    typeof value.kind === 'string' &&
+    (REMINDER_KINDS as readonly string[]).includes(value.kind) &&
+    value.id === `${value.kind}:${value.date}` &&
+    isIsoDate(value.date) &&
+    isShortText(value.title, 120) &&
+    isShortText(value.body, 300)
+  );
+}
+
 export function isLocalOperation(value: unknown): value is LocalOperation {
   if (!isRecord(value)) return false;
   switch (value.kind) {
@@ -302,6 +361,19 @@ export function isAppMessage(value: unknown): value is AppMessage {
       typeof value.action === 'string' &&
       queueActions.includes(value.action as QueueAction)
     );
+  if (value.type === 'reminders-due')
+    return (
+      isReminderScope(value.scope) &&
+      Array.isArray(value.reminders) &&
+      value.reminders.length <= MAX_REMINDERS &&
+      value.reminders.every(isReminder)
+    );
+  if (value.type === 'reminder-action')
+    return (
+      isReminderScope(value.scope) &&
+      isReminderId(value.reminderId) &&
+      (value.action === 'done' || value.action === 'snooze')
+    );
   return false;
 }
 
@@ -325,7 +397,20 @@ export function isExtensionMessage(value: unknown): value is ExtensionMessage {
       return (
         typeof value.version === 'string' &&
         (value.userId === null || isUuid(value.userId)) &&
-        (value.odooOrigin === null || typeof value.odooOrigin === 'string')
+        (value.odooOrigin === null || typeof value.odooOrigin === 'string') &&
+        (value.capabilities === undefined ||
+          (Array.isArray(value.capabilities) &&
+            value.capabilities.length <= 32 &&
+            value.capabilities.every((item) => isShortText(item, 64)))) &&
+        (value.notifications === undefined || typeof value.notifications === 'boolean')
+      );
+    case 'reminders-state':
+      return (
+        isRecord(value.states) &&
+        Object.keys(value.states).length <= MAX_REMINDERS &&
+        Object.entries(value.states).every(
+          ([id, state]) => isReminderId(id) && isLedgerState(state),
+        )
       );
     case 'queue':
       return Array.isArray(value.items) && value.items.every(isQueueSummaryItem);
