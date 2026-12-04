@@ -1,0 +1,150 @@
+# Continuous delivery. When the CI passes on a commit of main, publishes:
+#  - the Chambapp local images (db, web, mcp) to GitHub Container Registry, tagged
+#    `latest` and `sha-<commit>`, for linux/amd64 and linux/arm64;
+#  - the browser extension (Chrome/Edge zip and Firefox xpi) in the rolling GitHub release
+#    "extension-latest", which the web app falls back to for downloads.
+# The cloud web app is deployed by Vercel from main.
+#
+# Optional repository variables (Settings → Secrets and variables → Actions → Variables),
+# public values that let the extension and the local image also use the cloud:
+#   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY
+name: Publicación
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+jobs:
+  context:
+    name: Commit a publicar
+    # Only a green CI run of a push to main (or a manual run from main).
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' ||
+      github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+      short: ${{ steps.sha.outputs.short }}
+    steps:
+      - id: sha
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "short=${SHA::7}" >> "$GITHUB_OUTPUT"
+
+  images:
+    name: Imagen ${{ matrix.image }}
+    needs: context
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: chambapp-local-db
+            dockerfile: docker/db/Dockerfile
+          - image: chambapp-local-web
+            dockerfile: docker/web/Dockerfile
+          - image: chambapp-local-mcp
+            dockerfile: docker/mcp/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.context.outputs.sha }}
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          tags: |
+            type=raw,value=latest
+            type=raw,value=sha-${{ needs.context.outputs.short }}
+          labels: |
+            org.opencontainers.image.revision=${{ needs.context.outputs.sha }}
+            org.opencontainers.image.licenses=PolyForm-Noncommercial-1.0.0
+      - id: push
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: mode=max
+          sbom: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VITE_SUPABASE_URL=${{ vars.VITE_SUPABASE_URL }}
+            VITE_SUPABASE_PUBLISHABLE_KEY=${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+      - name: Atestación de procedencia
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-name: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
+  extension:
+    name: Extensión de navegador
+    needs: context
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.context.outputs.sha }}
+      - uses: ./.github/actions/setup
+      - name: Empaquetar la extensión
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: npm run ext:pack:local
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chambapp-extension
+          path: public/downloads/
+          if-no-files-found: error
+      - name: Publicar en la release extension-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.context.outputs.sha }}
+          SHORT: ${{ needs.context.outputs.short }}
+        run: |
+          version=$(node -p "require('./public/downloads/extension.json').version")
+          notes="Extensión de Chambapp ${version} (commit ${SHORT}). Chrome/Edge: chambapp-extension.zip (descomprimir y «Cargar descomprimida»). Firefox: chambapp-extension-firefox.xpi."
+          if gh release view extension-latest >/dev/null 2>&1; then
+            gh release edit extension-latest --title "Extensión de navegador ${version}" --notes "$notes"
+          else
+            gh release create extension-latest --target "$SHA" --latest=false \
+              --title "Extensión de navegador ${version}" --notes "$notes"
+          fi
+          gh release upload extension-latest --clobber \
+            public/downloads/chambapp-extension.zip \
+            public/downloads/chambapp-extension-firefox.xpi \
+            public/downloads/extension.json

@@ -1,0 +1,138 @@
+# Continuous integration: runs on every pull request, on the merge queue and on main.
+# The "CI" job at the end is the single required status check of the main branch ruleset.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Public placeholders: the cloud build only needs them to exist. Real values are injected
+  # by Vercel and by the release workflow.
+  VITE_SUPABASE_URL: https://ci-placeholder.supabase.co
+  VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+
+jobs:
+  lint:
+    name: Lint y formato
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: npm run lint
+      - run: npm run format:check
+
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: npm run typecheck
+
+  test:
+    name: Tests unitarios
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - run: npm test
+
+  db:
+    name: Tests de base de datos
+    # embedded-postgres' Linux binaries need ICU 60 (Ubuntu 18.04), which current Ubuntu
+    # runners no longer ship; its Windows build is self-contained.
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - uses: actions/cache@v4
+        with:
+          path: tools/db-tests/node_modules
+          key: db-tests-${{ runner.os }}-${{ hashFiles('tools/db-tests/package-lock.json') }}
+      - run: npm run db:test:install
+      - run: npm run db:test
+
+  build:
+    name: Build (web, extensión y MCP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Web en la nube y extensión
+        run: npm run build
+      - name: Web de Chambapp local
+        run: npm run build:local
+      - name: Servidor MCP
+        run: node tools/mcp/build.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension-${{ github.sha }}
+          path: public/downloads/
+          retention-days: 7
+
+  docker:
+    name: Imagen ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: chambapp-local-db
+            dockerfile: docker/db/Dockerfile
+          - image: chambapp-local-web
+            dockerfile: docker/web/Dockerfile
+          - image: chambapp-local-mcp
+            dockerfile: docker/mcp/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - name: Construir sin publicar (linux/amd64)
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64
+          push: false
+          cache-from: type=gha,scope=${{ matrix.image }}
+
+  actionlint:
+    name: Workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: actionlint
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          ./actionlint -color
+
+  ci:
+    name: CI
+    if: always()
+    needs: [lint, typecheck, test, db, build, docker, actionlint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Todos los trabajos han pasado
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "Algún trabajo del CI ha fallado o se ha cancelado."
+          exit 1
+      - run: echo "CI en verde."

@@ -85,8 +85,7 @@ export default function AttendancePage() {
       </Notice>
     );
 
-  const periodLabel =
-    period === 'day' ? formatDate(selectedDate, zone) : `Semana del ${monday}`;
+  const periodLabel = period === 'day' ? formatDate(selectedDate, zone) : `Semana del ${monday}`;
   const sessionCount = `${records.length} ${records.length === 1 ? 'sesión' : 'sesiones'}`;
 
   return (

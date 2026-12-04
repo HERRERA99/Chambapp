@@ -5,13 +5,13 @@ import { Reveal } from './Reveal';
 const COMPOSE_URL =
   'https://raw.githubusercontent.com/HERRERA99/Chambapp/main/docker/docker-compose.yml';
 
-/** Open source and the Docker edition that keeps everything on the user's PC. */
+/** Source-available code (PolyForm Noncommercial) and the Docker edition that keeps everything on the user's PC. */
 export function OpenSourceSection() {
   return (
     <section id="open-source" className="landing-section landing-container">
       <Reveal className="landing-section__heading landing-section__heading--center">
         <span className="landing-kicker">
-          <span className="landing-kicker__dot" /> Open source · Nuevo: Chambapp local
+          <span className="landing-kicker__dot" /> Código abierto · Nuevo: Chambapp local
         </span>
         <h2>
           Código abierto.
@@ -19,9 +19,10 @@ export function OpenSourceSection() {
           <span className="landing-gradient-text">Tus datos, donde tú quieras.</span>
         </h2>
         <p>
-          Chambapp es un proyecto open source: puedes leer cada línea, proponer mejoras o instalarlo
-          tú mismo. Y si prefieres que nada salga de tu equipo, hay una versión 100% dockerizada que
-          se ejecuta en local, sin cuenta y sin subir nada a la nube.
+          El código de Chambapp es público: puedes leer cada línea, usarlo, proponer mejoras o
+          instalarlo tú mismo, siempre sin fines comerciales. Y si prefieres que nada salga de tu
+          equipo, hay una versión 100% dockerizada que se ejecuta en local, sin cuenta y sin subir
+          nada a la nube.
         </p>
       </Reveal>
       <div className="landing-oss">
@@ -29,10 +30,11 @@ export function OpenSourceSection() {
           <span className="landing-oss__icon">
             <Icon name="github" size={20} />
           </span>
-          <h3>Proyecto open source</h3>
+          <h3>Código abierto, uso no comercial</h3>
           <p>
-            El código de la app, la base de datos, la extensión y las imágenes Docker está en
-            GitHub. Abre una incidencia, envía un pull request o compílalo a tu manera.
+            El código de la app, la base de datos, la extensión y las imágenes Docker está en GitHub
+            con licencia PolyForm Noncommercial. Abre una incidencia, envía un pull request o
+            compílalo a tu manera.
           </p>
           <ul>
             <li>

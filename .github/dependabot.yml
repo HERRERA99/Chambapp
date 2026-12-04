@@ -1,0 +1,45 @@
+# Weekly dependency updates, grouped so they arrive as a few reviewable pull requests.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: 'build(deps)'
+    labels: ['dependencies']
+    groups:
+      minor-and-patch:
+        update-types: ['minor', 'patch']
+
+  - package-ecosystem: npm
+    directory: /tools/db-tests
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: 'build(deps)'
+    labels: ['dependencies']
+    groups:
+      db-tests:
+        patterns: ['*']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: 'ci(deps)'
+    labels: ['dependencies', 'ci']
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: docker
+    directories: ['/docker/db', '/docker/web', '/docker/mcp']
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: 'build(docker)'
+    labels: ['dependencies', 'docker']
