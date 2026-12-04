@@ -373,7 +373,7 @@ function LandingContent() {
       </main>
       <footer className="landing-footer landing-container">
         <Brand />
-        <p>© Chambapp · Cada minuto, en su sitio. Código abierto para uso no comercial.</p>
+        <p>© Chambapp · Cada minuto, en su sitio. Software libre con licencia AGPL-3.0.</p>
         <div>
           <a href={REPOSITORY_URL} target="_blank" rel="noreferrer">
             GitHub

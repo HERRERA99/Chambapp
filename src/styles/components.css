@@ -2309,6 +2309,11 @@
 }
 
 /* Settings: a section menu and one section at a time. */
+.settings-license {
+  margin: 0;
+  font-size: 12px;
+  text-align: center;
+}
 .settings-layout {
   display: grid;
   grid-template-columns: 260px minmax(0, 1fr);

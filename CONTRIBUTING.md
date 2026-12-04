@@ -154,6 +154,9 @@ npm run db:test
 
 ## License of contributions
 
-Chambapp is distributed under the [PolyForm Noncommercial License 1.0.0](LICENSE). By
-submitting a contribution you confirm that you wrote it (or have the right to submit it) and
-that it is provided under the same license as the project.
+Chambapp is distributed under the
+[GNU Affero General Public License v3.0 or later](LICENSE) (AGPL-3.0-or-later). Contributions
+are accepted under the same license (inbound = outbound): by submitting one you confirm that you
+wrote it, or have the right to submit it, and that it is provided under AGPL-3.0-or-later.
+Signing off your commits (`git commit -s`, [DCO](https://developercertificate.org/)) is
+welcome but optional.
