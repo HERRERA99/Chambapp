@@ -1,0 +1,12 @@
+name: Preparar Node
+description: Node.js from .nvmrc, npm cache and a clean install without install scripts.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+    - name: Instalar dependencias
+      shell: bash
+      run: npm ci --ignore-scripts --no-audit --no-fund
