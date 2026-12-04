@@ -31,6 +31,9 @@ const messages: Record<string, string> = {
     'Solo se pueden imputar juntos partes de la misma tarea y el mismo día.',
   PARTE_NO_DISPONIBLE: 'El parte ya no está disponible. Actualiza los datos.',
   SESION_REQUERIDA: 'Tu sesión ha caducado. Vuelve a iniciar sesión.',
+  NOMBRE_TOKEN_INVALIDO: 'Pon un nombre al token (hasta 60 caracteres).',
+  DEMASIADOS_TOKENS_MCP: 'Ya tienes 10 tokens activos. Revoca alguno antes de crear otro.',
+  TOKEN_MCP_NO_DISPONIBLE: 'Ese token ya no existe o ya estaba revocado.',
   CONFLICTO_VERSION:
     'Los datos han cambiado en otra sesión. Cierra el formulario y vuelve a abrirlo para revisar los valores actualizados.',
   CRONOMETRO_ACTIVO:

@@ -23,3 +23,27 @@ test('manual configuration is VS Code mcp.json', () => {
     servers: { chambapp: { type: 'http', url: 'http://127.0.0.1:47800/mcp' } },
   });
 });
+
+test('cloud edition: /api/mcp with a token kept by VS Code as a secret input', async () => {
+  const { cloudMcpJson, cloudMcpUrl, cloudVscodeInstallLink, TOKEN_INPUT } =
+    await import('../src/features/settings/copilotMcp.ts');
+  const origin = 'https://chambapp-tracker.vercel.app/';
+  assert.equal(cloudMcpUrl(origin), 'https://chambapp-tracker.vercel.app/api/mcp');
+  const json = JSON.parse(cloudMcpJson(origin));
+  assert.deepEqual(json.inputs, [
+    {
+      type: 'promptString',
+      id: TOKEN_INPUT,
+      description: 'Token personal de Chambapp (Ajustes → Copilot)',
+      password: true,
+    },
+  ]);
+  assert.equal(json.servers.chambapp.headers.Authorization, `Bearer \${input:${TOKEN_INPUT}}`);
+  const link = cloudVscodeInstallLink(origin);
+  assert.ok(link.startsWith('vscode:mcp/install?'));
+  const config = JSON.parse(decodeURIComponent(link.slice('vscode:mcp/install?'.length)));
+  assert.equal(config.name, 'chambapp');
+  assert.equal(config.url, 'https://chambapp-tracker.vercel.app/api/mcp');
+  assert.equal(config.inputs[0].password, true);
+  assert.ok(!link.includes('chb_'), 'no token in the link');
+});

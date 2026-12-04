@@ -173,6 +173,16 @@ await call('editar_proyecto', { proyecto: project.id, archivado: true });
 await call('editar_proyecto', { proyecto: project.id, archivado: false });
 ok('editar_tarea y editar_proyecto');
 
+// High-level tools (read only).
+const squared = await call('cuadrar_dia', { fecha: yesterday });
+assert.equal(squared.fecha, yesterday);
+assert.ok(Array.isArray(squared.huecos));
+const sending = await call('preparar_envio_semana', { fecha: yesterday });
+assert.ok(Array.isArray(sending.dias) && Array.isArray(sending.tareas_sin_tarea_odoo));
+const standup = await call('resumen_para_standup');
+assert.equal(typeof standup.texto, 'string');
+ok('cuadrar_dia, preparar_envio_semana y resumen_para_standup');
+
 // Clean up.
 for (const item of dayView.descansos) await call('eliminar_descanso', { descanso_id: item.id });
 for (const record of await call('listar_fichajes', { desde: yesterday, hasta: yesterday }))

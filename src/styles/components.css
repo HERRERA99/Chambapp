@@ -2688,3 +2688,23 @@
     align-items: stretch;
   }
 }
+
+/* Settings → Copilot (cloud): personal MCP tokens. */
+.mcp-tokens {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mcp-tokens li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.mcp-token {
+  overflow-wrap: anywhere;
+  user-select: all;
+}

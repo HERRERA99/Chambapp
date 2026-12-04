@@ -121,6 +121,17 @@ try {
   ok(
     `shim + ${files.length - 2} cloud migrations + local migration apply; all wrapped once in begin/commit`,
   );
+  // The cloud MCP tokens apply without service_role and are then dropped (cloud only).
+  assert.equal(
+    (await admin.query("select to_regclass('public.tokens_mcp') t")).rows[0].t,
+    null,
+  );
+  assert.equal(
+    (await admin.query("select to_regprocedure('public.chambapp_mcp_resolver_token(text)') f"))
+      .rows[0].f,
+    null,
+  );
+  ok('the cloud MCP token migration applies without service_role; the local edition drops it');
 
   const profile = (await admin.query('select * from public.perfiles')).rows;
   assert.equal(profile.length, 1);
