@@ -1,7 +1,14 @@
-// Client of the local edition's API for the MCP server: nginx → PostgREST at
-// 127.0.0.1:<port>/rest/v1 from this PC (stdio), or PostgREST directly inside Docker.
-// Same requests the app makes: reads from the tables and views, writes through the
-// command RPCs, which validate ownership, versions and overlaps in the database.
+// Client of Chambapp's API for the MCP server. Same requests the app makes: reads from
+// the tables and views, writes through the command RPCs, which validate ownership,
+// versions and overlaps in the database.
+//
+// Two backends (adapters):
+// - local (default): Chambapp local's PostgREST, nginx at 127.0.0.1:<port>/rest/v1 from
+//   this PC (stdio) or PostgREST directly inside Docker. Writes carry the data generation.
+// - cloud (api/mcp.ts): Supabase's PostgREST as one user (a short JWT), so RLS applies.
+//   There is no data generation in the cloud.
+// The backend of a request is set with withBackend(); without one, the local one is used.
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { CommandAction, Json, WorkspaceData } from '../../src/domain/models.ts';
 import { rpcForAction } from '../../src/lib/supabase/commandValidation.ts';
 import { readableError } from '../../src/lib/supabase/errors.ts';
@@ -41,20 +48,67 @@ export function apiBase() {
   return `${url.origin}/rest/v1`;
 }
 
-const base = apiBase();
+/** Where and how the MCP server reaches PostgREST. */
+export interface Backend {
+  /** PostgREST base URL (…/rest/v1), without a trailing slash. */
+  base: string;
+  /** Extra headers of every request (Supabase: apikey and the user's JWT). */
+  headers: Record<string, string>;
+  /** Local edition only: writes carry the data generation (chambapp_copia_estado). */
+  generation: boolean;
+  /** Message when the API cannot be reached. */
+  unreachable: string;
+}
+
+let local: Backend | undefined;
+
+/** Chambapp local: resolved on first use, so the cloud entry point never needs it. */
+export function localBackend(): Backend {
+  local ??= {
+    base: apiBase(),
+    headers: {},
+    generation: true,
+    unreachable:
+      'No se puede conectar con la API de Chambapp local. Comprueba que Docker está en marcha.',
+  };
+  return local;
+}
+
+/** Supabase's PostgREST as the user of `jwt` (short lived, signed by api/mcp.ts). */
+export function cloudBackend(supabaseUrl: string, apiKey: string, jwt: string): Backend {
+  return {
+    base: `${supabaseUrl.replace(/\/+$/, '')}/rest/v1`,
+    headers: { apikey: apiKey, Authorization: `Bearer ${jwt}` },
+    generation: false,
+    unreachable: 'No se puede conectar con la base de datos de Chambapp. Inténtalo de nuevo.',
+  };
+}
+
+const current = new AsyncLocalStorage<Backend>();
+
+/** Runs `work` (and everything it awaits) against `backend`. */
+export function withBackend<T>(backend: Backend, work: () => T): T {
+  return current.run(backend, work);
+}
+
+const backend = () => current.getStore() ?? localBackend();
+
+/** Whether the backend of the current request is Chambapp local. */
+export const isLocalBackend = () => backend().generation;
 
 async function request(path: string, init: RequestInit = {}, timeout = 20_000) {
+  const { base, headers, unreachable } = backend();
   let response: Response;
   try {
     response = await fetch(`${base}${path}`, {
       ...init,
       // No Origin header: nginx accepts requests that do not come from a web page.
-      headers: { Accept: 'application/json', ...init.headers },
+      headers: { Accept: 'application/json', ...headers, ...init.headers },
       signal: AbortSignal.timeout(timeout),
     });
   } catch (cause) {
     throw new ChambappError(
-      `No se puede conectar con la API de Chambapp local (${base}). Comprueba que Docker está en marcha.${cause instanceof Error && cause.cause instanceof Error ? ` (${cause.cause.message})` : ''}`,
+      `${unreachable}${cause instanceof Error && cause.cause instanceof Error ? ` (${cause.cause.message})` : ''}`,
     );
   }
   const text = await response.text();
@@ -106,7 +160,10 @@ export async function command<T = Record<string, Json>>(
     throw new ChambappError('Las notas cifradas y las contraseñas solo se gestionan desde la app.');
   const data = await request(`/rpc/${rpcForAction(action)}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', [GENERATION_HEADER]: await generation() },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(backend().generation ? { [GENERATION_HEADER]: await generation() } : {}),
+    },
     body: JSON.stringify({ p_accion: action, p_datos: payload }),
   });
   if (
@@ -167,7 +224,7 @@ export async function loadWorkspace(): Promise<WorkspaceData> {
     command<{ hora_servidor: string }>('consultar_cronometro'),
   ]);
   const profile = profiles[0];
-  if (!profile) throw new ChambappError('Chambapp local aún no tiene perfil. Ábrela una vez.');
+  if (!profile) throw new ChambappError('Tu cuenta aún no tiene perfil. Abre Chambapp una vez.');
   return {
     profile,
     projects,

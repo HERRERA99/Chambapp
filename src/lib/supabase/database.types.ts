@@ -86,6 +86,21 @@ export type Database = {
         Update: { nota_id?: string; tarea_id?: string; usuario_id?: string };
         Relationships: [];
       };
+      tokens_mcp: {
+        /** The hash is not readable through the API (column grants). */
+        Row: {
+          id: string;
+          usuario_id: string;
+          nombre: string;
+          prefijo: string;
+          creado_en: string;
+          ultimo_uso_en: string | null;
+          revocado_en: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       descansos: {
         Row: {
           id: string;
@@ -823,6 +838,9 @@ export type Database = {
       chambapp_calendario: { Args: { p_accion: string; p_datos?: Json }; Returns: Json };
       chambapp_imputaciones: { Args: { p_accion: string; p_datos?: Json }; Returns: Json };
       chambapp_descansos: { Args: { p_accion: string; p_datos?: Json }; Returns: Json };
+      /** Cloud only: personal tokens of the MCP server (api/mcp.js). */
+      chambapp_crear_token_mcp: { Args: { p_nombre: string }; Returns: Json };
+      chambapp_revocar_token_mcp: { Args: { p_id: string }; Returns: Json };
       chambapp_notas_tarea: { Args: { p_accion: string; p_datos?: Json }; Returns: Json };
       chambapp_traspasos: { Args: { p_accion: string; p_datos?: Json }; Returns: Json };
       chambapp_operar: {

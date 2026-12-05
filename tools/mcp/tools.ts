@@ -1,11 +1,11 @@
-// MCP server for Chambapp local (Docker): lets an assistant such as GitHub Copilot read
-// and change the same data the user handles in the app, on this PC only.
+// MCP server for Chambapp: lets an assistant such as GitHub Copilot read and change the
+// same data the user handles in the app.
 //
 // Entry points: server.ts (stdio, launched by the client) and http.ts (Streamable HTTP,
-// the chambapp-local-mcp container behind nginx at /mcp).
+// the chambapp-local-mcp container behind nginx at /mcp) for Chambapp local, and
+// api/mcp.ts (Vercel) for the cloud edition, with a personal token (see api.ts).
 //
-// It talks to http://127.0.0.1:47800/rest/v1 (CHAMBAPP_URL or CHAMBAPP_PORT to change it)
-// and reuses the app's own rules: week figures, rounding and the overlap planner.
+// It reuses the app's own rules: week figures, rounding and the overlap planner.
 // Encrypted notes and passwords stay out: they need the master key.
 import { randomUUID } from 'node:crypto';
 import { DateTime } from 'luxon';
@@ -33,6 +33,7 @@ import {
 } from '../../src/domain/overlap.ts';
 import type { OverlapPlan, OverlapStep, PlannedEntry } from '../../src/domain/overlap.ts';
 import { ChambappError, command, loadWorkspace } from './api.ts';
+import { gapsOfDay, previousWorkedDay, tasksOfDay } from './insights.ts';
 
 // ---------------------------------------------------------------------------------
 // Formatting and parsing
@@ -332,7 +333,7 @@ async function saveTaskNotes(task: Task, notes: TaskNote[]) {
 // Server
 
 const instructions = [
-  'Chambapp local: fichajes (asistencia), partes de horas por tarea, cronómetro, descansos, proyectos, tareas, calendario y jornada.',
+  'Chambapp: fichajes (asistencia), partes de horas por tarea, cronómetro, descansos, proyectos, tareas, calendario y jornada.',
   'Las horas se interpretan en la zona horaria del perfil. Acepta "HH:mm" (hoy), "AAAA-MM-DD HH:mm" o ISO 8601.',
   'Tareas y proyectos se pueden indicar por id o por nombre (si el nombre es ambiguo la herramienta pide el id).',
   'Los partes no se pueden solapar: si un cambio recorta o divide otros partes, la herramienta devuelve los cambios sin guardar y hay que repetirla con confirmar: true tras enseñárselos al usuario.',
@@ -480,6 +481,154 @@ function registerTools() {
           descansos: hours(item.breakSeconds),
           odoo: item.odoo,
         })),
+      };
+    },
+    { readOnly: true },
+  );
+
+  // --- High level (read only: they propose, the assistant then uses the write tools) --
+
+  tool(
+    'cuadrar_dia',
+    'Huecos de un día: tiempo fichado (asistencia) sin parte ni descanso, con la tarea que probablemente corresponde a cada hueco. Úsala para proponer al usuario los partes que faltan; después créalos con crear_parte si los acepta.',
+    { fecha: z.string().optional().describe('AAAA-MM-DD, "hoy" o "ayer". Por defecto hoy.') },
+    async ({ fecha }, data) => {
+      const zone = zoneOf(data);
+      const date = day(fecha, zone);
+      const now = Date.parse(data.serverTime);
+      const gaps = gapsOfDay(data, date, now);
+      const view = dayView(data, date);
+      const tasks = new Map(data.tasks.map((task) => [task.id, task]));
+      const total = gaps.reduce((sum, gap) => sum + (gap.end - gap.start) / 1000, 0);
+      return {
+        fecha: date,
+        fichado: view.fichado,
+        imputado: view.imputado,
+        sin_parte: hours(total),
+        huecos: gaps.map((gap) => {
+          const task = gap.suggestedTaskId ? tasks.get(gap.suggestedTaskId) : undefined;
+          return {
+            inicio: when(new Date(gap.start).toISOString(), zone),
+            fin: when(new Date(gap.end).toISOString(), zone),
+            duracion: hours((gap.end - gap.start) / 1000),
+            tarea_sugerida: task ? { id: task.id, titulo: task.titulo } : null,
+          };
+        }),
+        siguiente_paso: gaps.length
+          ? 'Enseña los huecos al usuario y, para los que acepte, llama a crear_parte con su inicio, fin y tarea.'
+          : 'El día está cuadrado: todo el tiempo fichado tiene parte o descanso.',
+      };
+    },
+    { readOnly: true },
+  );
+
+  tool(
+    'preparar_envio_semana',
+    'Qué falta antes de enviar la semana a Odoo: por día, el tiempo fichado sin parte y los partes aún sin imputar, agrupados por tarea (con su tarea de Odoo si la tiene). El envío lo hace la extensión del navegador.',
+    {
+      fecha: z
+        .string()
+        .optional()
+        .describe('Cualquier día de la semana (AAAA-MM-DD). Por defecto la actual.'),
+    },
+    async ({ fecha }, data) => {
+      const zone = zoneOf(data);
+      const monday = mondayForDate(day(fecha, zone));
+      const overview = buildWeekOverview(data, monday, todayInZone(zone), data.serverTime);
+      const tasks = new Map(data.tasks.map((task) => [task.id, task]));
+      const days = overview.days.map((item) => {
+        const sheet = overview.timesheetDays.find((row) => row.date === item.date);
+        const pending = (sheet?.groups ?? [])
+          .filter((group) => group.status !== 'imputed')
+          .map((group) => {
+            const entries = group.entries.filter(
+              (entry) => !entry.imputado_en_odoo && entry.fin_en,
+            );
+            const task = tasks.get(group.taskId);
+            return {
+              tarea: group.title,
+              tarea_id: group.taskId,
+              tarea_odoo: task?.odoo_id ?? null,
+              sin_imputar: hours(
+                entries.reduce((sum, entry) => sum + (entry.duracion_imputada_segundos ?? 0), 0),
+              ),
+              partes: entries.map((entry) => entry.id),
+            };
+          })
+          .filter((group) => group.partes.length);
+        return {
+          fecha: item.date,
+          dia: item.name,
+          fichado_sin_parte: hours(Math.max(0, item.workedSeconds - item.imputedSeconds)),
+          pendiente_odoo: pending,
+        };
+      });
+      const withoutOdooTask = days.flatMap((item) =>
+        item.pendiente_odoo.filter((group) => !group.tarea_odoo).map((group) => group.tarea),
+      );
+      return {
+        lunes: monday,
+        dias: days.filter(
+          (item) => item.pendiente_odoo.length || item.fichado_sin_parte !== '0 min',
+        ),
+        tareas_sin_tarea_odoo: [...new Set(withoutOdooTask)],
+        siguiente_paso:
+          'Cuadra los días con tiempo sin parte (cuadrar_dia) y envía la semana desde Chambapp → Semana con la extensión. Las tareas sin tarea de Odoo no se pueden enviar.',
+      };
+    },
+    { readOnly: true },
+  );
+
+  tool(
+    'resumen_para_standup',
+    'Texto para la daily: lo que se hizo el último día trabajado y lo que se lleva hoy, por tarea con su tiempo y las descripciones de los partes, más las tareas en curso.',
+    { fecha: z.string().optional().describe('Día de la daily (AAAA-MM-DD). Por defecto hoy.') },
+    async ({ fecha }, data) => {
+      const zone = zoneOf(data);
+      const date = day(fecha, zone);
+      const now = Date.parse(data.serverTime);
+      const tasks = new Map(data.tasks.map((task) => [task.id, task]));
+      const projects = new Map(data.projects.map((project) => [project.id, project]));
+      const describe = (target: string | null) =>
+        target
+          ? {
+              fecha: target,
+              tareas: tasksOfDay(data, target, now).map((item) => {
+                const task = tasks.get(item.taskId);
+                return {
+                  tarea: task?.titulo ?? 'Tarea',
+                  proyecto: task ? (projects.get(task.proyecto_id)?.nombre ?? null) : null,
+                  tiempo: hours(item.seconds),
+                  en_marcha: item.running,
+                  descripciones: item.descriptions,
+                };
+              }),
+            }
+          : null;
+      const previous = describe(previousWorkedDay(data, date));
+      const today = describe(date);
+      const lines = (label: string, value: ReturnType<typeof describe>) =>
+        value && value.tareas.length
+          ? [
+              `${label} (${value.fecha}):`,
+              ...value.tareas.map(
+                (item) =>
+                  `- ${item.tarea}${item.proyecto ? ` [${item.proyecto}]` : ''}: ${item.tiempo}${item.descripciones.length ? ` — ${item.descripciones.join('; ')}` : ''}`,
+              ),
+            ]
+          : [];
+      const ongoing = data.tasks
+        .filter((task) => task.estado === 'en_curso' && !task.archivado_en && !task.eliminado_en)
+        .map((task) => task.titulo);
+      return {
+        anterior: previous,
+        hoy: today,
+        tareas_en_curso: ongoing,
+        texto: [
+          ...lines('Último día trabajado', previous),
+          ...lines('Hoy', today),
+          ...(ongoing.length ? [`En curso: ${ongoing.join(', ')}`] : []),
+        ].join('\n'),
       };
     },
     { readOnly: true },
