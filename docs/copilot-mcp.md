@@ -1,8 +1,11 @@
-# Copilot y Chambapp local (MCP)
+# Copilot y Chambapp (MCP)
 
-Chambapp local incluye un servidor MCP para que GitHub Copilot en modo agente, u otro asistente compatible, consulte y cambie tus datos igual que lo haces desde la app: fichajes, cronómetro, partes, descansos, proyectos, tareas, calendario y jornada.
+Chambapp incluye un servidor MCP para que GitHub Copilot en modo agente, u otro asistente compatible, consulte y cambie tus datos igual que lo haces desde la app: fichajes, cronómetro, partes, descansos, proyectos, tareas, calendario y jornada. Está en las dos ediciones:
 
-## Conectarlo a VS Code
+- **Chambapp local**: en tu PC, sin token ([abajo](#conectarlo-a-vs-code-chambapp-local)).
+- **Chambapp en la nube**: con un token personal ([más abajo](#chambapp-en-la-nube)).
+
+## Conectarlo a VS Code (Chambapp local)
 
 1. Ten Chambapp local en marcha y actualizada: `docker compose pull` y luego `docker compose up -d`. Necesitas el `docker-compose.yml` actual, que incluye el servicio `mcp`.
 2. Abre Chambapp, ve a **Ajustes → Copilot** y pulsa **Añadir a VS Code**. VS Code te pide confirmación y añade el servidor `chambapp`.
@@ -22,7 +25,42 @@ Cualquier otro cliente MCP que hable Streamable HTTP (Copilot CLI, JetBrains, et
 
 En una cuenta de Copilot de empresa, el administrador tiene que tener activada la política **MCP servers in Copilot**. Si no, VS Code no carga ningún servidor MCP.
 
-## Cómo funciona
+## Chambapp en la nube
+
+1. Ve a **Ajustes → Copilot**, escribe un nombre (por ejemplo «VS Code del portátil») y pulsa **Crear token**. Cópialo: solo se muestra esa vez.
+2. Pulsa **Añadir a VS Code**. VS Code añade el servidor `chambapp` y, la primera vez que lo use, te pide el token. Lo guarda en su almacén de secretos, no en `mcp.json`.
+3. En el chat de Copilot, elige el modo **Agente** y activa las herramientas de **chambapp**.
+
+A mano (**MCP: Open User Configuration**):
+
+```json
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "chambapp-token",
+      "description": "Token personal de Chambapp (Ajustes → Copilot)",
+      "password": true
+    }
+  ],
+  "servers": {
+    "chambapp": {
+      "type": "http",
+      "url": "https://chambapp-tracker.vercel.app/api/mcp",
+      "headers": { "Authorization": "Bearer ${input:chambapp-token}" }
+    }
+  }
+}
+```
+
+- **Un token por equipo o cliente.** Puedes tener hasta 10 activos y revocar cualquiera desde Ajustes: deja de funcionar al momento. Ves cuándo se usó por última vez.
+- **Solo se guarda su huella.** La base de datos guarda el SHA-256 del token y sus primeros caracteres (`chb_1a2b3c4d…`) para reconocerlo; nadie, ni tú, puede volver a leerlo.
+- **Actúa como tú, con tus permisos.** El servidor (`api/mcp.js`, una función de Vercel) comprueba el token, firma un acceso de 5 minutos a tu nombre y llama a Supabase igual que la app, así que las políticas de seguridad (RLS) y las validaciones son las mismas. Las notas cifradas y las contraseñas quedan fuera.
+- **Límites.** 120 peticiones por minuto y token, peticiones de hasta 1 MB y sin datos en los registros.
+
+Para desplegarlo, el proyecto de Vercel necesita dos variables secretas, además de las `VITE_SUPABASE_*` de siempre: `SUPABASE_SERVICE_ROLE_KEY` (o la clave secreta `sb_secret_…`) y `SUPABASE_JWT_SECRET` (el secreto JWT del proyecto, HS256, en Supabase → Project Settings → JWT Keys → Legacy JWT Secret). Sin ellas `/api/mcp` responde 503.
+
+## Cómo funciona (Chambapp local)
 
 ```
 Copilot (VS Code) ──HTTP──> 127.0.0.1:47800/mcp (nginx, contenedor web)
@@ -43,6 +81,7 @@ Lo que Copilot lee con estas herramientas entra en su conversación. Esa convers
 
 | Grupo                | Herramientas                                                                                                                                                                                   |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ayudas               | `cuadrar_dia` (huecos fichados sin parte, con la tarea probable), `preparar_envio_semana` (qué falta antes de enviar a Odoo), `resumen_para_standup` (texto para la daily)                     |
 | Consultar            | `estado_actual`, `resumen_dia`, `resumen_semana`, `listar_proyectos`, `listar_tareas`, `ver_tarea`, `listar_partes`, `listar_fichajes`, `listar_descansos`, `listar_calendario`, `ver_ajustes` |
 | Cronómetro           | `iniciar_cronometro` (también con una hora pasada), `detener_cronometro` (recorta los descansos por los que pasó)                                                                              |
 | Partes               | `crear_parte`, `editar_parte`, `eliminar_parte`, `marcar_imputado_odoo`, `deshacer_imputacion_odoo`                                                                                            |
@@ -63,6 +102,9 @@ Ejemplos de lo que puedes pedir:
 - «Ayer de 15:00 a 16:30 estuve en la T4521, apúntalo.»
 - «Pon un descanso de 14:00 a 14:45.»
 - «¿Qué días de esta semana no cuadran y por qué?»
+- «Cuadra el día de ayer: propónme partes para los huecos.»
+- «Prepárame el resumen para la daily.»
+- «¿Qué me falta para poder enviar la semana a Odoo?»
 - «Crea la tarea "Migrar informes" en el proyecto Acme con 6 h de estimación.»
 
 ## Para desarrollo
@@ -72,6 +114,8 @@ Ejemplos de lo que puedes pedir:
 | `tools/mcp/tools.ts`    | Las herramientas (una función `createServer()`).                                                             |
 | `tools/mcp/api.ts`      | Cliente de la API: PostgREST directo dentro de Docker (`CHAMBAPP_API_URL`) o `127.0.0.1:<puerto>/rest/v1`.   |
 | `tools/mcp/http.ts`     | Servidor Streamable HTTP del contenedor. `node tools/mcp/build.mjs` lo empaqueta en `dist-mcp/http.mjs`.     |
+| `tools/mcp/cloud.ts`    | Servidor de la nube: token → usuario, JWT de 5 min y PostgREST de Supabase. Lo sirve `api/mcp.js` (Vercel).  |
+| `tools/mcp/insights.ts` | Cálculos de las ayudas (huecos del día, tiempo por tarea, último día trabajado).                             |
 | `tools/mcp/server.ts`   | El mismo servidor por stdio, ejecutado desde un clon (`npm run mcp`); es el que registra `.vscode/mcp.json`. |
 | `docker/mcp/Dockerfile` | La imagen `chambapp-local-mcp`, que se publica con las demás en cada subida a `main`.                        |
 
@@ -88,3 +132,25 @@ CHAMBAPP_URL=http://127.0.0.1:47899 npm run mcp:smoke -- --http
 CHAMBAPP_URL=http://127.0.0.1:47899 npm run mcp:smoke
 docker compose -p chambapp-mcp -f docker/docker-compose.yml down -v
 ```
+
+`tools/mcp/smoke-cloud.mjs` prueba el servidor de la nube (el paquete `dist-mcp/cloud.mjs` que sirve Vercel) contra un Supabase local real con todas las migraciones: crea dos usuarios con su token y comprueba las herramientas, que un token no ve los datos de otra cuenta, que la búsqueda de tokens no es accesible con la clave pública ni como usuario y que un token revocado deja de funcionar:
+
+```bash
+npx supabase start
+node tools/mcp/build.mjs
+node tools/mcp/smoke-cloud.mjs
+npx supabase stop --no-backup
+```
+
+### Prueba manual con Copilot real
+
+Antes de publicar cambios en las herramientas, en VS Code con Copilot en modo **Agente** y el servidor añadido (local o nube), pide:
+
+1. «¿Cómo voy hoy?» → usa `estado_actual` y responde con fichado, imputado y %.
+2. «Empieza el cronómetro en <tarea> desde las 9:10» → lo inicia a esa hora; «párralo».
+3. «Ayer de 15:00 a 16:30 estuve en <tarea>» → si solapa, te enseña los cambios antes de guardar.
+4. «Cuadra el día de ayer» → `cuadrar_dia` propone huecos y, si aceptas, crea los partes.
+5. «Prepárame la daily» → `resumen_para_standup` devuelve el texto.
+6. «¿Qué me falta para enviar la semana?» → `preparar_envio_semana`.
+7. «Borra ese parte» → VS Code pide confirmación (herramienta destructiva).
+8. En la nube, revoca el token en Ajustes y repite 1 → Copilot recibe «Falta un token de Chambapp válido».

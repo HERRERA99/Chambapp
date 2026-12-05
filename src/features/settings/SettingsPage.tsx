@@ -21,6 +21,7 @@ import { SecuritySettings } from './components/SecuritySettings';
 import { VaultSettings } from './components/VaultSettings';
 import { ExtensionSettings } from './components/ExtensionSettings';
 import { CopilotSettings } from './components/CopilotSettings';
+import { CloudCopilotSettings } from './components/CloudCopilotSettings';
 import { StorageSettings } from './components/StorageSettings';
 import { ServerBackupSettings } from './components/ServerBackupSettings';
 import { isLocalEdition } from '../../lib/edition';
@@ -58,13 +59,11 @@ const SECTION_IDS: readonly SectionId[] = [
 ];
 
 /**
- * `#regional` (old link) is an alias of Perfil; unknown or empty hashes open Perfil, and so
- * does `#copilot` outside the local edition.
+ * `#regional` (old link) is an alias of Perfil; unknown or empty hashes open Perfil.
  */
 function sectionFromHash(hash: string): SectionId {
   const id = hash.replace(/^#/, '');
   if (id === 'regional') return 'perfil';
-  if (id === 'copilot' && !isLocalEdition) return 'perfil';
   return (SECTION_IDS as readonly string[]).includes(id) ? (id as SectionId) : 'perfil';
 }
 
@@ -160,17 +159,15 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
       summary: extension.available ? `Instalada · v${extension.version}` : tx('No instalada'),
       dirty: false,
     },
-    ...(isLocalEdition
-      ? [
-          {
-            id: 'copilot' as const,
-            label: tx('Copilot'),
-            icon: 'code' as const,
-            summary: tx('Servidor MCP para asistentes'),
-            dirty: false,
-          },
-        ]
-      : []),
+    {
+      id: 'copilot',
+      label: tx('Copilot'),
+      icon: 'code',
+      summary: isLocalEdition
+        ? tx('Servidor MCP para asistentes')
+        : tx('Servidor MCP con token personal'),
+      dirty: false,
+    },
     {
       id: 'seguridad',
       label: tx('Seguridad'),
@@ -490,11 +487,9 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
           <div hidden={active !== 'extension'}>
             <ExtensionSettings />
           </div>
-          {isLocalEdition ? (
-            <div hidden={active !== 'copilot'}>
-              <CopilotSettings />
-            </div>
-          ) : null}
+          <div hidden={active !== 'copilot'}>
+            {isLocalEdition ? <CopilotSettings /> : <CloudCopilotSettings />}
+          </div>
           <div hidden={active !== 'seguridad'}>
             {isLocalEdition ? null : <SecuritySettings disabled={saving} />}
             <VaultSettings disabled={saving} />
