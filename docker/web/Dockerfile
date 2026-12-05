@@ -22,7 +22,7 @@ RUN VITE_SUPABASE_URL="$VITE_SUPABASE_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$VITE_
 # The extension's values must not leak into the app build (the local edition has no cloud).
 RUN VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= npm run build:local
 
-FROM nginxinc/nginx-unprivileged:1.29-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 COPY docker/web/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 ENV CHAMBAPP_PORT=47800
