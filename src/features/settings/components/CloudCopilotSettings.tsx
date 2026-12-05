@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import type { FormEvent } from 'react';
 import { DateTime } from 'luxon';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../../../shared/ui/Button';
@@ -54,9 +53,10 @@ export function CloudCopilotSettings() {
     }
   }
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (name.trim()) create.mutate(name.trim());
+  // Settings is already one <form> (a nested form would submit the whole page): the token
+  // name is created with its button or with Enter in its field.
+  function createToken() {
+    if (name.trim() && !create.isPending) create.mutate(name.trim());
   }
 
   const active = (tokens.data ?? []).filter((token) => !token.revocado_en);
@@ -110,17 +110,27 @@ export function CloudCopilotSettings() {
             </div>
           </Notice>
         ) : null}
-        <form className="actions" onSubmit={submit}>
+        <div className="actions">
           <InputField
             label={tx('Nombre del token')}
             value={name}
             maxLength={60}
             onChange={(event) => setName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter') return;
+              event.preventDefault();
+              createToken();
+            }}
           />
-          <Button type="submit" icon="plus" disabled={create.isPending || !name.trim()}>
+          <Button
+            type="button"
+            icon="plus"
+            disabled={create.isPending || !name.trim()}
+            onClick={createToken}
+          >
             {tx('Crear token')}
           </Button>
-        </form>
+        </div>
         {tokens.isError ? (
           <p className="muted">
             {tx('No se han podido cargar los tokens: {{0}}', { 0: tokens.error.message })}
