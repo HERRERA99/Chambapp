@@ -104,7 +104,7 @@ export function HolidaySync({
       {holidays.isFetching ? <p role="status">{tx('Consultando festivos…')}</p> : null}
       {holidays.error ? (
         <p role="alert" className="form-error">
-          {holidays.error.message}
+          {tx(holidays.error.message)}
         </p>
       ) : null}
       {holidays.data ? (

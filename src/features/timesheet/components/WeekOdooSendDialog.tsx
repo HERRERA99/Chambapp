@@ -171,7 +171,7 @@ export function WeekOdooSendDialog({
                       <span className="mono">{row.request!.horasFormato}</span>
                       {row.isLong ? (
                         <span className="badge badge--warning" title={tx('Supera las 5 horas')}>
-                          {tx('&gt; 5 h')}
+                          {tx('> 5 h')}
                         </span>
                       ) : null}
                     </span>

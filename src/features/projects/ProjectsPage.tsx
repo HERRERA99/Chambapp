@@ -145,7 +145,7 @@ export default function ProjectsPage() {
       />
       {error ? (
         <Notice title={tx('No se pudieron cargar los proyectos')}>
-          <p role="alert">{error.message}</p>
+          <p role="alert">{tx(error.message)}</p>
           <Button onClick={() => void reload()}>{tx('Reintentar')}</Button>
         </Notice>
       ) : null}

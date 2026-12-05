@@ -33,7 +33,9 @@ export function RequireAuth({ onboarding = false }: { onboarding?: boolean }) {
       <main className="onboarding-container page-stack">
         <div role="alert">
           <Notice title={tx('No se pudo cargar tu espacio')}>
-            {workspace.error?.message ?? tx('Tu perfil todavía no está disponible.')}
+            {workspace.error
+              ? tx(workspace.error.message)
+              : tx('Tu perfil todavía no está disponible.')}
           </Notice>
         </div>
         <Button onClick={() => void workspace.reload()}>{tx('Volver a intentar')}</Button>

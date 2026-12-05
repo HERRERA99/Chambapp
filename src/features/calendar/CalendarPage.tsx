@@ -49,7 +49,7 @@ export default function CalendarPage() {
   if (!data)
     return (
       <Notice title={tx('No se pudo cargar el calendario')}>
-        {error?.message}
+        {error ? tx(error.message) : null}
         <Button onClick={() => void reload()}>{tx('Reintentar')}</Button>
       </Notice>
     );
@@ -80,7 +80,7 @@ export default function CalendarPage() {
       />
       {error ? (
         <Notice title={tx('No se pudieron actualizar los datos')}>
-          {error.message}
+          {tx(error.message)}
           <Button onClick={() => void reload()}>{tx('Reintentar')}</Button>
         </Notice>
       ) : null}

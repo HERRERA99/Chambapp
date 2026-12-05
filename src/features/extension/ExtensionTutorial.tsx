@@ -206,7 +206,7 @@ function StepBody({
             </p>
           ) : download.status === 'error' ? (
             <p className="form-error" role="alert">
-              {download.message}
+              {tx(download.message)}
             </p>
           ) : null}
           <div className="actions">

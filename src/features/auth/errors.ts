@@ -30,7 +30,7 @@ export function authErrorMessage(error: unknown): string {
     return tx('No se pudo conectar. Revisa tu conexión y vuelve a intentarlo.');
   if (/password.*same|same.*password/i.test(error.message))
     return tx('Elige una contraseña distinta de la actual.');
-  return error.message;
+  return tx(error.message);
 }
 
 export function oauthCallbackError(search: string, hash: string) {

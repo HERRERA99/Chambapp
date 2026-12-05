@@ -114,7 +114,7 @@ export default function TasksPage() {
       />
       {error ? (
         <Notice title={tx('No se pudieron cargar las tareas')}>
-          <p role="alert">{error.message}</p>
+          <p role="alert">{tx(error.message)}</p>
           <Button onClick={() => void reload()}>{tx('Reintentar')}</Button>
         </Notice>
       ) : null}

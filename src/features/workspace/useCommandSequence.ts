@@ -38,7 +38,7 @@ export function useCommandSequence() {
       return results;
     } catch (cause) {
       if (done === 0) throw cause;
-      const reason = cause instanceof Error ? cause.message : 'Error desconocido.';
+      const reason = cause instanceof Error ? tx(cause.message) : tx('Error desconocido.');
       throw new Error(
         tx(
           'Se guardaron {{0}} de {{1}} cambios y luego falló: {{2}} Revisa el día antes de reintentar.',

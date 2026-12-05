@@ -77,7 +77,7 @@ function useGenerateWeek(monday: string, missingDays: number) {
   });
 
   return {
-    error: missingDays && !pending && error?.monday === monday ? error.message : null,
+    error: missingDays && !pending && error?.monday === monday ? tx(error.message) : null,
     retry: generate,
   };
 }
@@ -141,7 +141,7 @@ export default function WeekOverviewPage() {
   if (!week)
     return (
       <Notice title={tx('No se pudo cargar la semana')}>
-        {error?.message}
+        {error ? tx(error.message) : null}
         <Button onClick={() => void reload()}>{tx('Reintentar')}</Button>
       </Notice>
     );
@@ -274,7 +274,7 @@ export default function WeekOverviewPage() {
       ) : null}
       {error ? (
         <Notice title={tx('No se pudieron actualizar los datos')}>
-          {error.message}
+          {tx(error.message)}
           <Button onClick={() => void reload()}>{tx('Reintentar')}</Button>
         </Notice>
       ) : null}

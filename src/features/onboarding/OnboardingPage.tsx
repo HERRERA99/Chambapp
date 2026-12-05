@@ -191,7 +191,7 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
     } catch (cause) {
       setError(
         cause instanceof Error
-          ? cause.message
+          ? tx(cause.message)
           : tx('No se pudo guardar la configuración. Puedes volver a intentarlo.'),
       );
     } finally {
