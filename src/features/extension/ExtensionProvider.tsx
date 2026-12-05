@@ -20,6 +20,7 @@ import { ExtensionContext, SENDING_TO_ODOO } from './useExtension';
 import { ExtensionTutorial } from './ExtensionTutorial';
 import { readTutorialStep } from './extensionDownload';
 import type { ExtensionStatus } from './useExtension';
+import { tx } from '../../i18n/tx';
 
 type Pending = Map<string, (result: { ok: boolean; error: string }) => void>;
 
@@ -144,7 +145,7 @@ export function ExtensionProvider({ children }: { children: ReactNode }) {
     return new Promise<{ ok: boolean; error: string }>((resolve) => {
       const timer = setTimeout(() => {
         pending.current.delete(requestId);
-        resolve({ ok: false, error: 'La extensión no ha respondido. Recarga la página.' });
+        resolve({ ok: false, error: tx('La extensión no ha respondido. Recarga la página.') });
       }, 15_000);
       pending.current.set(requestId, (result) => {
         clearTimeout(timer);

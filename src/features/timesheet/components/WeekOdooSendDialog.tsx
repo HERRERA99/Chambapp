@@ -5,6 +5,8 @@ import { Button } from '../../../shared/ui/Button';
 import { Icon } from '../../../shared/ui/Icon';
 import { formatHoursMinutes, MAX_ODOO_DESCRIPTION, odooMinutes } from '../../extension/protocol';
 import type { WeekOdooSendRow } from '../timesheet.model';
+import { tx } from '../../../i18n/tx';
+import { currentLocale } from '../../../i18n';
 
 export type WeekOdooSendSelection = {
   row: WeekOdooSendRow;
@@ -12,14 +14,14 @@ export type WeekOdooSendSelection = {
 };
 
 function shortDay(date: string) {
-  return DateTime.fromISO(date, { zone: 'UTC' }).setLocale('es').toFormat('ccc d');
+  return DateTime.fromISO(date, { zone: 'UTC' }).setLocale(currentLocale()).toFormat('ccc d');
 }
 
 function descriptionProblem(text: string): string | null {
   const trimmed = text.trim();
-  if (!trimmed) return 'Escribe una descripción.';
+  if (!trimmed) return tx('Escribe una descripción.');
   if ([...trimmed].length > MAX_ODOO_DESCRIPTION)
-    return `Máximo ${MAX_ODOO_DESCRIPTION} caracteres.`;
+    return tx('Máximo {{0}} caracteres.', { 0: MAX_ODOO_DESCRIPTION });
   return null;
 }
 
@@ -104,7 +106,7 @@ export function WeekOdooSendDialog({
       onClose={() => {
         if (!submitting) onClose();
       }}
-      title="Enviar semana a Odoo"
+      title={tx('Enviar semana a Odoo')}
       description={weekLabel}
       size="wide"
       className="week-odoo-dialog"
@@ -118,14 +120,14 @@ export function WeekOdooSendDialog({
                   type="checkbox"
                   checked={allChecked}
                   disabled={submitting || sendable.length === 0}
-                  aria-label="Seleccionar todas las líneas enviables"
+                  aria-label={tx('Seleccionar todas las líneas enviables')}
                   onChange={(event) => toggleAll(event.target.checked)}
                 />
               </th>
-              <th className="week-odoo-dialog__col-day">Día</th>
-              <th className="week-odoo-dialog__col-task">Tarea</th>
-              <th className="week-odoo-dialog__col-hours">Horas</th>
-              <th className="week-odoo-dialog__col-desc">Descripción</th>
+              <th className="week-odoo-dialog__col-day">{tx('Día')}</th>
+              <th className="week-odoo-dialog__col-task">{tx('Tarea')}</th>
+              <th className="week-odoo-dialog__col-hours">{tx('Horas')}</th>
+              <th className="week-odoo-dialog__col-desc">{tx('Descripción')}</th>
             </tr>
           </thead>
           <tbody>
@@ -146,14 +148,17 @@ export function WeekOdooSendDialog({
                       type="checkbox"
                       checked={isChecked}
                       disabled={submitting}
-                      aria-label={`Incluir ${row.group.title} (${shortDay(row.group.date)})`}
+                      aria-label={tx('Incluir {{0}} ({{1}})', {
+                        0: row.group.title,
+                        1: shortDay(row.group.date),
+                      })}
                       onChange={(event) => toggleRow(key, event.target.checked)}
                     />
                   </td>
                   <td className="week-odoo-dialog__col-day">{shortDay(row.group.date)}</td>
                   <td className="week-odoo-dialog__col-task">
                     <span className="week-odoo-dialog__task">
-                      <span>{row.group.title}</span>
+                      <span>{tx(row.group.title)}</span>
                       {row.group.odooId ? (
                         <span className="timesheet__odoo-id mono" title={row.group.odooId}>
                           {row.group.odooId}
@@ -165,8 +170,8 @@ export function WeekOdooSendDialog({
                     <span className="week-odoo-dialog__hours">
                       <span className="mono">{row.request!.horasFormato}</span>
                       {row.isLong ? (
-                        <span className="badge badge--warning" title="Supera las 5 horas">
-                          &gt; 5 h
+                        <span className="badge badge--warning" title={tx('Supera las 5 horas')}>
+                          {tx('> 5 h')}
                         </span>
                       ) : null}
                     </span>
@@ -176,7 +181,10 @@ export function WeekOdooSendDialog({
                       <div className="week-odoo-dialog__desc-controls">
                         {row.choices.length > 1 ? (
                           <select
-                            aria-label={`Elegir descripción para ${row.group.title} (${shortDay(row.group.date)})`}
+                            aria-label={tx('Elegir descripción para {{0}} ({{1}})', {
+                              0: row.group.title,
+                              1: shortDay(row.group.date),
+                            })}
                             value={selectValue}
                             disabled={submitting}
                             onChange={(event) => {
@@ -190,7 +198,7 @@ export function WeekOdooSendDialog({
                                 {choice}
                               </option>
                             ))}
-                            <option value="other">Escribir otra…</option>
+                            <option value="other">{tx('Escribir otra…')}</option>
                           </select>
                         ) : null}
                         <input
@@ -198,8 +206,11 @@ export function WeekOdooSendDialog({
                           value={text}
                           disabled={submitting}
                           maxLength={MAX_ODOO_DESCRIPTION}
-                          placeholder="Escribe una descripción…"
-                          aria-label={`Descripción para ${row.group.title} (${shortDay(row.group.date)})`}
+                          placeholder={tx('Escribe una descripción…')}
+                          aria-label={tx('Descripción para {{0}} ({{1}})', {
+                            0: row.group.title,
+                            1: shortDay(row.group.date),
+                          })}
                           aria-invalid={problem !== null}
                           onChange={(event) => setDescription(key, event.target.value)}
                         />
@@ -225,7 +236,7 @@ export function WeekOdooSendDialog({
                 <td className="week-odoo-dialog__col-day">{shortDay(row.group.date)}</td>
                 <td className="week-odoo-dialog__col-task">
                   <span className="week-odoo-dialog__task">
-                    <span>{row.group.title}</span>
+                    <span>{tx(row.group.title)}</span>
                     {row.group.odooId ? (
                       <span className="timesheet__odoo-id mono" title={row.group.odooId}>
                         {row.group.odooId}
@@ -252,26 +263,31 @@ export function WeekOdooSendDialog({
           <Icon name="info" size={14} />
           <span>
             {longCheckedCount === 1
-              ? 'Hay 1 línea que supera las 5 horas. Al confirmar aceptas imputarla en Odoo.'
-              : `Hay ${longCheckedCount} líneas que superan las 5 horas. Al confirmar aceptas imputarlas en Odoo.`}
+              ? tx('Hay 1 línea que supera las 5 horas. Al confirmar aceptas imputarla en Odoo.')
+              : tx(
+                  'Hay {{0}} líneas que superan las 5 horas. Al confirmar aceptas imputarlas en Odoo.',
+                  { 0: longCheckedCount },
+                )}
           </span>
         </p>
       ) : null}
 
       <div className="week-odoo-dialog__footer">
         <p className="week-odoo-dialog__summary" aria-live="polite">
-          Total marcado: <strong className="mono">{formatHoursMinutes(checkedMinutes)}</strong> (
-          {checkedCount} {checkedCount === 1 ? 'línea' : 'líneas'})
+          {tx('Total marcado:')}{' '}
+          <strong className="mono">{formatHoursMinutes(checkedMinutes)}</strong> ({checkedCount}{' '}
+          {checkedCount === 1 ? tx('línea') : tx('líneas')})
         </p>
         <p className="week-odoo-dialog__notice dim">
-          La extensión abre Odoo y envía las líneas de una en una; no cierres el navegador mientras
-          tanto.
+          {tx(
+            'La extensión abre Odoo y envía las líneas de una en una; no cierres el navegador mientras tanto.',
+          )}
         </p>
       </div>
 
       <div className="form-actions">
         <Button variant="ghost" disabled={submitting} onClick={onClose}>
-          Cancelar
+          {tx('Cancelar')}
         </Button>
         <Button
           id="week-odoo-dialog-confirm"
@@ -280,8 +296,11 @@ export function WeekOdooSendDialog({
           onClick={() => void handleConfirm()}
         >
           {submitting
-            ? 'Enviando…'
-            : `Enviar ${checkedCount} ${checkedCount === 1 ? 'línea' : 'líneas'}`}
+            ? tx('Enviando…')
+            : tx('Enviar {{0}} {{1}}', {
+                0: checkedCount,
+                1: checkedCount === 1 ? 'línea' : 'líneas',
+              })}
         </Button>
       </div>
     </Modal>

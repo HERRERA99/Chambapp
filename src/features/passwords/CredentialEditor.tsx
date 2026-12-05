@@ -4,7 +4,7 @@ import type { CredentialRow, Project } from '../../domain/models';
 import { Modal } from '../../shared/ui/Modal';
 import { Button, IconButton } from '../../shared/ui/Button';
 import { InputField, SelectField } from '../../shared/ui/FormField';
-import { DataError, readableError } from '../../lib/supabase/errors';
+import { DataError } from '../../lib/supabase/errors';
 import { executeCommand } from '../../lib/supabase/workspace.repository';
 import { fetchCredentialRow } from '../../lib/supabase/vault.repository';
 import { reconcilePending } from '../notes/notesDraft';
@@ -19,6 +19,8 @@ import {
 } from './credentials.model';
 import type { CredentialField, CredentialSecret } from './credentials.model';
 import { encryptCredential, openCredential } from './credentials.model';
+import { tx } from '../../i18n/tx';
+import { translateError } from '../../i18n/errors';
 
 type Pending = {
   id: string;
@@ -101,13 +103,13 @@ export function CredentialEditor({
     if (busy) return;
     setError('');
     setConfirmClose(false);
-    const problem = projectId ? credentialProblem(secret) : 'Elige el proyecto de la entrada.';
+    const problem = projectId ? credentialProblem(secret) : tx('Elige el proyecto de la entrada.');
     if (problem) {
       setError(problem);
       return;
     }
     if (!vault.key || !vault.generation) {
-      setError('Desbloquea la bóveda para guardar.');
+      setError(tx('Desbloquea la bóveda para guardar.'));
       return;
     }
     setBusy(true);
@@ -120,7 +122,9 @@ export function CredentialEditor({
         if (outcome === 'conflict') {
           pending.current = null;
           throw new Error(
-            'La entrada ha cambiado en otra sesión mientras se guardaba. Cierra y vuelve a abrirla.',
+            tx(
+              'La entrada ha cambiado en otra sesión mientras se guardaba. Cierra y vuelve a abrirla.',
+            ),
           );
         }
         current = outcome === 'confirmed' ? stored! : await send(previous);
@@ -134,7 +138,7 @@ export function CredentialEditor({
       const normalized = normalizeCredential(secret);
       const cifrado = await encryptCredential(vault.key, userId, id, normalized);
       if (cifrado.length > MAX_CREDENTIAL_ENVELOPE)
-        throw new Error('La entrada es demasiado grande. Reduce el texto de sus campos.');
+        throw new Error(tx('La entrada es demasiado grande. Reduce el texto de sus campos.'));
       const request: Pending = {
         id,
         version: current?.version,
@@ -149,11 +153,13 @@ export function CredentialEditor({
       setBase(saved);
       // Confirms that the stored envelope opens with the current key.
       const opened = await openCredential(vault.key, userId, vault.generation, saved);
-      onSaved(opened.secret ? 'Entrada guardada.' : 'Entrada guardada, pero no se pudo verificar.');
+      onSaved(
+        opened.secret ? 'Entrada guardada.' : tx('Entrada guardada, pero no se pudo verificar.'),
+      );
     } catch (cause) {
       if (cause instanceof DataError && !cause.retryable) pending.current = null;
       vault.handleError(cause);
-      setError(readableError(cause));
+      setError(translateError(cause));
     } finally {
       setBusy(false);
     }
@@ -167,41 +173,41 @@ export function CredentialEditor({
       open
       size="wide"
       onClose={close}
-      title={row ? 'Editar entrada' : 'Nueva entrada'}
-      description="Todo el contenido se cifra con tu clave maestra antes de guardarse."
+      title={row ? tx('Editar entrada') : tx('Nueva entrada')}
+      description={tx('Todo el contenido se cifra con tu clave maestra antes de guardarse.')}
     >
       <form className="credential-editor" onSubmit={submit} noValidate>
         <div className="credential-editor__main">
           <SelectField
-            label="Proyecto"
+            label={tx('Proyecto')}
             value={projectId}
             required
             disabled={busy}
             onChange={(event) => setProjectId(event.target.value)}
           >
             <option value="" disabled>
-              Elige un proyecto
+              {tx('Elige un proyecto')}
             </option>
             {liveProjects.map((project) => (
               <option key={project.id} value={project.id}>
                 {project.nombre}
-                {project.archivado_en ? ' (archivado)' : ''}
-                {project.origen === 'local' ? ' · Local' : ''}
+                {project.archivado_en ? tx(' (archivado)') : ''}
+                {project.origen === 'local' ? tx(' · Local') : ''}
               </option>
             ))}
           </SelectField>
           <InputField
-            label="Nombre"
+            label={tx('Nombre')}
             value={secret.nombre}
             required
             maxLength={CREDENTIAL_LIMITS.nombre}
-            placeholder="Por ejemplo, Panel de administración"
+            placeholder={tx('Por ejemplo, Panel de administración')}
             disabled={busy}
             autoComplete="off"
             onChange={(event) => setSecret({ ...secret, nombre: event.target.value })}
           />
           <InputField
-            label="Dirección (opcional)"
+            label={tx('Dirección (opcional)')}
             type="url"
             value={secret.url}
             maxLength={CREDENTIAL_LIMITS.url}
@@ -213,7 +219,7 @@ export function CredentialEditor({
         </div>
         <div className="credential-editor__fields">
           <div className="credential-editor__fields-heading">
-            <h3>Campos</h3>
+            <h3>{tx('Campos')}</h3>
             <span className="dim">
               {secret.campos.length} / {CREDENTIAL_LIMITS.campos}
             </span>
@@ -223,16 +229,16 @@ export function CredentialEditor({
             return (
               <div className="credential-field-row" key={field.id}>
                 <InputField
-                  label={`Nombre del campo ${index + 1}`}
+                  label={tx('Nombre del campo {{0}}', { 0: index + 1 })}
                   value={field.etiqueta}
                   maxLength={CREDENTIAL_LIMITS.etiqueta}
-                  placeholder="Usuario, Contraseña, Dominio…"
+                  placeholder={tx('Usuario, Contraseña, Dominio…')}
                   disabled={busy}
                   autoComplete="off"
                   onChange={(event) => updateField(field.id, { etiqueta: event.target.value })}
                 />
                 <InputField
-                  label={field.etiqueta.trim() || `Valor ${index + 1}`}
+                  label={field.etiqueta.trim() || tx('Valor {{0}}', { 0: index + 1 })}
                   className="credential-field-row__value"
                   type={shown ? 'text' : 'password'}
                   value={field.valor}
@@ -250,18 +256,18 @@ export function CredentialEditor({
                       disabled={busy}
                       onChange={(event) => updateField(field.id, { secreto: event.target.checked })}
                     />
-                    Oculto
+                    {tx('Oculto')}
                   </label>
                   {field.secreto ? (
                     <>
                       <IconButton
                         icon={shown ? 'eyeOff' : 'eye'}
-                        label={shown ? 'Ocultar valor' : 'Mostrar valor'}
+                        label={shown ? tx('Ocultar valor') : tx('Mostrar valor')}
                         onClick={() => toggleVisible(field.id)}
                       />
                       <IconButton
                         icon="generate"
-                        label="Generar contraseña segura"
+                        label={tx('Generar contraseña segura')}
                         disabled={busy}
                         onClick={() => {
                           updateField(field.id, { valor: generatePassword() });
@@ -272,7 +278,7 @@ export function CredentialEditor({
                   ) : null}
                   <IconButton
                     icon="trash"
-                    label={`Quitar el campo ${field.etiqueta.trim() || index + 1}`}
+                    label={tx('Quitar el campo {{0}}', { 0: field.etiqueta.trim() || index + 1 })}
                     disabled={busy || secret.campos.length <= 1}
                     onClick={() =>
                       setSecret({
@@ -291,7 +297,7 @@ export function CredentialEditor({
             disabled={busy || secret.campos.length >= CREDENTIAL_LIMITS.campos}
             onClick={() => setSecret({ ...secret, campos: [...secret.campos, newField()] })}
           >
-            Añadir campo
+            {tx('Añadir campo')}
           </Button>
         </div>
         {error ? (
@@ -301,15 +307,15 @@ export function CredentialEditor({
         ) : null}
         {confirmClose ? (
           <p className="form-error" role="alert">
-            Tienes cambios sin guardar. Pulsa Cancelar otra vez para descartarlos.
+            {tx('Tienes cambios sin guardar. Pulsa Cancelar otra vez para descartarlos.')}
           </p>
         ) : null}
         <div className="actions credential-editor__footer">
           <Button disabled={busy} onClick={close}>
-            Cancelar
+            {tx('Cancelar')}
           </Button>
           <Button type="submit" variant="primary" icon="lock" disabled={busy}>
-            {busy ? 'Cifrando y guardando…' : 'Guardar entrada'}
+            {busy ? tx('Cifrando y guardando…') : tx('Guardar entrada')}
           </Button>
         </div>
       </form>

@@ -4,6 +4,7 @@ import { DataTable } from '../../../shared/ui/DataTable';
 import { Panel } from '../../../shared/ui/Panel';
 import { OdooLink } from '../../tasks/components/OdooLink';
 import type { CalendarDay, WeekBlock } from '../week.model';
+import { tx } from '../../../i18n/tx';
 
 export function WeekReport({
   days,
@@ -14,10 +15,10 @@ export function WeekReport({
 }) {
   return (
     <div className="week-print-report">
-      <Panel title="Detalle de jornadas">
+      <Panel title={tx('Detalle de jornadas')}>
         <DataTable
-          caption="Objetivos y horas fichadas por jornada"
-          headers={['Fecha', 'Objetivo', 'Fichado', 'En curso']}
+          caption={tx('Objetivos y horas fichadas por jornada')}
+          headers={['Fecha', 'Objetivo', 'Fichado', tx('En curso')]}
         >
           {days.map((day) => (
             <tr key={day.date}>
@@ -37,16 +38,16 @@ export function WeekReport({
           ))}
         </DataTable>
       </Panel>
-      <Panel title="Partes de la semana">
+      <Panel title={tx('Partes de la semana')}>
         <DataTable
-          caption="Inicio y fin exactos; el redondeo se aplica a la duración"
+          caption={tx('Inicio y fin exactos; el redondeo se aplica a la duración')}
           headers={[
             'Fecha',
             'Proyecto / tarea',
             'Inicio / fin',
             'Real',
             'Imputado',
-            'Estado en Odoo',
+            tx('Estado en Odoo'),
           ]}
         >
           {entries.map(({ entry, task, project }) => (
@@ -61,15 +62,19 @@ export function WeekReport({
               </td>
               <td>
                 {formatTime(entry.inicio_en, entry.zona_horaria)} –{' '}
-                {entry.fin_en ? formatTime(entry.fin_en, entry.zona_horaria) : 'En curso'}
+                {entry.fin_en ? formatTime(entry.fin_en, entry.zona_horaria) : tx('En curso')}
                 <br />
                 {entry.zona_horaria}
               </td>
               <td>
-                {entry.fin_en ? formatDuration(entry.duracion_real_segundos ?? 0) : 'Provisional'}
+                {entry.fin_en
+                  ? formatDuration(entry.duracion_real_segundos ?? 0)
+                  : tx('Provisional')}
               </td>
               <td>
-                {entry.fin_en ? formatDuration(entry.duracion_imputada_segundos ?? 0) : 'Pendiente'}
+                {entry.fin_en
+                  ? formatDuration(entry.duracion_imputada_segundos ?? 0)
+                  : tx('Pendiente')}
               </td>
               <td>
                 <OdooEntryStatus entry={entry} />

@@ -1,4 +1,5 @@
 import type { Json } from '../../domain/models';
+import { tx } from '../../i18n/tx.ts';
 
 export type PendingOperation = {
   action: 'iniciar' | 'detener';
@@ -46,7 +47,7 @@ export function readPending(userId: string | null): PendingOperation | null {
 
 export function savePending(userId: string, operation: PendingOperation | null) {
   if (operation) {
-    if (!isPendingOperation(operation)) throw new Error('La operación pendiente no es válida.');
+    if (!isPendingOperation(operation)) throw new Error(tx('La operación pendiente no es válida.'));
     localStorage.setItem(trackerStorageKey(userId), JSON.stringify(operation));
   } else localStorage.removeItem(trackerStorageKey(userId));
 }

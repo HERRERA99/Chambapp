@@ -1,10 +1,12 @@
 import type { Project, Task, TimeEntry } from '../../../domain/models';
 import { DateTime } from 'luxon';
-import { formatClock, formatDate, formatTime } from '../../../domain/time';
+import { formatClock, formatTime } from '../../../domain/time';
 import { Button, IconButton } from '../../../shared/ui/Button';
 import { DataTable } from '../../../shared/ui/DataTable';
 import { Badge } from '../../../shared/ui/Panel';
 import { OdooLink } from '../../tasks/components/OdooLink';
+import { tx } from '../../../i18n/tx';
+import { formatDate } from '../../../i18n/format';
 
 export function EntriesTable({
   entries,
@@ -34,7 +36,7 @@ export function EntriesTable({
   const taskById = new Map(tasks.map((task) => [task.id, task]));
   return (
     <DataTable
-      caption="Partes de horas registrados"
+      caption={tx('Partes de horas registrados')}
       headers={[
         'Fecha / Zona',
         'Proyecto & Tarea',
@@ -44,7 +46,7 @@ export function EntriesTable({
         'Dur. imputada',
         'Descripción',
         'Estado',
-        'Imputado en Odoo',
+        tx('Imputado en Odoo'),
         'Acciones',
       ]}
     >
@@ -58,16 +60,16 @@ export function EntriesTable({
             </td>
             <td>
               <strong>
-                {projectById.get(entry.proyecto_id)?.nombre ?? 'Proyecto no disponible'}
+                {projectById.get(entry.proyecto_id)?.nombre ?? tx('Proyecto no disponible')}
               </strong>
               <span className="cell-detail">
-                {taskById.get(entry.tarea_id)?.titulo ?? 'Tarea no disponible'}
+                {taskById.get(entry.tarea_id)?.titulo ?? tx('Tarea no disponible')}
               </span>
               <OdooLink task={taskById.get(entry.tarea_id)} className="odoo-entry-reference" />
             </td>
             <td className="mono nowrap">{formatTime(entry.inicio_en, entry.zona_horaria)}</td>
             <td className="mono nowrap">
-              {entry.fin_en ? formatTime(entry.fin_en, entry.zona_horaria) : 'En curso'}
+              {entry.fin_en ? formatTime(entry.fin_en, entry.zona_horaria) : tx('En curso')}
               {entry.fin_en &&
               DateTime.fromISO(entry.fin_en, { zone: entry.zona_horaria }).toISODate() !==
                 entry.fecha ? (
@@ -76,20 +78,20 @@ export function EntriesTable({
             </td>
             <td className="mono nowrap">
               {formatClock(entry.fin_en ? (entry.duracion_real_segundos ?? 0) : elapsedSeconds)}
-              {!entry.fin_en ? <span className="cell-detail">Provisional</span> : null}
+              {!entry.fin_en ? <span className="cell-detail">{tx('Provisional')}</span> : null}
             </td>
             <td className="mono nowrap accent">
-              {entry.fin_en ? formatClock(entry.duracion_imputada_segundos ?? 0) : 'Pendiente'}
+              {entry.fin_en ? formatClock(entry.duracion_imputada_segundos ?? 0) : tx('Pendiente')}
               <span className="cell-detail">
                 {entry.intervalo_redondeo_minutos
-                  ? `R${entry.intervalo_redondeo_minutos} · duración`
-                  : 'Sin redondeo'}
+                  ? tx('R{{0}} · duración', { 0: entry.intervalo_redondeo_minutos })
+                  : tx('Sin redondeo')}
               </span>
             </td>
             <td className="cell-notes">{entry.descripcion || '—'}</td>
             <td>
               <Badge tone={entry.fin_en ? 'neutral' : 'accent'}>
-                {entry.fin_en ? 'Finalizado' : 'En curso'}
+                {entry.fin_en ? tx('Finalizado') : tx('En curso')}
               </Badge>
             </td>
             <td>
@@ -98,29 +100,38 @@ export function EntriesTable({
                   type="checkbox"
                   checked={entry.imputado_en_odoo}
                   disabled={busy || !entry.fin_en || !!locked}
-                  aria-label={`Imputado en Odoo: parte del ${entry.fecha} a las ${formatTime(entry.inicio_en, entry.zona_horaria)}`}
+                  aria-label={tx('Imputado en Odoo: parte del {{0}} a las {{1}}', {
+                    0: entry.fecha,
+                    1: formatTime(entry.inicio_en, entry.zona_horaria),
+                  })}
                   onChange={(event) => onOdooChange(entry, event.target.checked)}
                 />
-                {entry.imputado_en_odoo ? 'Imputado' : 'Pendiente'}
+                {entry.imputado_en_odoo ? tx('Imputado') : tx('Pendiente')}
               </label>
               {!entry.fin_en ? (
-                <span className="cell-detail">Finaliza el parte para marcarlo</span>
+                <span className="cell-detail">{tx('Finaliza el parte para marcarlo')}</span>
               ) : null}
-              {locked ? <span className="cell-detail">Enviando a Odoo…</span> : null}
+              {locked ? <span className="cell-detail">{tx('Enviando a Odoo…')}</span> : null}
             </td>
             <td>
               {entry.fin_en ? (
                 <div className="actions">
                   <IconButton
                     icon="edit"
-                    label={`Editar parte del ${entry.fecha} a las ${formatTime(entry.inicio_en, entry.zona_horaria)}`}
+                    label={tx('Editar parte del {{0}} a las {{1}}', {
+                      0: entry.fecha,
+                      1: formatTime(entry.inicio_en, entry.zona_horaria),
+                    })}
                     disabled={busy || !!locked}
                     title={locked ?? undefined}
                     onClick={() => onEdit(entry)}
                   />
                   <IconButton
                     icon="trash"
-                    label={`Eliminar parte del ${entry.fecha} a las ${formatTime(entry.inicio_en, entry.zona_horaria)}`}
+                    label={tx('Eliminar parte del {{0}} a las {{1}}', {
+                      0: entry.fecha,
+                      1: formatTime(entry.inicio_en, entry.zona_horaria),
+                    })}
                     disabled={busy || !!locked}
                     title={locked ?? undefined}
                     onClick={() => onDelete(entry)}
@@ -128,7 +139,7 @@ export function EntriesTable({
                 </div>
               ) : (
                 <Button variant="primary" disabled={busy} onClick={onStop}>
-                  Detener
+                  {tx('Detener')}
                 </Button>
               )}
             </td>

@@ -14,6 +14,8 @@ import { useCommand } from '../workspace/useCommand';
 import { AbsenceForm } from './AbsenceForm';
 import { HolidaySync } from './HolidaySync';
 import './calendar.css';
+import { tx } from '../../i18n/tx';
+import { currentLocale } from '../../i18n';
 
 export default function CalendarPage() {
   const { data, isLoading, error, reload } = useWorkspace();
@@ -24,7 +26,7 @@ export default function CalendarPage() {
   const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
   const month = DateTime.fromISO(selectedMonth ?? today, { zone: 'UTC' })
     .startOf('month')
-    .setLocale('es');
+    .setLocale(currentLocale());
   const [form, setForm] = useState<{
     date: string;
     absence?: CalendarAbsence;
@@ -43,41 +45,43 @@ export default function CalendarPage() {
   function moveMonth(offset: number) {
     setSelectedMonth(month.plus({ months: offset }).toISODate());
   }
-  if (isLoading && !data) return <p role="status">Cargando calendario…</p>;
+  if (isLoading && !data) return <p role="status">{tx('Cargando calendario…')}</p>;
   if (!data)
     return (
-      <Notice title="No se pudo cargar el calendario">
-        {error?.message}
-        <Button onClick={() => void reload()}>Reintentar</Button>
+      <Notice title={tx('No se pudo cargar el calendario')}>
+        {error ? tx(error.message) : null}
+        <Button onClick={() => void reload()}>{tx('Reintentar')}</Button>
       </Notice>
     );
   return (
     <div className="page-stack">
       <PageHeader
-        eyebrow="Planificación / Días libres"
-        title="Festivos & Vacaciones"
-        description="Excluye los días libres del objetivo semanal sin trasladar sus horas al resto de días. Las horas de asuntos propios se restan solo del día que elijas."
+        eyebrow={tx('Planificación / Días libres')}
+        title={tx('Festivos & Vacaciones')}
+        description={tx(
+          'Excluye los días libres del objetivo semanal sin trasladar sus horas al resto de días. Las horas de asuntos propios se restan solo del día que elijas.',
+        )}
         actions={
           <>
             <Button
               icon="clock"
               onClick={() => setForm({ date: today, defaultType: 'asuntos_propios' })}
             >
-              Asuntos propios
+              {tx('Asuntos propios')}
             </Button>
             <Button icon="globe" onClick={() => setSyncOpen(!syncOpen)}>
-              {syncOpen ? 'Ocultar sincronización' : 'Sincronizar festivos'}
+              {syncOpen ? tx('Ocultar sincronización') : tx('Sincronizar festivos')}
             </Button>
             <Button icon="plus" variant="primary" onClick={() => setForm({ date: today })}>
-              Añadir día libre
+              {tx('Añadir día libre')}
             </Button>
           </>
         }
       />
       {error ? (
-        <Notice title="No se pudieron actualizar los datos">
-          {error.message}
-          <Button onClick={() => void reload()}>Reintentar</Button>
+        <Notice title={tx('No se pudieron actualizar los datos')}>
+          {tx(error.message)}
+          <Button onClick={() => void reload()}>{tx('Reintentar')}</Button>
         </Notice>
       ) : null}
       <Panel
@@ -85,9 +89,9 @@ export default function CalendarPage() {
         icon="calendar"
         action={
           <div className="actions">
-            <IconButton label="Mes anterior" icon="left" onClick={() => moveMonth(-1)} />
-            <Button onClick={() => setSelectedMonth(null)}>Hoy</Button>
-            <IconButton label="Mes siguiente" icon="right" onClick={() => moveMonth(1)} />
+            <IconButton label={tx('Mes anterior')} icon="left" onClick={() => moveMonth(-1)} />
+            <Button onClick={() => setSelectedMonth(null)}>{tx('Hoy')}</Button>
+            <IconButton label={tx('Mes siguiente')} icon="right" onClick={() => moveMonth(1)} />
           </div>
         }
       >
@@ -114,24 +118,24 @@ export default function CalendarPage() {
                 type="button"
                 className={`holiday-calendar__day ${wholeDay.length ? (vacation ? 'holiday-calendar__day--vacation' : 'holiday-calendar__day--holiday') : personalMinutes ? 'holiday-calendar__day--personal' : ''}`}
                 aria-current={date === today ? 'date' : undefined}
-                aria-label={`${date}${events.length ? `: ${events.map((item) => item.titulo).join(', ')}` : ': añadir día libre'}`}
+                aria-label={`${date}${events.length ? `: ${events.map((item) => item.titulo).join(', ')}` : tx(': añadir día libre')}`}
                 onClick={() => setForm({ date })}
               >
                 <strong>{Number(date.slice(-2))}</strong>
                 {wholeDay.length ? (
-                  <span>{vacation ? 'Vacaciones' : 'Festivo'}</span>
+                  <span>{vacation ? tx('Vacaciones') : tx('Festivo')}</span>
                 ) : personalMinutes ? (
-                  <span>Propios {formatHoursMinutes(personalMinutes)}</span>
+                  <span>{tx('Propios {{0}}', { 0: formatHoursMinutes(personalMinutes) })}</span>
                 ) : null}
               </button>
             );
           })}
         </div>
         <div className="actions holiday-calendar__legend">
-          <Badge tone="accent">Festivo</Badge>
-          <Badge tone="success">Vacaciones</Badge>
-          <Badge tone="warning">Asuntos propios</Badge>
-          <span className="muted">Selecciona un día para añadir un registro.</span>
+          <Badge tone="accent">{tx('Festivo')}</Badge>
+          <Badge tone="success">{tx('Vacaciones')}</Badge>
+          <Badge tone="warning">{tx('Asuntos propios')}</Badge>
+          <span className="muted">{tx('Selecciona un día para añadir un registro.')}</span>
         </div>
       </Panel>
       <PersonalHoursSummary
@@ -148,8 +152,8 @@ export default function CalendarPage() {
         />
       ) : null}
       <Panel
-        title="Días libres de este mes"
-        action={<ButtonLink to="/semana">Ver semana laboral</ButtonLink>}
+        title={tx('Días libres de este mes')}
+        action={<ButtonLink to="/semana">{tx('Ver semana laboral')}</ButtonLink>}
       >
         {visible.length ? (
           <div className="absence-list">
@@ -166,10 +170,12 @@ export default function CalendarPage() {
                     }
                   >
                     {absence.tipo === 'vacaciones'
-                      ? 'Vacaciones'
+                      ? tx('Vacaciones')
                       : absence.tipo === 'asuntos_propios'
-                        ? `Asuntos propios · ${formatHoursMinutes(absence.minutos ?? 0)}`
-                        : 'Festivo'}
+                        ? tx('Asuntos propios · {{0}}', {
+                            0: formatHoursMinutes(absence.minutos ?? 0),
+                          })
+                        : tx('Festivo')}
                   </Badge>
                   <h3>{absence.titulo}</h3>
                   <p className="mono muted">
@@ -177,18 +183,20 @@ export default function CalendarPage() {
                     {absence.fin !== absence.inicio ? ` — ${absence.fin}` : ''}
                   </p>
                   <p className="dim">
-                    {absence.fuente === 'nager' ? `Nager · ${absence.ambito}` : 'Manual'}
+                    {absence.fuente === 'nager'
+                      ? tx('Nager · {{0}}', { 0: absence.ambito })
+                      : tx('Manual')}
                   </p>
                 </div>
                 <div className="actions">
                   <IconButton
                     icon="edit"
-                    label={`Editar ${absence.titulo}`}
+                    label={tx('Editar {{0}}', { 0: absence.titulo })}
                     onClick={() => setForm({ date: absence.inicio, absence })}
                   />
                   <IconButton
                     icon="trash"
-                    label={`Eliminar ${absence.titulo}`}
+                    label={tx('Eliminar {{0}}', { 0: absence.titulo })}
                     disabled={pending}
                     onClick={() => setRemoving(absence)}
                   />
@@ -197,7 +205,9 @@ export default function CalendarPage() {
             ))}
           </div>
         ) : (
-          <p className="muted empty-state">No hay días libres ni asuntos propios este mes.</p>
+          <p className="muted empty-state">
+            {tx('No hay días libres ni asuntos propios este mes.')}
+          </p>
         )}
       </Panel>
       {form ? (
@@ -210,9 +220,12 @@ export default function CalendarPage() {
       {removing ? (
         <ConfirmDialog
           open
-          title="Eliminar día libre"
-          description={`Se eliminará «${removing.titulo}». El objetivo original se restablecerá en los días que no tengan otro festivo o vacaciones.`}
-          confirmLabel="Eliminar"
+          title={tx('Eliminar día libre')}
+          description={tx(
+            'Se eliminará «{{0}}». El objetivo original se restablecerá en los días que no tengan otro festivo o vacaciones.',
+            { 0: removing.titulo },
+          )}
+          confirmLabel={tx('Eliminar')}
           danger
           busy={pending}
           onClose={() => setRemoving(null)}
@@ -241,35 +254,37 @@ function PersonalHoursSummary({
   const left = allowance === null ? null : allowance - used;
   return (
     <Panel
-      title={`Asuntos propios ${year}`}
+      title={tx('Asuntos propios {{0}}', { 0: year })}
       icon="clock"
       action={
         <Button icon="plus" onClick={onApply}>
-          Aplicar horas
+          {tx('Aplicar horas')}
         </Button>
       }
     >
       <div className="task-metrics personal-hours">
         <div>
-          <span className="eyebrow">Usadas</span>
+          <span className="eyebrow">{tx('Usadas')}</span>
           <strong>{formatHoursMinutes(used)}</strong>
-          <span className="dim">Restadas de la jornada</span>
+          <span className="dim">{tx('Restadas de la jornada')}</span>
         </div>
         <div>
-          <span className="eyebrow">Bolsa anual</span>
+          <span className="eyebrow">{tx('Bolsa anual')}</span>
           <strong>{allowance === null ? '—' : formatHoursMinutes(allowance)}</strong>
           <span className="dim">
-            {allowance === null ? 'Configúrala en ' : 'Se cambia en '}
+            {allowance === null ? tx('Configúrala en ') : tx('Se cambia en ')}
             <MenuPath parts={['Ajustes', 'Jornada']} />
           </span>
         </div>
         <div>
-          <span className="eyebrow">Disponibles</span>
+          <span className="eyebrow">{tx('Disponibles')}</span>
           <strong className={left !== null && left < 0 ? 'warning' : 'accent'}>
             {left === null ? '—' : `${left < 0 ? '−' : ''}${formatHoursMinutes(Math.abs(left))}`}
           </strong>
           <span className="dim">
-            {left !== null && left < 0 ? 'Has superado la bolsa' : 'Elige cuándo aplicarlas'}
+            {left !== null && left < 0
+              ? tx('Has superado la bolsa')
+              : tx('Elige cuándo aplicarlas')}
           </span>
         </div>
       </div>

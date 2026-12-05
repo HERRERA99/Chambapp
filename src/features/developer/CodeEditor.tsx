@@ -6,6 +6,7 @@ import { json, jsonParseLinter } from '@codemirror/lang-json';
 import { linter, lintGutter } from '@codemirror/lint';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
+import { tx } from '../../i18n/tx';
 
 /** Chambapp's dark look for CodeMirror, built only from the design tokens. */
 const theme = EditorView.theme(
@@ -54,7 +55,9 @@ const theme = EditorView.theme(
       textDecoration: 'underline wavy var(--danger)',
     },
     '.cm-placeholder': { color: 'var(--dim)' },
-    '.cm-searchMatch': { backgroundColor: 'color-mix(in srgb, var(--warning) 30%, transparent)' },
+    '.cm-searchMatch': {
+      backgroundColor: 'color-mix(in srgb, var(--warning) 30%, transparent)',
+    },
   },
   { dark: true },
 );
@@ -73,7 +76,7 @@ export function CodeEditor({
   value,
   onChange,
   readOnly = false,
-  placeholder = 'Pega aquí tu JSON…',
+  placeholder = tx('Pega aquí tu JSON…'),
 }: {
   label: string;
   value: string;

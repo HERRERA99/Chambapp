@@ -7,6 +7,9 @@ import { readPersonalAllowance } from '../../domain/calendar.ts';
 import type { ImputationThresholds } from '../../domain/imputationThresholds.ts';
 import { readHolidayPreference } from '../../domain/holidayPreference.ts';
 import type { HolidayPreference } from '../../domain/holidayPreference.ts';
+import { readLanguagePreference } from '../../i18n/languages.ts';
+import type { Language } from '../../i18n/languages.ts';
+import { msg } from '../../i18n/tx.ts';
 import { readReminderSettings } from '../../domain/reminders.ts';
 import type { ReminderSettings } from '../../domain/reminders.ts';
 
@@ -24,6 +27,8 @@ export type ProfileDraft = {
   holidays: HolidayPreference;
   /** Yearly personal-matter hours as typed (h:mm or decimal); empty for none. */
   personalAllowance: string;
+  /** Interface language (preferencias.idioma); '' until the user picks one. */
+  idioma: Language | '';
   /** preferencias.recordatorios */
   reminders: ReminderSettings;
 };
@@ -35,13 +40,13 @@ export type ScheduleDraft = {
 };
 
 export const weekdays = [
-  'Lunes',
-  'Martes',
-  'Miércoles',
-  'Jueves',
-  'Viernes',
-  'Sábado',
-  'Domingo',
+  msg('Lunes'),
+  msg('Martes'),
+  msg('Miércoles'),
+  msg('Jueves'),
+  msg('Viernes'),
+  msg('Sábado'),
+  msg('Domingo'),
 ] as const;
 
 export function profileDraft(data: WorkspaceData): ProfileDraft {
@@ -62,6 +67,7 @@ export function profileDraft(data: WorkspaceData): ProfileDraft {
     imputationThresholds: readImputationThresholds(data.profile.preferencias),
     holidays: readHolidayPreference(data.profile.preferencias) ?? { pais: '', region: '' },
     personalAllowance: allowanceText(readPersonalAllowance(data.profile.preferencias)),
+    idioma: readLanguagePreference(data.profile.preferencias) ?? '',
     reminders: readReminderSettings(data.profile.preferencias),
   };
 }

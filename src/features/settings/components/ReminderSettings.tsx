@@ -5,6 +5,7 @@ import { Button } from '../../../shared/ui/Button';
 import { InputField, SelectField } from '../../../shared/ui/FormField';
 import { useReminders } from '../../reminders/useReminders';
 
+import { tx } from '../../../i18n/tx';
 const weekdayNames = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
 
 function NumberInput({
@@ -83,29 +84,30 @@ export function ReminderSettings({
     onChange({ ...value, [key]: { ...(value[key] as object), ...part } });
 
   return (
-    <Panel title="Recordatorios" icon="bell">
+    <Panel title={tx('Recordatorios')} icon="bell">
       <p className="muted section-intro">
-        Avisos para no olvidar fichar la salida, imputar el día o enviar la semana. No se avisa en
-        festivos, vacaciones ni días sin jornada.
+        {tx(
+          'Avisos para no olvidar fichar la salida, imputar el día o enviar la semana. No se avisa en festivos, vacaciones ni días sin jornada.',
+        )}
       </p>
       <Toggle
-        label="Activar recordatorios"
+        label={tx('Activar recordatorios')}
         checked={value.activos}
         disabled={disabled}
         onChange={(activos) => onChange({ ...value, activos })}
       />
 
       <fieldset className="reminder-settings" disabled={off}>
-        <legend>Fichar la salida</legend>
+        <legend>{tx('Fichar la salida')}</legend>
         <Toggle
-          label="Avisar si la jornada sigue abierta"
+          label={tx('Avisar si la jornada sigue abierta')}
           checked={value.salida.activo}
           disabled={off}
           onChange={(activo) => set('salida', { activo })}
         />
         <div className="form-grid">
           <NumberInput
-            label="Tras (horas fichadas)"
+            label={tx('Tras (horas fichadas)')}
             value={value.salida.horasMaximas}
             min={1}
             max={24}
@@ -114,7 +116,7 @@ export function ReminderSettings({
             onChange={(horasMaximas) => set('salida', { horasMaximas })}
           />
           <NumberInput
-            label="O al pasar el objetivo del día en (min)"
+            label={tx('O al pasar el objetivo del día en (min)')}
             value={value.salida.margenMinutos}
             min={0}
             max={240}
@@ -125,16 +127,16 @@ export function ReminderSettings({
       </fieldset>
 
       <fieldset className="reminder-settings" disabled={off}>
-        <legend>Tiempo sin imputar</legend>
+        <legend>{tx('Tiempo sin imputar')}</legend>
         <Toggle
-          label="Avisar si falta tiempo por registrar en partes"
+          label={tx('Avisar si falta tiempo por registrar en partes')}
           checked={value.sinImputar.activo}
           disabled={off}
           onChange={(activo) => set('sinImputar', { activo })}
         />
         <div className="form-grid">
           <InputField
-            label="A partir de las"
+            label={tx('A partir de las')}
             type="time"
             value={value.sinImputar.hora}
             disabled={off || !value.sinImputar.activo}
@@ -143,7 +145,7 @@ export function ReminderSettings({
             }
           />
           <NumberInput
-            label="Si faltan más de (min)"
+            label={tx('Si faltan más de (min)')}
             value={value.sinImputar.umbralMinutos}
             min={0}
             max={480}
@@ -154,28 +156,28 @@ export function ReminderSettings({
       </fieldset>
 
       <fieldset className="reminder-settings" disabled={off}>
-        <legend>Semana sin enviar a Odoo</legend>
+        <legend>{tx('Semana sin enviar a Odoo')}</legend>
         <Toggle
-          label="Avisar si quedan partes de la semana sin enviar"
+          label={tx('Avisar si quedan partes de la semana sin enviar')}
           checked={value.semana.activo}
           disabled={off}
           onChange={(activo) => set('semana', { activo })}
         />
         <div className="form-grid">
           <SelectField
-            label="El"
+            label={tx('Día')}
             value={String(value.semana.dia)}
             disabled={off || !value.semana.activo}
             onChange={(event) => set('semana', { dia: Number(event.target.value) })}
           >
             {weekdayNames.map((name, index) => (
               <option key={name} value={index + 1}>
-                {name}
+                {tx(name)}
               </option>
             ))}
           </SelectField>
           <InputField
-            label="A partir de las"
+            label={tx('A partir de las')}
             type="time"
             value={value.semana.hora}
             disabled={off || !value.semana.activo}
@@ -185,15 +187,15 @@ export function ReminderSettings({
       </fieldset>
 
       <fieldset className="reminder-settings" disabled={off}>
-        <legend>Cronómetro olvidado</legend>
+        <legend>{tx('Cronómetro olvidado')}</legend>
         <Toggle
-          label="Avisar si el cronómetro lleva mucho en marcha"
+          label={tx('Avisar si el cronómetro lleva mucho en marcha')}
           checked={value.cronometro.activo}
           disabled={off}
           onChange={(activo) => set('cronometro', { activo })}
         />
         <NumberInput
-          label="Tras (horas)"
+          label={tx('Tras (horas)')}
           value={value.cronometro.horas}
           min={1}
           max={24}
@@ -204,25 +206,27 @@ export function ReminderSettings({
       </fieldset>
 
       {emitter === 'extension' ? (
-        <Notice title="Notificaciones" icon="check">
-          La extensión de Chambapp muestra los avisos como notificaciones del sistema, aunque no
-          tengas Chambapp abierta.
+        <Notice title={tx('Notificaciones')} icon="check">
+          {tx(
+            'La extensión de Chambapp muestra los avisos como notificaciones del sistema, aunque no tengas Chambapp abierta.',
+          )}
         </Notice>
       ) : permission === 'granted' ? (
-        <Notice title="Notificaciones" icon="check">
-          Este navegador mostrará los avisos mientras tengas Chambapp abierta. Con la extensión
-          llegan aunque la cierres.
+        <Notice title={tx('Notificaciones')} icon="check">
+          {tx(
+            'Este navegador mostrará los avisos mientras tengas Chambapp abierta. Con la extensión llegan aunque la cierres.',
+          )}
         </Notice>
       ) : permission === 'unsupported' ? (
-        <Notice title="Notificaciones">
-          Este navegador no admite notificaciones: los avisos se verán solo en «Hoy».
+        <Notice title={tx('Notificaciones')}>
+          {tx('Este navegador no admite notificaciones: los avisos se verán solo en «Hoy».')}
         </Notice>
       ) : (
-        <Notice title="Notificaciones">
+        <Notice title={tx('Notificaciones')}>
           <p>
-            Sin permiso, los avisos se ven solo en «Hoy».
+            {tx('Sin permiso, los avisos se ven solo en «Hoy».')}
             {permission === 'denied'
-              ? ' Las has bloqueado: actívalas en los ajustes del sitio del navegador.'
+              ? tx(' Las has bloqueado: actívalas en los ajustes del sitio del navegador.')
               : ''}
           </p>
           {permission === 'default' ? (
@@ -232,7 +236,7 @@ export function ReminderSettings({
                 void Notification.requestPermission().then(setPermission);
               }}
             >
-              Permitir notificaciones
+              {tx('Permitir notificaciones')}
             </Button>
           ) : null}
         </Notice>

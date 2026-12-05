@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon';
 import { attendanceDays } from '../../domain/attendance.ts';
 import type { Attendance } from '../../domain/models.ts';
+import { tx } from '../../i18n/tx.ts';
 
 const minutesPerDay = 24 * 60;
 
@@ -32,7 +33,7 @@ export function percentageMinutes(baseSeconds: number, percentage: number): numb
     percentage < 0 ||
     percentage > 100
   )
-    throw new Error('Duración o porcentaje inválido.');
+    throw new Error(tx('Duración o porcentaje inválido.'));
   return Math.round((baseSeconds / 60) * (percentage / 100));
 }
 
@@ -52,7 +53,7 @@ export function elapsedMinutes(start: string, end: string, nextDay = false): num
 
 export function formatMinutes(totalMinutes: number): string {
   if (!Number.isSafeInteger(totalMinutes) || totalMinutes < 0)
-    throw new Error('Duración inválida.');
+    throw new Error(tx('Duración inválida.'));
   return `${Math.floor(totalMinutes / 60)} h ${totalMinutes % 60} min`;
 }
 
@@ -64,7 +65,7 @@ export function todayWorkedSeconds(
 ): number {
   const instant = DateTime.fromISO(now, { zone });
   const date = instant.toISODate();
-  if (!instant.isValid || !date) throw new Error('Fecha o zona horaria inválida.');
+  if (!instant.isValid || !date) throw new Error(tx('Fecha o zona horaria inválida.'));
   const nowMs = instant.toMillis();
   const nowIso = instant.toUTC().toISO()!;
   const clippedAttendance = attendance.map((record) => {

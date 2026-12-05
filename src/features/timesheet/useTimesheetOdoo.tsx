@@ -24,6 +24,7 @@ import type {
 import { OdooDescriptionDialog } from './components/OdooDescriptionDialog';
 import { WeekOdooSendDialog } from './components/WeekOdooSendDialog';
 import type { WeekOdooSendSelection } from './components/WeekOdooSendDialog';
+import { tx } from '../../i18n/tx';
 
 export function useTimesheetOdoo(
   data: WorkspaceData | null,
@@ -71,17 +72,17 @@ export function useTimesheetOdoo(
   }).length;
   const batchDone = weekBatchIds.length - batchInFlight;
   const weekSendDisabledReason = !extension.available
-    ? 'Instala la extensión de Chambapp para enviar a Odoo.'
+    ? tx('Instala la extensión de Chambapp para enviar a Odoo.')
     : !extension.connected
-      ? 'Conecta la extensión con esta cuenta para enviar a Odoo.'
+      ? tx('Conecta la extensión con esta cuenta para enviar a Odoo.')
       : !extension.odooOrigin
-        ? 'Configura tu Odoo en los ajustes de la extensión.'
+        ? tx('Configura tu Odoo en los ajustes de la extensión.')
         : busy || sendingWeek
-          ? 'Espera a que terminen los cambios actuales.'
+          ? tx('Espera a que terminen los cambios actuales.')
           : sendableRows.length === 0
             ? weekPlan.length > 0
-              ? 'No hay partes enviables esta semana (revisa el estado de cada grupo).'
-              : 'No hay partes pendientes esta semana.'
+              ? tx('No hay partes enviables esta semana (revisa el estado de cada grupo).')
+              : tx('No hay partes pendientes esta semana.')
             : null;
 
   /** Keeps the confirmed result even if the follow-up refresh fails (newer versions win). */
@@ -102,13 +103,16 @@ export function useTimesheetOdoo(
       applyResult(saved.partes);
       notify(
         entries.length === 1
-          ? `Parte de ${group.title} marcado como imputado en Odoo.`
-          : `${entries.length} partes de ${group.title} marcados como imputados juntos en Odoo.`,
+          ? tx('Parte de {{0}} marcado como imputado en Odoo.', { 0: group.title })
+          : tx('{{0}} partes de {{1}} marcados como imputados juntos en Odoo.', {
+              0: entries.length,
+              1: group.title,
+            }),
       );
       return true;
     } catch (cause) {
       setActionError(
-        cause instanceof Error ? cause.message : 'No se pudo guardar la imputación en Odoo.',
+        cause instanceof Error ? cause.message : tx('No se pudo guardar la imputación en Odoo.'),
       );
       return false;
     }
@@ -122,10 +126,14 @@ export function useTimesheetOdoo(
         id: imputationId,
       });
       applyResult(saved.partes);
-      notify(`Imputación de ${group.title} deshecha: sus partes vuelven a estar pendientes.`);
+      notify(
+        tx('Imputación de {{0}} deshecha: sus partes vuelven a estar pendientes.', {
+          0: group.title,
+        }),
+      );
     } catch (cause) {
       setActionError(
-        cause instanceof Error ? cause.message : 'No se pudo deshacer la imputación en Odoo.',
+        cause instanceof Error ? cause.message : tx('No se pudo deshacer la imputación en Odoo.'),
       );
     }
   }
@@ -138,7 +146,10 @@ export function useTimesheetOdoo(
     }
     notify(
       result.error ||
-        `Enviando ${request.horasFormato} de ${group.title} a Odoo. Puedes seguir trabajando.`,
+        tx('Enviando {{0}} de {{1}} a Odoo. Puedes seguir trabajando.', {
+          0: request.horasFormato,
+          1: group.title,
+        }),
     );
     return true;
   }
@@ -194,7 +205,7 @@ export function useTimesheetOdoo(
     const result = await extension.act(requestId, action);
     if (!result.ok) setActionError(result.error);
     else if (action === 'confirm-created')
-      notify(`Marcando como imputados los partes de ${group.title}…`);
+      notify(tx('Marcando como imputados los partes de {{0}}…', { 0: group.title }));
   }
 
   async function sendWeek(items: WeekOdooSendSelection[]) {
@@ -222,7 +233,9 @@ export function useTimesheetOdoo(
         if (result.ok) {
           queuedIds.push(built.request.requestId);
         } else {
-          errors.push(result.error || `${item.row.group.title}: no se pudo enviar a Odoo.`);
+          errors.push(
+            result.error || tx('{{0}}: no se pudo enviar a Odoo.', { 0: item.row.group.title }),
+          );
         }
       }
     } finally {
@@ -241,20 +254,24 @@ export function useTimesheetOdoo(
     if (errors.length === 0) {
       notify(
         queuedIds.length === 1
-          ? '1 línea en cola para Odoo'
-          : `${queuedIds.length} líneas en cola para Odoo`,
+          ? tx('1 línea en cola para Odoo')
+          : tx('{{0}} líneas en cola para Odoo', { 0: queuedIds.length }),
       );
     } else if (queuedIds.length > 0) {
       notify(
         errors.length === 1
-          ? `${queuedIds.length} en cola, 1 rechazada: ${errors[0]}`
-          : `${queuedIds.length} en cola, ${errors.length} rechazadas: ${errors.join(' · ')}`,
+          ? tx('{{0}} en cola, 1 rechazada: {{1}}', { 0: queuedIds.length, 1: errors[0] })
+          : tx('{{0}} en cola, {{1}} rechazadas: {{2}}', {
+              0: queuedIds.length,
+              1: errors.length,
+              2: errors.join(' · '),
+            }),
       );
     } else {
       const message =
         errors.length === 1
-          ? `No se pudo enviar a Odoo: ${errors[0]}`
-          : `${errors.length} líneas rechazadas: ${errors.join(' · ')}`;
+          ? tx('No se pudo enviar a Odoo: {{0}}', { 0: errors[0] })
+          : tx('{{0}} líneas rechazadas: {{1}}', { 0: errors.length, 1: errors.join(' · ') });
       setActionError(message);
       notify(message);
     }
@@ -275,13 +292,13 @@ export function useTimesheetOdoo(
         <OdooDescriptionDialog
           key={describe.key}
           open
-          title="Descripción del parte en Odoo"
+          title={tx('Descripción del parte en Odoo')}
           detail={`${describe.group.title} · ${describe.request.fecha} · ${describe.request.horasFormato}`}
           choices={describe.choices}
           fallback={describe.request.descripcion}
           onClose={() => setDescribe(null)}
           onConfirm={async (descripcion) => {
-            if (!user) return 'Inicia sesión para enviar a Odoo.';
+            if (!user) return tx('Inicia sesión para enviar a Odoo.');
             const built = build(describe.group, describe.entries, descripcion);
             if ('problem' in built) return built.problem;
             if (built.request.minutos > LONG_ODOO_MINUTES) {
@@ -293,7 +310,10 @@ export function useTimesheetOdoo(
             if (!result.ok) return result.error;
             notify(
               result.error ||
-                `Enviando ${built.request.horasFormato} de ${describe.group.title} a Odoo. Puedes seguir trabajando.`,
+                tx('Enviando {{0}} de {{1}} a Odoo. Puedes seguir trabajando.', {
+                  0: built.request.horasFormato,
+                  1: describe.group.title,
+                }),
             );
             return null;
           }}
@@ -301,18 +321,22 @@ export function useTimesheetOdoo(
       ) : null}
       <ConfirmDialog
         open={!!longSend}
-        title="Imputar más de 5 horas"
+        title={tx('Imputar más de 5 horas')}
         description={
           longSend
-            ? `Vas a imputar ${longSend.request.horasFormato} en Odoo para ${longSend.group.title} (${longSend.request.fecha}). ¿Continuar?`
+            ? tx('Vas a imputar {{0}} en Odoo para {{1}} ({{2}}). ¿Continuar?', {
+                0: longSend.request.horasFormato,
+                1: longSend.group.title,
+                2: longSend.request.fecha,
+              })
             : ''
         }
-        confirmLabel="Enviar a Odoo"
+        confirmLabel={tx('Enviar a Odoo')}
         onClose={() => setLongSend(null)}
         onConfirm={async () => {
           if (!longSend) return;
           const ok = await dispatch(longSend.group, { ...longSend.request, confirmLong: true });
-          if (!ok) throw new Error('No se pudo enviar a Odoo.');
+          if (!ok) throw new Error(tx('No se pudo enviar a Odoo.'));
         }}
       />
     </>

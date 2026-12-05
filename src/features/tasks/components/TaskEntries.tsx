@@ -1,11 +1,13 @@
 import { OdooEntryStatus } from '../../time-entries/components/OdooEntryStatus';
 import type { Task, TimeEntry } from '../../../domain/models';
-import { formatDate, formatDuration, formatTime } from '../../../domain/time';
+import { formatDuration, formatTime } from '../../../domain/time';
 import { Panel, Badge } from '../../../shared/ui/Panel';
 import { Icon } from '../../../shared/ui/Icon';
 import { Button, IconButton } from '../../../shared/ui/Button';
 import { entryTotals } from '../../time-entries/entryTotals';
 import { OdooLink } from './OdooLink';
+import { tx } from '../../../i18n/tx';
+import { formatDate } from '../../../i18n/format';
 
 export function TaskEntries({
   task,
@@ -31,11 +33,11 @@ export function TaskEntries({
   const dates = [...grouped.keys()].sort().reverse();
   return (
     <Panel
-      title="Partes de horas por jornada"
+      title={tx('Partes de horas por jornada')}
       icon="calendar"
       action={
         <Button icon="plus" disabled={!canCreate} onClick={onCreate}>
-          Añadir parte manual
+          {tx('Añadir parte manual')}
         </Button>
       }
     >
@@ -51,10 +53,15 @@ export function TaskEntries({
                 <div>
                   <strong>{formatDate(date, sessions[0]?.zona_horaria)}</strong>
                   <span className="cell-detail">
-                    {sessions.length} partes · {sessions[0]?.zona_horaria}
+                    {tx('{{0}} partes · {{1}}', {
+                      0: sessions.length,
+                      1: sessions[0]?.zona_horaria,
+                    })}
                   </span>
                 </div>
-                <span className="mono">{formatDuration(total.logged)} imputadas</span>
+                <span className="mono">
+                  {tx('{{0}} imputadas', { 0: formatDuration(total.logged) })}
+                </span>
               </div>
               {sessions.map((entry) => (
                 <div
@@ -64,29 +71,33 @@ export function TaskEntries({
                   <Icon name={entry.fin_en ? 'clock' : 'timer'} />
                   <div>
                     <div className="actions">
-                      <strong>Sesión de trabajo</strong>
+                      <strong>{tx('Sesión de trabajo')}</strong>
                       <OdooEntryStatus entry={entry} />
                       <span className="mono dim">
                         {formatTime(entry.inicio_en, entry.zona_horaria)} –{' '}
-                        {entry.fin_en ? formatTime(entry.fin_en, entry.zona_horaria) : 'En curso'}
+                        {entry.fin_en
+                          ? formatTime(entry.fin_en, entry.zona_horaria)
+                          : tx('En curso')}
                       </span>
                     </div>
-                    <p className="muted">{entry.descripcion || 'Sin descripción'}</p>
+                    <p className="muted">{entry.descripcion || tx('Sin descripción')}</p>
                     <OdooLink task={task} className="odoo-entry-reference" />
                     {entry.fin_en ? (
                       <span className="field__hint">
-                        Real: {formatDuration(entry.duracion_real_segundos ?? 0)} ·{' '}
+                        {tx('Real: {{0}} ·', {
+                          0: formatDuration(entry.duracion_real_segundos ?? 0),
+                        })}{' '}
                         {entry.intervalo_redondeo_minutos
-                          ? `Redondeo ${entry.intervalo_redondeo_minutos} min`
-                          : 'Sin redondeo'}
+                          ? tx('Redondeo {{0}} min', { 0: entry.intervalo_redondeo_minutos })
+                          : tx('Sin redondeo')}
                       </span>
                     ) : (
-                      <Badge tone="accent">Cronómetro activo</Badge>
+                      <Badge tone="accent">{tx('Cronómetro activo')}</Badge>
                     )}
                   </div>
                   <div className="session-row__duration">
                     <span className="eyebrow">
-                      {entry.fin_en ? 'Imputado' : 'Provisional · real'}
+                      {entry.fin_en ? tx('Imputado') : tx('Provisional · real')}
                     </span>
                     <strong className="mono">
                       {formatDuration(
@@ -97,7 +108,10 @@ export function TaskEntries({
                   {entry.fin_en ? (
                     <IconButton
                       icon="edit"
-                      label={`Editar sesión del ${date} a las ${formatTime(entry.inicio_en, entry.zona_horaria)}`}
+                      label={tx('Editar sesión del {{0}} a las {{1}}', {
+                        0: date,
+                        1: formatTime(entry.inicio_en, entry.zona_horaria),
+                      })}
                       onClick={() => onEdit(entry)}
                     />
                   ) : null}
@@ -109,8 +123,8 @@ export function TaskEntries({
       ) : (
         <div className="empty-state">
           <Icon name="file" size={32} />
-          <h3>Esta tarea aún no tiene partes</h3>
-          <p className="muted">Inicia el cronómetro o registra un intervalo manual.</p>
+          <h3>{tx('Esta tarea aún no tiene partes')}</h3>
+          <p className="muted">{tx('Inicia el cronómetro o registra un intervalo manual.')}</p>
         </div>
       )}
     </Panel>

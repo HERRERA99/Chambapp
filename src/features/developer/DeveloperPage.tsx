@@ -18,6 +18,7 @@ import {
 } from './json.model';
 import type { Difference, Json, JsonKind } from './json.model';
 import './developer.css';
+import { tx } from '../../i18n/tx';
 
 const example = JSON.stringify(
   {
@@ -84,13 +85,13 @@ function StatusBar({ text, result }: { text: string; result: ReturnType<typeof p
   return (
     <p className="dev-status" role="status">
       <span className="dev-status__ok">
-        <Icon name="check" size={13} /> JSON válido
+        <Icon name="check" size={13} /> {tx('JSON válido')}
       </span>
       <span>{bytes(text)}</span>
-      <span>{info.nodes} nodos</span>
-      <span>{info.objects} objetos</span>
-      <span>{info.arrays} listas</span>
-      <span>profundidad {info.depth}</span>
+      <span>{tx('{{0}} nodos', { 0: info.nodes })}</span>
+      <span>{tx('{{0}} objetos', { 0: info.objects })}</span>
+      <span>{tx('{{0}} listas', { 0: info.arrays })}</span>
+      <span>{tx('profundidad {{0}}', { 0: info.depth })}</span>
     </p>
   );
 }
@@ -132,7 +133,7 @@ export default function DeveloperPage() {
       await navigator.clipboard.writeText(text);
       notify(done);
     } catch {
-      notify('No se pudo copiar. Selecciona el texto para copiarlo.');
+      notify(tx('No se pudo copiar. Selecciona el texto para copiarlo.'));
     }
   }
   function toggle(path: string) {
@@ -195,7 +196,7 @@ export default function DeveloperPage() {
           <IconButton
             icon="copy"
             className="dev-tree-row__copy"
-            label={`Copiar la ruta ${path}`}
+            label={tx('Copiar la ruta {{0}}', { 0: path })}
             onClick={() => void copy(path, `Ruta ${path} copiada.`)}
           />
         </div>
@@ -231,13 +232,15 @@ export default function DeveloperPage() {
   return (
     <div className="page-stack dev-page">
       <PageHeader
-        eyebrow="Herramientas / Desarrollo"
-        title="Tu JSON, más claro."
-        description="Explora estructuras, da formato y encuentra diferencias. Todo se procesa en tu navegador."
+        eyebrow={tx('Herramientas / Desarrollo')}
+        title={tx('Tu JSON, más claro.')}
+        description={tx(
+          'Explora estructuras, da formato y encuentra diferencias. Todo se procesa en tu navegador.',
+        )}
         actions={
           <>
             <Button icon="file" onClick={() => reset(example)}>
-              Cargar ejemplo
+              {tx('Cargar ejemplo')}
             </Button>
             <Button
               icon="trash"
@@ -247,37 +250,37 @@ export default function DeveloperPage() {
                 setOther('');
               }}
             >
-              Limpiar
+              {tx('Limpiar')}
             </Button>
           </>
         }
       />
       <SegmentedControl
-        label="Utilidad JSON"
+        label={tx('Utilidad JSON')}
         value={tab}
         onChange={setTab}
         options={[
-          { value: 'view', label: 'Visualizar' },
-          { value: 'format', label: 'Formatear' },
-          { value: 'compare', label: 'Comparar' },
+          { value: 'view', label: tx('Visualizar') },
+          { value: 'format', label: tx('Formatear') },
+          { value: 'compare', label: tx('Comparar') },
         ]}
       />
 
       {tab === 'compare' ? (
         <div className="dev-workspace">
           <section className="panel dev-pane">
-            <CodeEditor label="JSON original" value={source} onChange={reset} />
+            <CodeEditor label={tx('JSON original')} value={source} onChange={reset} />
             <StatusBar text={source} result={parsed} />
           </section>
           <section className="panel dev-pane">
-            <CodeEditor label="JSON nuevo" value={other} onChange={setOther} />
+            <CodeEditor label={tx('JSON nuevo')} value={other} onChange={setOther} />
             <StatusBar text={other} result={parsedOther} />
           </section>
         </div>
       ) : (
         <div className="dev-workspace">
           <section className="panel dev-pane">
-            <CodeEditor label="JSON de entrada" value={source} onChange={reset} />
+            <CodeEditor label={tx('JSON de entrada')} value={source} onChange={reset} />
             <StatusBar text={source} result={parsed} />
           </section>
 
@@ -285,22 +288,22 @@ export default function DeveloperPage() {
             <section className="panel dev-pane dev-pane--viewer">
               <div className="dev-toolbar">
                 <SegmentedControl
-                  label="Vista JSON"
+                  label={tx('Vista JSON')}
                   value={view}
                   onChange={setView}
                   options={[
-                    { value: 'tree', label: 'Árbol' },
-                    { value: 'graph', label: 'Grafo' },
+                    { value: 'tree', label: tx('Árbol') },
+                    { value: 'graph', label: tx('Grafo') },
                   ]}
                 />
                 {view === 'tree' ? (
                   <label className="dev-search">
                     <Icon name="search" size={14} />
-                    <span className="sr-only">Buscar claves o valores</span>
+                    <span className="sr-only">{tx('Buscar claves o valores')}</span>
                     <input
                       type="search"
                       value={query}
-                      placeholder="Buscar clave o valor…"
+                      placeholder={tx('Buscar clave o valor…')}
                       onChange={(event) => setQuery(event.target.value)}
                     />
                   </label>
@@ -308,13 +311,13 @@ export default function DeveloperPage() {
                   <span className="dev-zoom">
                     <IconButton
                       icon="minus"
-                      label="Reducir zoom"
+                      label={tx('Reducir zoom')}
                       onClick={() => setZoom((v) => Math.max(0.4, v - 0.1))}
                     />
                     <span className="mono">{Math.round(zoom * 100)} %</span>
                     <IconButton
                       icon="plus"
-                      label="Ampliar zoom"
+                      label={tx('Ampliar zoom')}
                       onClick={() => setZoom((v) => Math.min(2, v + 0.1))}
                     />
                   </span>
@@ -322,12 +325,12 @@ export default function DeveloperPage() {
                 <span className="dev-toolbar__spacer" />
                 <IconButton
                   icon="maximize"
-                  label="Expandir todo"
+                  label={tx('Expandir todo')}
                   onClick={() => setClosed(new Set())}
                 />
                 <IconButton
                   icon="minimize"
-                  label="Colapsar todo"
+                  label={tx('Colapsar todo')}
                   disabled={!!parsed.error}
                   onClick={() =>
                     parsed.error ? undefined : setClosed(new Set(containers(parsed.value)))
@@ -337,13 +340,13 @@ export default function DeveloperPage() {
               {parsed.error ? (
                 <div className="dev-empty">
                   <Icon name="code" size={28} />
-                  <p>Corrige el JSON de la izquierda para verlo aquí.</p>
+                  <p>{tx('Corrige el JSON de la izquierda para verlo aquí.')}</p>
                 </div>
               ) : view === 'tree' ? (
                 matches && matches.size === 0 ? (
                   <div className="dev-empty">
                     <Icon name="search" size={28} />
-                    <p>Nada coincide con «{query}».</p>
+                    <p>{tx('Nada coincide con «{{0}}».', { 0: query })}</p>
                   </div>
                 ) : (
                   <ul className="dev-tree">{tree(parsed.value, [], 'raíz', false)}</ul>
@@ -356,14 +359,14 @@ export default function DeveloperPage() {
             <section className="panel dev-pane dev-pane--viewer">
               <div className="dev-toolbar">
                 <SegmentedControl
-                  label="Sangría"
+                  label={tx('Sangría')}
                   value={indent}
                   onChange={setIndent}
                   options={[
                     { value: '2', label: '2 esp.' },
                     { value: '4', label: '4 esp.' },
-                    { value: 'tab', label: 'Tab' },
-                    { value: '0', label: 'Compacto' },
+                    { value: 'tab', label: tx('Tab') },
+                    { value: '0', label: tx('Compacto') },
                   ]}
                 />
                 <label className="checkbox-label dev-sort">
@@ -372,27 +375,27 @@ export default function DeveloperPage() {
                     checked={sorted}
                     onChange={(event) => setSorted(event.target.checked)}
                   />
-                  Ordenar claves
+                  {tx('Ordenar claves')}
                 </label>
                 <span className="dev-toolbar__spacer" />
                 <IconButton
                   icon="copy"
-                  label="Copiar resultado"
+                  label={tx('Copiar resultado')}
                   disabled={!output}
                   onClick={() => void copy(output)}
                 />
                 <IconButton
                   icon="download"
-                  label="Descargar .json"
+                  label={tx('Descargar .json')}
                   disabled={!output}
                   onClick={() => download(output, 'chambapp.json')}
                 />
               </div>
               <CodeEditor
-                label="Resultado"
+                label={tx('Resultado')}
                 value={output}
                 readOnly
-                placeholder="El resultado aparecerá aquí."
+                placeholder={tx('El resultado aparecerá aquí.')}
               />
             </section>
           )}
@@ -402,27 +405,29 @@ export default function DeveloperPage() {
       {tab === 'compare' ? (
         <section className="panel dev-pane">
           <div className="dev-toolbar">
-            <h2>Diferencias</h2>
+            <h2>{tx('Diferencias')}</h2>
             <span className="dev-toolbar__spacer" />
             {(['Añadido', 'Eliminado', 'Modificado'] as const).map((kind) => (
               <span key={kind} className={`dev-chip dev-chip--${DIFF_TONE[kind]}`}>
-                {diff.filter((item) => item.kind === kind).length} {kind.toLowerCase()}s
+                {diff.filter((item) => item.kind === kind).length}{' '}
+                {tx('{{0}}s', { 0: kind.toLowerCase() })}
               </span>
             ))}
           </div>
           <p className="muted dev-note">
-            Ignora el orden de las claves. Las listas se comparan por posición y las rutas usan JSON
-            Pointer.
+            {tx(
+              'Ignora el orden de las claves. Las listas se comparan por posición y las rutas usan JSON Pointer.',
+            )}
           </p>
           {parsed.error || parsedOther.error ? (
             <div className="dev-empty">
               <Icon name="code" size={28} />
-              <p>Pega dos JSON válidos para compararlos.</p>
+              <p>{tx('Pega dos JSON válidos para compararlos.')}</p>
             </div>
           ) : diff.length === 0 ? (
             <div className="dev-empty dev-empty--ok">
               <Icon name="verified" size={28} />
-              <p>Los JSON son equivalentes.</p>
+              <p>{tx('Los JSON son equivalentes.')}</p>
             </div>
           ) : (
             <ul className="dev-diff-list">
@@ -436,14 +441,16 @@ export default function DeveloperPage() {
                   </div>
                   <div className="dev-diff__values">
                     <pre>
-                      <span className="eyebrow">Antes</span>
+                      <span className="eyebrow">{tx('Antes')}</span>
                       {item.before === undefined
-                        ? 'No existe'
+                        ? tx('No existe')
                         : JSON.stringify(item.before, null, 2)}
                     </pre>
                     <pre>
-                      <span className="eyebrow">Después</span>
-                      {item.after === undefined ? 'No existe' : JSON.stringify(item.after, null, 2)}
+                      <span className="eyebrow">{tx('Después')}</span>
+                      {item.after === undefined
+                        ? tx('No existe')
+                        : JSON.stringify(item.after, null, 2)}
                     </pre>
                   </div>
                 </li>
@@ -522,13 +529,13 @@ function GraphView({
       }}
       tabIndex={0}
       role="region"
-      aria-label="Grafo JSON; arrastra para desplazarte o usa las flechas del teclado"
+      aria-label={tx('Grafo JSON; arrastra para desplazarte o usa las flechas del teclado')}
     >
       <svg
         width={(Math.max(0, ...nodes.map((n) => n.x)) + NODE_W + 40) * zoom}
         height={(Math.max(0, ...nodes.map((n) => n.y)) + NODE_H + 40) * zoom}
         role="group"
-        aria-label="Conexiones entre los elementos JSON"
+        aria-label={tx('Conexiones entre los elementos JSON')}
       >
         <g transform={`scale(${zoom})`}>
           {nodes
@@ -561,7 +568,7 @@ function GraphView({
                     {container ? (
                       <Icon name={closed.has(n.path) ? 'right' : 'chevron'} size={12} />
                     ) : null}
-                    <strong>{n.label}</strong>
+                    <strong>{tx(n.label)}</strong>
                     <span className={`dev-type dev-type--${kind}`}>{KIND_LABEL[kind]}</span>
                   </span>
                   <span className={`dev-value dev-value--${kind}`}>{summary(n.value)}</span>

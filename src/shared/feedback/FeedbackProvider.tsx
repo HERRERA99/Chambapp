@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { FeedbackContext } from './FeedbackContext';
 import { IconButton } from '../ui/Button';
 import { Icon } from '../ui/Icon';
+import { tx } from '../../i18n/tx';
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState('');
@@ -21,7 +22,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
           <>
             <Icon name="info" />
             <span>{message}</span>
-            <IconButton icon="close" label="Cerrar aviso" onClick={() => setMessage('')} />
+            <IconButton icon="close" label={tx('Cerrar aviso')} onClick={() => setMessage('')} />
           </>
         ) : null}
       </div>

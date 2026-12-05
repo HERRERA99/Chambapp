@@ -4,31 +4,32 @@ import { Badge } from '../../shared/ui/Panel';
 import { fakeDataToText } from './fakeData.model';
 import type { FakeDataField, FakeDataRecord } from './fakeData.model';
 import './user-profile.css';
+import { msg, tx } from '../../i18n/tx';
 
 const profileFields = [
   { key: 'dni', label: 'DOI', span: 3 },
-  { key: 'firstName', label: 'Nombre', span: 3 },
-  { key: 'firstSurname', label: 'Primer apellido', span: 3 },
-  { key: 'secondSurname', label: 'Segundo apellido', span: 3 },
-  { key: 'fullName', label: 'Nombre completo', span: 6 },
-  { key: 'surnames', label: 'Apellidos', span: 3 },
-  { key: 'birthDate', label: 'Fecha de nacimiento', span: 3 },
-  { key: 'email', label: 'Email', span: 6 },
-  { key: 'phone', label: 'Teléfono', span: 2 },
-  { key: 'passport', label: 'Pasaporte', span: 2 },
-  { key: 'socialSecurity', label: 'Seguridad social', span: 2 },
-  { key: 'address', label: 'Dirección', span: 4 },
+  { key: 'firstName', label: msg('Nombre'), span: 3 },
+  { key: 'firstSurname', label: msg('Primer apellido'), span: 3 },
+  { key: 'secondSurname', label: msg('Segundo apellido'), span: 3 },
+  { key: 'fullName', label: msg('Nombre completo'), span: 6 },
+  { key: 'surnames', label: msg('Apellidos'), span: 3 },
+  { key: 'birthDate', label: msg('Fecha de nacimiento'), span: 3 },
+  { key: 'email', label: msg('Email'), span: 6 },
+  { key: 'phone', label: msg('Teléfono'), span: 2 },
+  { key: 'passport', label: msg('Pasaporte'), span: 2 },
+  { key: 'socialSecurity', label: msg('Seguridad social'), span: 2 },
+  { key: 'address', label: msg('Dirección'), span: 4 },
   { key: 'postalCode', label: 'CP', span: 2 },
-  { key: 'city', label: 'Municipio', span: 3 },
-  { key: 'province', label: 'Provincia', span: 3 },
-  { key: 'fullAddress', label: 'Dirección completa', span: 12 },
-  { key: 'username', label: 'Nombre de usuario', span: 6 },
-  { key: 'password', label: 'Contraseña de prueba', span: 6 },
-  { key: 'cardNumber', label: 'Número de tarjeta', span: 3 },
-  { key: 'cardExpiry', label: 'Caducidad', span: 2 },
+  { key: 'city', label: msg('Municipio'), span: 3 },
+  { key: 'province', label: msg('Provincia'), span: 3 },
+  { key: 'fullAddress', label: msg('Dirección completa'), span: 12 },
+  { key: 'username', label: msg('Nombre de usuario'), span: 6 },
+  { key: 'password', label: msg('Contraseña de prueba'), span: 6 },
+  { key: 'cardNumber', label: msg('Número de tarjeta'), span: 3 },
+  { key: 'cardExpiry', label: msg('Caducidad'), span: 2 },
   { key: 'cardCvc', label: 'CVV', span: 1 },
   { key: 'iban', label: 'IBAN', span: 4 },
-  { key: 'bic', label: 'BIC (SWIFT)', span: 2 },
+  { key: 'bic', label: msg('BIC (SWIFT)'), span: 2 },
 ] as const;
 
 const textFields = new Set([
@@ -70,10 +71,13 @@ function ProfileField({
       className={`fake-user-profile__field fake-user-profile__field--${span} fake-user-profile__field--${field.key}`}
     >
       <dt>
-        <span>{field.label}</span>
+        <span>{tx(field.label)}</span>
         <IconButton
           icon="copy"
-          label={`Copiar ${field.label.toLowerCase()} de la ficha ${index + 1}`}
+          label={tx('Copiar {{0}} de la ficha {{1}}', {
+            0: field.label.toLowerCase(),
+            1: index + 1,
+          })}
           onClick={() => void onCopy(field.value, `${field.label}: copiado.`)}
         />
       </dt>
@@ -100,27 +104,32 @@ export function UserProfileCard({ record, index, onCopy, onRegenerate }: Profile
   const additionalFields = record.fields.filter((field) => !primaryKeys.has(field.key));
 
   return (
-    <article className="panel fake-user-profile" aria-label={`Ficha ${index + 1}: ${record.title}`}>
+    <article
+      className="panel fake-user-profile"
+      aria-label={tx('Ficha {{0}}: {{1}}', { 0: index + 1, 1: record.title })}
+    >
       <header className="fake-user-profile__header">
         <div className="fake-user-profile__heading">
-          <span className="eyebrow">Ficha {String(index + 1).padStart(2, '0')}</span>
-          <h3>Perfil de usuario</h3>
-          <Badge tone="accent">Ficticio</Badge>
+          <span className="eyebrow">
+            {tx('Ficha {{0}}', { 0: String(index + 1).padStart(2, '0') })}
+          </span>
+          <h3>{tx('Perfil de usuario')}</h3>
+          <Badge tone="accent">{tx('Ficticio')}</Badge>
         </div>
         <div className="fake-user-profile__actions">
           <Button
             icon="copy"
             onClick={() => void onCopy(fakeDataToText([record]), 'Ficha copiada.')}
           >
-            Copiar ficha
+            {tx('Copiar ficha')}
           </Button>
           <Button
             icon="refresh"
             variant="primary"
-            aria-label={`Regenerar ficha ${index + 1}`}
+            aria-label={tx('Regenerar ficha {{0}}', { 0: index + 1 })}
             onClick={onRegenerate}
           >
-            Nuevo perfil
+            {tx('Nuevo perfil')}
           </Button>
         </div>
       </header>
@@ -142,7 +151,7 @@ export function UserProfileCard({ record, index, onCopy, onRegenerate }: Profile
 
       {additionalFields.length > 0 ? (
         <details className="fake-user-profile__more">
-          <summary>Más datos del perfil</summary>
+          <summary>{tx('Más datos del perfil')}</summary>
           <dl className="fake-user-profile__fields">
             {additionalFields.map((field) => (
               <ProfileField key={field.key} field={field} index={index} onCopy={onCopy} />

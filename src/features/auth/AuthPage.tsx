@@ -17,6 +17,7 @@ import { enabledOAuthProviders, oauthCredentials } from './oauth';
 import type { OAuthProviderDefinition } from './oauth';
 import { OAuthProviderIcon } from './OAuthProviderIcon';
 import './auth.css';
+import { tx } from '../../i18n/tx';
 
 function RecoveryRequest({ onClose }: { onClose: () => void }) {
   const [pending, setPending] = useState(false);
@@ -49,24 +50,25 @@ function RecoveryRequest({ onClose }: { onClose: () => void }) {
     return (
       <div className="form-stack">
         <div role="status">
-          <Notice title="Revisa tu correo">
-            Si existe una cuenta con esa dirección, recibirás un enlace para restablecer la
-            contraseña.
+          <Notice title={tx('Revisa tu correo')}>
+            {tx(
+              'Si existe una cuenta con esa dirección, recibirás un enlace para restablecer la contraseña.',
+            )}
           </Notice>
         </div>
         <Button variant="primary" onClick={onClose}>
-          Entendido
+          {tx('Entendido')}
         </Button>
       </div>
     );
   return (
     <form className="form-stack" onSubmit={submit} aria-busy={pending}>
       <InputField
-        label="Correo electrónico"
+        label={tx('Correo electrónico')}
         name="email"
         type="email"
         autoComplete="email"
-        placeholder="nombre@empresa.com"
+        placeholder={tx('nombre@empresa.com')}
         required
         disabled={pending}
       />
@@ -76,7 +78,7 @@ function RecoveryRequest({ onClose }: { onClose: () => void }) {
         </p>
       ) : null}
       <Button type="submit" variant="primary" disabled={pending || !!configurationError}>
-        {pending ? 'Enviando…' : 'Enviar enlace de recuperación'}
+        {pending ? tx('Enviando…') : tx('Enviar enlace de recuperación')}
       </Button>
     </form>
   );
@@ -109,9 +111,9 @@ function AuthConsole({
   const suffix = `?returnTo=${encodeURIComponent(returnTo)}`;
   const emailConfigurationError =
     register && settings?.disableSignup
-      ? 'La creación de cuentas está deshabilitada. Puedes acceder con una cuenta existente.'
+      ? tx('La creación de cuentas está deshabilitada. Puedes acceder con una cuenta existente.')
       : settings && !settings.external.email
-        ? 'El acceso por correo está deshabilitado en este espacio.'
+        ? tx('El acceso por correo está deshabilitado en este espacio.')
         : null;
   const availableProviders = enabledOAuthProviders(settings, register);
 
@@ -123,7 +125,7 @@ function AuthConsole({
     const password = String(form.get('password'));
     const nombre = String(form.get('name') ?? '').trim();
     if (register && !nombre) {
-      setError('Escribe tu nombre para crear el perfil.');
+      setError(tx('Escribe tu nombre para crear el perfil.'));
       return;
     }
     setPending(true);
@@ -163,7 +165,7 @@ function AuthConsole({
       );
       if (authError) throw authError;
       if (!data.url)
-        throw new Error('No se pudo abrir el proveedor de acceso. Inténtalo de nuevo.');
+        throw new Error(tx('No se pudo abrir el proveedor de acceso. Inténtalo de nuevo.'));
       // Keep controls busy until the browser leaves for the provider.
     } catch (cause) {
       setError(authErrorMessage(cause));
@@ -175,27 +177,29 @@ function AuthConsole({
   const visibleError = error ?? sessionError;
   return (
     <>
-      <nav className="auth-tabs" aria-label="Modo de acceso">
+      <nav className="auth-tabs" aria-label={tx('Modo de acceso')}>
         <NavLink
           to={`${paths.login}${suffix}`}
           className={({ isActive }) => (isActive ? 'active' : '')}
         >
-          Iniciar sesión
+          {tx('Iniciar sesión')}
         </NavLink>
         <NavLink
           to={`${paths.register}${suffix}`}
           className={({ isActive }) => (isActive ? 'active' : '')}
         >
-          Crear cuenta
+          {tx('Crear cuenta')}
         </NavLink>
       </nav>
       <div className="auth-console__body">
-        <p className="eyebrow">{register ? 'Configuración inicial' : 'Acceso profesional'}</p>
-        <h2>{register ? 'Crea tu Workspace' : 'Acceso al Workspace'}</h2>
+        <p className="eyebrow">
+          {register ? tx('Configuración inicial') : tx('Acceso profesional')}
+        </p>
+        <h2>{register ? tx('Crea tu Workspace') : tx('Acceso al Workspace')}</h2>
         <p className="muted">
           {register
-            ? 'Diseña una jornada que tenga sentido para ti.'
-            : 'Tu consola de trabajo, lista para una nueva jornada.'}
+            ? tx('Diseña una jornada que tenga sentido para ti.')
+            : tx('Tu consola de trabajo, lista para una nueva jornada.')}
         </p>
         {visibleError ? (
           <p className="accent" role="alert">
@@ -204,28 +208,30 @@ function AuthConsole({
         ) : null}
         {verificationEmail ? (
           <div role="status" className="form-stack">
-            <Notice title="Solicitud de registro recibida">
-              Si {verificationEmail} corresponde a una cuenta nueva pendiente de confirmar,
-              recibirás un enlace de activación. Revisa también la carpeta de spam. Si ya tenías una
-              cuenta, inicia sesión con el método que usaste al crearla. Si fue con Google, pulsa
-              «Continuar con Google» en la pantalla de acceso.
+            <Notice title={tx('Solicitud de registro recibida')}>
+              {tx(
+                'Si {{0}} corresponde a una cuenta nueva pendiente de confirmar, recibirás un enlace de activación. Revisa también la carpeta de spam. Si ya tenías una cuenta, inicia sesión con el método que usaste al crearla. Si fue con Google, pulsa «Continuar con Google» en la pantalla de acceso.',
+                { 0: verificationEmail },
+              )}
             </Notice>
             <Link className="text-link" to={`${paths.login}${suffix}`}>
-              Volver a iniciar sesión
+              {tx('Volver a iniciar sesión')}
             </Link>
           </div>
         ) : (
           <>
             {settingsPending && !settings ? (
               <p role="status" className="field__hint">
-                Consultando métodos de acceso…
+                {tx('Consultando métodos de acceso…')}
               </p>
             ) : null}
             {settingsError ? (
-              <Notice title="No se pudieron consultar todos los métodos de acceso">
-                <p role="alert">Reintenta para comprobar qué plataformas están disponibles.</p>
+              <Notice title={tx('No se pudieron consultar todos los métodos de acceso')}>
+                <p role="alert">
+                  {tx('Reintenta para comprobar qué plataformas están disponibles.')}
+                </p>
                 <Button disabled={settingsPending || pending} onClick={() => void reloadSettings()}>
-                  {settingsPending ? 'Consultando…' : 'Reintentar'}
+                  {settingsPending ? tx('Consultando…') : tx('Reintentar')}
                 </Button>
               </Notice>
             ) : null}
@@ -235,7 +241,9 @@ function AuthConsole({
                   className="auth-sso"
                   role="group"
                   aria-label={
-                    register ? 'Crear cuenta con otra plataforma' : 'Acceder con otra plataforma'
+                    register
+                      ? tx('Crear cuenta con otra plataforma')
+                      : tx('Acceder con otra plataforma')
                   }
                   aria-busy={pendingProvider !== null}
                 >
@@ -248,19 +256,19 @@ function AuthConsole({
                     >
                       <OAuthProviderIcon provider={provider.id} />
                       {pendingProvider === provider.id
-                        ? `Conectando con ${provider.label}…`
-                        : `Continuar con ${provider.label}`}
+                        ? tx('Conectando con {{0}}…', { 0: provider.label })
+                        : tx('Continuar con {{0}}', { 0: provider.label })}
                     </Button>
                   ))}
                 </div>
                 <p className="field__hint auth-oauth-hint">
                   {register
-                    ? 'La primera vez crearemos tu cuenta y podrás completar tu perfil.'
-                    : 'Si es tu primera visita, podrás completar tu perfil después de acceder.'}
+                    ? tx('La primera vez crearemos tu cuenta y podrás completar tu perfil.')
+                    : tx('Si es tu primera visita, podrás completar tu perfil después de acceder.')}
                 </p>
                 {settings?.external.email ? (
                   <div className="auth-divider">
-                    <span>o continúa con tu correo</span>
+                    <span>{tx('o continúa con tu correo')}</span>
                   </div>
                 ) : null}
               </>
@@ -273,53 +281,55 @@ function AuthConsole({
             <form className="form-stack" onSubmit={submit} aria-busy={pending}>
               {register ? (
                 <InputField
-                  label="Nombre completo"
+                  label={tx('Nombre completo')}
                   name="name"
                   autoComplete="name"
-                  placeholder="Tu nombre y apellidos"
+                  placeholder={tx('Tu nombre y apellidos')}
                   maxLength={200}
                   required
                   disabled={pending}
                 />
               ) : null}
               <InputField
-                label="Correo electrónico"
+                label={tx('Correo electrónico')}
                 name="email"
                 type="email"
                 autoComplete="email"
-                placeholder="nombre@empresa.com"
+                placeholder={tx('nombre@empresa.com')}
                 required
                 disabled={pending}
               />
               <div className="password-field">
                 <InputField
-                  label="Contraseña"
+                  label={tx('Contraseña')}
                   name="password"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete={register ? 'new-password' : 'current-password'}
-                  placeholder="Introduce tu contraseña"
+                  placeholder={tx('Introduce tu contraseña')}
                   minLength={register ? 8 : undefined}
                   required
                   disabled={pending}
                 />
                 <IconButton
                   icon={showPassword ? 'eyeOff' : 'eye'}
-                  label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                  label={showPassword ? tx('Ocultar contraseña') : tx('Mostrar contraseña')}
                   onClick={() => setShowPassword((value) => !value)}
                 />
               </div>
               {register ? (
-                <p className="field__hint">Utiliza al menos 8 caracteres.</p>
+                <p className="field__hint">{tx('Utiliza al menos 8 caracteres.')}</p>
               ) : (
                 <div className="split-label">
-                  <span className="field__hint">Tu sesión se mantiene en este navegador.</span>
+                  <span className="field__hint">
+                    {tx('Tu sesión se mantiene en este navegador.')}
+                  </span>
                   <button
                     type="button"
                     className="text-button"
                     disabled={pending || !!emailConfigurationError}
                     onClick={() => setRecoveryOpen(true)}
                   >
-                    ¿Olvidaste la clave?
+                    {tx('¿Olvidaste la clave?')}
                   </button>
                 </div>
               )}
@@ -330,20 +340,24 @@ function AuthConsole({
                 className="full-width"
                 disabled={pending || !!configurationError || !!emailConfigurationError}
               >
-                {pending ? 'Conectando…' : register ? 'Crear cuenta' : 'Entrar al Workspace'}
+                {pending
+                  ? tx('Conectando…')
+                  : register
+                    ? tx('Crear cuenta')
+                    : tx('Entrar al Workspace')}
               </Button>
             </form>
           </>
         )}
         <p className="auth-footer-copy muted">
-          Tu espacio personal para organizar proyectos, tareas y jornadas.
+          {tx('Tu espacio personal para organizar proyectos, tareas y jornadas.')}
         </p>
       </div>
       <Modal
         open={recoveryOpen}
         onClose={() => setRecoveryOpen(false)}
-        title="Recuperar acceso"
-        description="Introduce tu correo para recibir un enlace de recuperación."
+        title={tx('Recuperar acceso')}
+        description={tx('Introduce tu correo para recibir un enlace de recuperación.')}
       >
         {recoveryOpen ? <RecoveryRequest onClose={() => setRecoveryOpen(false)} /> : null}
       </Modal>
@@ -362,7 +376,7 @@ export default function AuthPage() {
   if (loading)
     return (
       <div className="route-loading" role="status">
-        Comprobando tu sesión…
+        {tx('Comprobando tu sesión…')}
       </div>
     );
   if (user) return <Navigate to={isPasswordRecovery ? paths.recovery : returnTo} replace />;
@@ -370,42 +384,43 @@ export default function AuthPage() {
   return (
     <div className="auth-page">
       <a href="#auth-form" className="skip-link">
-        Saltar al formulario
+        {tx('Saltar al formulario')}
       </a>
       <header className="auth-header">
         <Brand />
         <ButtonLink to={paths.home} variant="ghost" icon="left">
-          Volver al inicio
+          {tx('Volver al inicio')}
         </ButtonLink>
       </header>
       <main className="auth-grid">
         <section className="auth-showcase">
           <p className="eyebrow">
-            <span className="status-dot" /> Tu espacio de trabajo
+            <span className="status-dot" /> {tx('Tu espacio de trabajo')}
           </p>
           <h1>
-            Control de tiempo de precisión.
+            {tx('Control de tiempo de precisión.')}
             <br />
-            <span>Cero fricción, cero control punitivo.</span>
+            <span>{tx('Cero fricción, cero control punitivo.')}</span>
           </h1>
           <p className="muted auth-lead">
-            Una jornada transparente, redondeo inteligente y una semana diseñada para consultores,
-            ingenieros y equipos técnicos.
+            {tx(
+              'Una jornada transparente, redondeo inteligente y una semana diseñada para consultores, ingenieros y equipos técnicos.',
+            )}
           </p>
           <Panel className="auth-telemetry">
             <div className="split-label">
               <div>
-                <p className="eyebrow">Tiempo real · Ejemplo</p>
-                <strong>Desarrollo del proyecto</strong>
+                <p className="eyebrow">{tx('Tiempo real · Ejemplo')}</p>
+                <strong>{tx('Desarrollo del proyecto')}</strong>
               </div>
-              <Badge tone="accent">R15</Badge>
+              <Badge tone="accent">{tx('R15')}</Badge>
             </div>
             <div className="auth-chrono mono">
-              04:08:00<span>Real</span>
+              04:08:00<span>{tx('Real')}</span>
             </div>
             <div className="split-label">
-              <Badge tone="accent">Imputado: 4h 15min</Badge>
-              <span className="mono muted">+7min</span>
+              <Badge tone="accent">{tx('Imputado: 4h 15min')}</Badge>
+              <span className="mono muted">{tx('+7min')}</span>
             </div>
             <svg className="telemetry-line" viewBox="0 0 500 65" fill="none" aria-hidden="true">
               <path
@@ -415,15 +430,17 @@ export default function AuthPage() {
               />
               <path d="M0 60h500" stroke="currentColor" opacity="0.15" />
             </svg>
-            <Progress value={52} label="Ejemplo de progreso de jornada" />
-            <p className="mono dim">Inicio y fin exactos · Duración redondeada hacia arriba</p>
+            <Progress value={52} label={tx('Ejemplo de progreso de jornada')} />
+            <p className="mono dim">
+              {tx('Inicio y fin exactos · Duración redondeada hacia arriba')}
+            </p>
           </Panel>
           <div className="auth-trust">
             <Icon name="shield" />
             <p>
-              Conserva una vista clara del tiempo real y del tiempo imputado.{' '}
+              {tx('Conserva una vista clara del tiempo real y del tiempo imputado.')}{' '}
               <span className="dim">
-                Tus registros y preferencias permanecen asociados a tu cuenta.
+                {tx('Tus registros y preferencias permanecen asociados a tu cuenta.')}
               </span>
             </p>
           </div>
@@ -438,9 +455,9 @@ export default function AuthPage() {
         </section>
       </main>
       <footer className="auth-page-footer">
-        <span>© Chambapp · Operations</span>
-        <span>Español (ES)</span>
-        <Link to={paths.home}>Volver al inicio</Link>
+        <span>{tx('© Chambapp · Operations')}</span>
+        <span>{tx('Español (ES)')}</span>
+        <Link to={paths.home}>{tx('Volver al inicio')}</Link>
       </footer>
     </div>
   );

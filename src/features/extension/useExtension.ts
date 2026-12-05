@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 import type { OdooRequest, QueueAction, QueueSummaryItem, ReminderAction } from './protocol';
 import type { LedgerState, Reminder, ReminderScope } from '../../domain/reminders';
 import type { HeraRequestsSnapshot } from './heraRequests';
+import { tx, msg } from '../../i18n/tx.ts';
 
 export type ExtensionStatus = {
   /** The Chambapp extension answered in this tab. */
@@ -35,8 +36,9 @@ export type ExtensionStatus = {
   }) => string | null;
 };
 
-export const SENDING_TO_ODOO =
-  'Se está enviando a Odoo: espera a que termine o resuélvelo en Parte semanal.';
+export const SENDING_TO_ODOO = msg(
+  'Se está enviando a Odoo: espera a que termine o resuélvelo en Parte semanal.',
+);
 
 const offline: ExtensionStatus = {
   available: false,
@@ -48,8 +50,8 @@ const offline: ExtensionStatus = {
   openTutorial: () => {},
   queue: [],
   heraRequests: null,
-  send: async () => ({ ok: false, error: 'La extensión de Chambapp no está disponible.' }),
-  act: async () => ({ ok: false, error: 'La extensión de Chambapp no está disponible.' }),
+  send: async () => ({ ok: false, error: tx('La extensión de Chambapp no está disponible.') }),
+  act: async () => ({ ok: false, error: tx('La extensión de Chambapp no está disponible.') }),
   reminders: false,
   reminderStates: {},
   postReminders: () => {},

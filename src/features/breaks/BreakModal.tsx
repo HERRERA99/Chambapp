@@ -15,6 +15,7 @@ import { plannedEntries } from '../time-entries/overlapPlanning';
 import { useCommandSequence } from '../workspace/useCommandSequence';
 import type { CommandStep } from '../workspace/useCommandSequence';
 import { useWorkspace } from '../workspace/useWorkspace';
+import { tx } from '../../i18n/tx';
 
 function typed(date: string, time: string, zone: string) {
   if (!date || !time) return null;
@@ -96,10 +97,13 @@ function BreakEditor({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
-    if (!inicio || !fin || !plan) return setError('Indica la hora de inicio y de fin.');
+    if (!inicio || !fin || !plan) return setError(tx('Indica la hora de inicio y de fin.'));
     if (clash)
       return setError(
-        `Se solapa con otro descanso (${formatTime(clash.inicio_en, zone)}–${formatTime(clash.fin_en, zone)}).`,
+        tx('Se solapa con otro descanso ({{0}}–{{1}}).', {
+          0: formatTime(clash.inicio_en, zone),
+          1: formatTime(clash.fin_en, zone),
+        }),
       );
     if (!plan.ok) return setError(plan.reason);
     const steps: CommandStep[] = [
@@ -119,12 +123,12 @@ function BreakEditor({
       await runSteps(steps);
       notify(
         plan.affected.length
-          ? `Descanso guardado. ${plan.affected.length === 1 ? 'Se ajustó 1 parte' : `Se ajustaron ${plan.affected.length} partes`}.`
-          : 'Descanso guardado.',
+          ? `Descanso guardado. ${plan.affected.length === 1 ? tx('Se ajustó 1 parte') : tx('Se ajustaron {{0}} partes', { 0: plan.affected.length })}.`
+          : tx('Descanso guardado.'),
       );
       onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No se pudo guardar el descanso.');
+      setError(cause instanceof Error ? cause.message : tx('No se pudo guardar el descanso.'));
     }
   }
 
@@ -135,10 +139,10 @@ function BreakEditor({
       await runSteps([
         { action: 'eliminar_descanso', payload: { id: item.id, version: item.version } },
       ]);
-      notify('Descanso eliminado. Los partes recortados no se vuelven a unir.');
+      notify(tx('Descanso eliminado. Los partes recortados no se vuelven a unir.'));
       onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No se pudo eliminar el descanso.');
+      setError(cause instanceof Error ? cause.message : tx('No se pudo eliminar el descanso.'));
     }
   }
 
@@ -149,13 +153,15 @@ function BreakEditor({
       onClose={() => {
         if (!pending) onClose();
       }}
-      title={item ? 'Editar descanso' : 'Nuevo descanso'}
-      description={`Horas en ${zone}. Un descanso tiene prioridad: corta los partes que pise.`}
+      title={item ? tx('Editar descanso') : tx('Nuevo descanso')}
+      description={tx('Horas en {{0}}. Un descanso tiene prioridad: corta los partes que pise.', {
+        0: zone,
+      })}
     >
       <form className="page-stack" onSubmit={submit}>
         <div className="form-grid">
           <InputField
-            label="Día"
+            label={tx('Día')}
             type="date"
             value={day}
             onChange={(event) => setDay(event.target.value)}
@@ -163,15 +169,15 @@ function BreakEditor({
             disabled={pending}
           />
           <InputField
-            label="Nota (opcional)"
+            label={tx('Nota (opcional)')}
             value={note}
             maxLength={200}
             onChange={(event) => setNote(event.target.value)}
-            placeholder="Comida, médico…"
+            placeholder={tx('Comida, médico…')}
             disabled={pending}
           />
           <InputField
-            label="Inicio"
+            label={tx('Inicio')}
             type="time"
             value={start}
             onChange={(event) => setStart(event.target.value)}
@@ -179,7 +185,7 @@ function BreakEditor({
             disabled={pending}
           />
           <InputField
-            label="Fin"
+            label={tx('Fin')}
             type="time"
             value={end}
             onChange={(event) => setEnd(event.target.value)}
@@ -187,7 +193,13 @@ function BreakEditor({
             disabled={pending}
           />
         </div>
-        <Notice title={duration ? `Descanso de ${formatClock(duration)}` : 'Indica inicio y fin'}>
+        <Notice
+          title={
+            duration
+              ? tx('Descanso de {{0}}', { 0: formatClock(duration) })
+              : tx('Indica inicio y fin')
+          }
+        >
           {plan && !plan.ok ? (
             <span className="warning">{plan.reason}</span>
           ) : effects.length ? (
@@ -197,7 +209,7 @@ function BreakEditor({
               ))}
             </ul>
           ) : (
-            'No pisa ningún parte.'
+            tx('No pisa ningún parte.')
           )}
         </Notice>
         {error ? (
@@ -208,18 +220,18 @@ function BreakEditor({
         <div className="actions">
           {item ? (
             <Button variant="ghost" icon="trash" onClick={() => void remove()} disabled={pending}>
-              Eliminar
+              {tx('Eliminar')}
             </Button>
           ) : null}
           <Button onClick={onClose} disabled={pending}>
-            Cancelar
+            {tx('Cancelar')}
           </Button>
           <Button
             type="submit"
             variant="primary"
             disabled={pending || !plan || !plan.ok || !!clash}
           >
-            {pending ? 'Guardando…' : 'Guardar descanso'}
+            {pending ? tx('Guardando…') : tx('Guardar descanso')}
           </Button>
         </div>
       </form>

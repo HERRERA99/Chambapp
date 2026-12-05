@@ -3,11 +3,12 @@
 import type { LocalOperation } from '../extension/protocol';
 import { entriesView } from '../../lib/local/engine';
 import { localSnapshot, localState } from '../../lib/local/runtime';
-import { DataError, readableError } from '../../lib/supabase/errors';
+import { DataError } from '../../lib/supabase/errors';
 import { executeCommand } from '../../lib/supabase/workspace.repository';
+import { translateError } from '../../i18n/errors';
 
 const closed = () =>
-  new DataError(readableError('DATOS_LOCALES_BLOQUEADOS'), false, 'DATOS_LOCALES_BLOQUEADOS');
+  new DataError(translateError('DATOS_LOCALES_BLOQUEADOS'), false, 'DATOS_LOCALES_BLOQUEADOS');
 
 /** Result of one operation; throws when this tab cannot answer it. */
 export async function answerLocal(op: LocalOperation, userId: string): Promise<unknown> {
@@ -40,7 +41,7 @@ export async function answerLocal(op: LocalOperation, userId: string): Promise<u
           (row) => row.id === op.tarea.proyecto_id && row.eliminado_en === null,
         )
       )
-        throw new DataError(readableError('PROYECTO_NO_DISPONIBLE'));
+        throw new DataError(translateError('PROYECTO_NO_DISPONIBLE'));
       return executeCommand(
         'crear_tarea',
         { ...op.tarea, descripcion: null, estado: 'pendiente', estimacion_minutos: null },
@@ -85,7 +86,7 @@ export async function answerLocal(op: LocalOperation, userId: string): Promise<u
     case 'imputar': {
       const local = new Set(current?.partes.map((row) => row.id));
       if (!op.partes.every((part) => local.has(part.id)))
-        throw new DataError(readableError('PARTE_NO_DISPONIBLE'));
+        throw new DataError(translateError('PARTE_NO_DISPONIBLE'));
       return executeCommand('imputar_partes', { partes: op.partes }, undefined, userId);
     }
   }

@@ -16,6 +16,7 @@ import {
 import type { CreatedMcpToken, McpToken } from '../../../lib/supabase/mcpTokens.repository';
 import { cloudMcpJson, cloudMcpUrl, cloudVscodeInstallLink } from '../copilotMcp';
 
+import { tx } from '../../../i18n/tx';
 const TOKENS_KEY = ['tokens-mcp'];
 
 const date = (iso: string | null) =>
@@ -40,7 +41,7 @@ export function CloudCopilotSettings() {
   });
   async function revoke(token: McpToken) {
     await revokeMcpToken(token.id);
-    notify('Token revocado: deja de funcionar al momento.');
+    notify(tx('Token revocado: deja de funcionar al momento.'));
     await queryClient.invalidateQueries({ queryKey: TOKENS_KEY });
   }
 
@@ -49,7 +50,7 @@ export function CloudCopilotSettings() {
       await navigator.clipboard.writeText(text);
       notify(`${label} copiado.`);
     } catch {
-      notify('No se ha podido copiar. Selecciona el texto y cópialo a mano.');
+      notify(tx('No se ha podido copiar. Selecciona el texto y cópialo a mano.'));
     }
   }
 
@@ -62,60 +63,68 @@ export function CloudCopilotSettings() {
 
   return (
     <div className="page-stack">
-      <Panel title="Copilot y otros asistentes" icon="code">
+      <Panel title={tx('Copilot y otros asistentes')} icon="code">
         <p className="muted">
-          Chambapp incluye un servidor MCP: GitHub Copilot en modo agente (u otro asistente
-          compatible) puede consultar tu día y tu semana, usar el cronómetro y registrar partes,
-          fichajes, descansos, tareas y ausencias, con las mismas reglas que la app. Se conecta con
-          un token personal que puedes revocar cuando quieras; las notas cifradas y las contraseñas
-          quedan fuera.
+          {tx(
+            'Chambapp incluye un servidor MCP: GitHub Copilot en modo agente (u otro asistente compatible) puede consultar tu día y tu semana, usar el cronómetro y registrar partes, fichajes, descansos, tareas y ausencias, con las mismas reglas que la app. Se conecta con un token personal que puedes revocar cuando quieras; las notas cifradas y las contraseñas quedan fuera.',
+          )}
         </p>
         <ol className="muted">
-          <li>Crea un token y cópialo (solo se muestra una vez).</li>
-          <li>Pulsa «Añadir a VS Code»: VS Code te pedirá el token y lo guardará como secreto.</li>
+          <li>{tx('Crea un token y cópialo (solo se muestra una vez).')}</li>
           <li>
-            En el chat de Copilot elige el modo Agente y activa las herramientas de «chambapp».
+            {tx('Pulsa «Añadir a VS Code»: VS Code te pedirá el token y lo guardará como secreto.')}
+          </li>
+          <li>
+            {tx(
+              'En el chat de Copilot elige el modo Agente y activa las herramientas de «chambapp».',
+            )}
           </li>
         </ol>
         <div className="actions">
           <a className="button button--primary" href={cloudVscodeInstallLink(origin)}>
             <Icon name="external" size={16} />
-            Añadir a VS Code
+            {tx('Añadir a VS Code')}
           </a>
           <a className="button button--secondary" href={cloudVscodeInstallLink(origin, true)}>
-            VS Code Insiders
+            {tx('VS Code Insiders')}
           </a>
         </div>
       </Panel>
 
-      <Panel title="Tokens personales" icon="lock">
+      <Panel title={tx('Tokens personales')} icon="lock">
         {created ? (
-          <Notice title="Copia tu token ahora" icon="check">
-            <p>«{created.nombre}»: no se volverá a mostrar. Si lo pierdes, revócalo y crea otro.</p>
+          <Notice title={tx('Copia tu token ahora')} icon="check">
+            <p>
+              {tx('«{{0}}»: no se volverá a mostrar. Si lo pierdes, revócalo y crea otro.', {
+                0: created.nombre,
+              })}
+            </p>
             <div className="actions">
               <code className="mcp-token">{created.token}</code>
               <Button icon="copy" onClick={() => void copy(created.token, 'Token')}>
-                Copiar
+                {tx('Copiar')}
               </Button>
               <Button variant="ghost" onClick={() => setCreated(null)}>
-                Ya lo he copiado
+                {tx('Ya lo he copiado')}
               </Button>
             </div>
           </Notice>
         ) : null}
         <form className="actions" onSubmit={submit}>
           <InputField
-            label="Nombre del token"
+            label={tx('Nombre del token')}
             value={name}
             maxLength={60}
             onChange={(event) => setName(event.target.value)}
           />
           <Button type="submit" icon="plus" disabled={create.isPending || !name.trim()}>
-            Crear token
+            {tx('Crear token')}
           </Button>
         </form>
         {tokens.isError ? (
-          <p className="muted">No se han podido cargar los tokens: {tokens.error.message}</p>
+          <p className="muted">
+            {tx('No se han podido cargar los tokens: {{0}}', { 0: tokens.error.message })}
+          </p>
         ) : active.length ? (
           <ul className="mcp-tokens">
             {active.map((token) => (
@@ -124,24 +133,29 @@ export function CloudCopilotSettings() {
                   <strong>{token.nombre}</strong> <code>{token.prefijo}…</code>
                   <span className="muted">
                     {' '}
-                    · creado {date(token.creado_en)} · último uso {date(token.ultimo_uso_en)}
+                    {tx('· creado {{0}} · último uso {{1}}', {
+                      0: date(token.creado_en),
+                      1: date(token.ultimo_uso_en),
+                    })}
                   </span>
                 </div>
                 <Button variant="ghost" icon="trash" onClick={() => setRevoking(token)}>
-                  Revocar
+                  {tx('Revocar')}
                 </Button>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="muted">{tokens.isPending ? 'Cargando…' : 'Aún no tienes tokens.'}</p>
+          <p className="muted">
+            {tokens.isPending ? tx('Cargando…') : tx('Aún no tienes tokens.')}
+          </p>
         )}
       </Panel>
 
-      <Panel title="Configuración manual" icon="copy">
+      <Panel title={tx('Configuración manual')} icon="copy">
         <p className="muted">
-          Dirección del servidor MCP (Streamable HTTP), con la cabecera{' '}
-          <code>Authorization: Bearer &lt;token&gt;</code>:
+          {tx('Dirección del servidor MCP (Streamable HTTP), con la cabecera')}{' '}
+          <code>{'Authorization: Bearer <token>'}</code>:
         </p>
         <div className="actions">
           <code>{cloudMcpUrl(origin)}</code>
@@ -150,34 +164,37 @@ export function CloudCopilotSettings() {
             variant="ghost"
             onClick={() => void copy(cloudMcpUrl(origin), 'Dirección')}
           >
-            Copiar
+            {tx('Copiar')}
           </Button>
         </div>
         <p className="muted">
-          En VS Code: comando <strong>MCP: Open User Configuration</strong> y pega:
+          {tx('En VS Code: comando')} <strong>{tx('MCP: Open User Configuration')}</strong>{' '}
+          {tx('y pega:')}
         </p>
         <pre>{cloudMcpJson(origin)}</pre>
         <div className="actions">
           <Button icon="copy" onClick={() => void copy(cloudMcpJson(origin), 'Configuración')}>
-            Copiar configuración
+            {tx('Copiar configuración')}
           </Button>
         </div>
       </Panel>
 
       <ConfirmDialog
         open={!!revoking}
-        title="Revocar token"
-        description={`«${revoking?.nombre ?? ''}» dejará de funcionar al momento en los asistentes que lo usen.`}
-        confirmLabel="Revocar"
+        title={tx('Revocar token')}
+        description={tx('«{{0}}» dejará de funcionar al momento en los asistentes que lo usen.', {
+          0: revoking?.nombre ?? '',
+        })}
+        confirmLabel={tx('Revocar')}
         danger
         onClose={() => setRevoking(null)}
         onConfirm={() => (revoking ? revoke(revoking) : Promise.resolve())}
       />
 
-      <Notice title="Lo que lee Copilot sale hacia Copilot">
-        Los datos que el asistente consulte entran en su conversación y se envían a su servicio
-        según la política de tu cuenta. Un token da acceso a tus datos de Chambapp (salvo notas
-        cifradas y contraseñas): no lo compartas y revócalo si deja de hacerte falta.
+      <Notice title={tx('Lo que lee Copilot sale hacia Copilot')}>
+        {tx(
+          'Los datos que el asistente consulte entran en su conversación y se envían a su servicio según la política de tu cuenta. Un token da acceso a tus datos de Chambapp (salvo notas cifradas y contraseñas): no lo compartas y revócalo si deja de hacerte falta.',
+        )}
       </Notice>
     </div>
   );

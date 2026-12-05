@@ -8,6 +8,7 @@ import { Panel } from '../../shared/ui/Panel';
 import { useCommand } from '../workspace/useCommand';
 import { selectedHolidays } from './holidayApi';
 import { holidayRegionName, usePublicHolidays } from './usePublicHolidays';
+import { tx } from '../../i18n/tx';
 
 const countryNames = new Intl.DisplayNames('es', { type: 'region' });
 
@@ -35,25 +36,28 @@ export function HolidaySync({
         festivos: selected,
       });
       setMessage(
-        `${result.sincronizados} festivos sincronizados. Los registros manuales se conservan.`,
+        tx('{{0}} festivos sincronizados. Los registros manuales se conservan.', {
+          0: result.sincronizados,
+        }),
       );
     } catch (cause) {
-      setMessage(cause instanceof Error ? cause.message : 'No se pudo sincronizar.');
+      setMessage(cause instanceof Error ? cause.message : tx('No se pudo sincronizar.'));
     }
   }
   return (
-    <Panel title="Sincronizar festivos" icon="globe">
+    <Panel title={tx('Sincronizar festivos')} icon="globe">
       <p className="muted">
-        Consulta Nager para {year}. Incluye los festivos nacionales y los de la región seleccionada.
-        Añade manualmente los locales que falten. Los ámbitos importados anteriormente se conservan;
-        puedes eliminar sus fechas desde el calendario.
+        {tx(
+          'Consulta Nager para {{0}}. Incluye los festivos nacionales y los de la región seleccionada. Añade manualmente los locales que falten. Los ámbitos importados anteriormente se conservan; puedes eliminar sus fechas desde el calendario.',
+          { 0: year },
+        )}
       </p>
       {preference ? (
         <p className="muted">
-          Festivos de {countryNames.of(country) ?? country}
+          {tx('Festivos de')} {countryNames.of(country) ?? country}
           {region ? ` / ${holidayRegionName(region)}` : ''} ·{' '}
           <Link className="text-button" to={`${paths.settings}#perfil`}>
-            Cambiar en Ajustes
+            {tx('Cambiar en Ajustes')}
           </Link>
         </p>
       ) : null}
@@ -61,7 +65,7 @@ export function HolidaySync({
         {!preference ? (
           <>
             <InputField
-              label="País (código ISO, p. ej. ES, PT, FR)"
+              label={tx('País (código ISO, p. ej. ES, PT, FR)')}
               maxLength={2}
               value={country}
               disabled={pending}
@@ -72,7 +76,7 @@ export function HolidaySync({
               }}
             />
             <SelectField
-              label="Región"
+              label={tx('Región')}
               value={region}
               disabled={pending || holidays.isFetching}
               onChange={(e) => {
@@ -80,7 +84,7 @@ export function HolidaySync({
                 setMessage('');
               }}
             >
-              <option value="">Solo nacionales</option>
+              <option value="">{tx('Solo nacionales')}</option>
               {regions.map((code) => (
                 <option key={code} value={code}>
                   {holidayRegionName(code)}
@@ -94,20 +98,22 @@ export function HolidaySync({
           disabled={pending || holidays.isFetching}
           onClick={() => void holidays.refetch()}
         >
-          Actualizar consulta
+          {tx('Actualizar consulta')}
         </Button>
       </div>
-      {holidays.isFetching ? <p role="status">Consultando festivos…</p> : null}
+      {holidays.isFetching ? <p role="status">{tx('Consultando festivos…')}</p> : null}
       {holidays.error ? (
         <p role="alert" className="form-error">
-          {holidays.error.message}
+          {tx(holidays.error.message)}
         </p>
       ) : null}
       {holidays.data ? (
         <>
           <p className="muted">
-            {selected.length} festivos para importar. Repetir la sincronización actualiza los
-            nombres sin duplicar fechas del mismo ámbito.
+            {tx(
+              '{{0}} festivos para importar. Repetir la sincronización actualiza los nombres sin duplicar fechas del mismo ámbito.',
+              { 0: selected.length },
+            )}
           </p>
           <div className="holiday-sync-preview">
             {selected.map((holiday) => (
@@ -122,7 +128,7 @@ export function HolidaySync({
             disabled={pending || holidays.isFetching || !selected.length || !!holidays.error}
             onClick={() => void sync()}
           >
-            {pending ? 'Sincronizando…' : 'Sincronizar estos festivos'}
+            {pending ? tx('Sincronizando…') : tx('Sincronizar estos festivos')}
           </Button>
         </>
       ) : null}

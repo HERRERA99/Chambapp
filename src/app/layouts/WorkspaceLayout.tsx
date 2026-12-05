@@ -17,7 +17,8 @@ import { AttendanceControls } from '../../features/attendance/AttendanceControls
 import { useAttendance } from '../../features/attendance/useAttendance';
 import { useAuth } from '../../features/auth/useAuth';
 import { getSupabase } from '../../lib/supabase/client';
-import { readableError } from '../../lib/supabase/errors';
+import { translateError } from '../../i18n/errors';
+import { useProfileLanguage } from '../../i18n/useProfileLanguage';
 import { useFeedback } from '../../shared/feedback/FeedbackContext';
 import { VaultProvider } from '../../features/vault/VaultProvider';
 import { isLocalEdition } from '../../lib/edition';
@@ -26,6 +27,7 @@ import { ExtensionProvider } from '../../features/extension/ExtensionProvider';
 import { ExtensionDownloadButton } from '../../features/extension/ExtensionDownloadButton';
 import { ExtensionStatusChip } from '../../features/extension/ExtensionStatusChip';
 
+import { tx } from '../../i18n/tx';
 const collapsedKey = 'chambapp:sidebar-collapsed';
 
 function readStored<T>(key: string, fallback: T): T {
@@ -57,7 +59,13 @@ export function WorkspaceLayout() {
   const tracker = useTracker();
   const attendance = useAttendance();
   const notify = useFeedback();
-  const { entry, tabs, title } = resolveNavigation(pathname);
+  useProfileLanguage(data?.profile.preferencias);
+  const { entry, tabs, title: spanishTitle } = resolveNavigation(pathname);
+  // navigation.ts is shared with the extension: its labels are translated here.
+  const title = spanishTitle
+    .split(' / ')
+    .map((part) => tx(part))
+    .join(' / ');
   const profile = data?.profile;
   const initials = (profile?.nombre ?? 'Usuario')
     .split(' ')
@@ -79,17 +87,17 @@ export function WorkspaceLayout() {
       <Link
         key={item.to}
         to={item.to}
-        title={collapsed ? item.label : undefined}
+        title={collapsed ? tx(item.label) : undefined}
         aria-current={isActive ? 'location' : undefined}
         onClick={() => setMenuOpen(false)}
         className={`nav-item${isActive ? ' nav-item--active' : ''}`}
       >
         <Icon name={item.icon} />
-        <span className="nav-item__label">{item.label}</span>
+        <span className="nav-item__label">{tx(item.label)}</span>
         {item.to === paths.tasks && pendingTasks ? (
           <span className="nav-count">
             {pendingTasks}
-            <span className="sr-only"> pendientes</span>
+            <span className="sr-only"> {tx('pendientes')}</span>
           </span>
         ) : null}
       </Link>
@@ -101,7 +109,7 @@ export function WorkspaceLayout() {
       const { error: cause } = await getSupabase().auth.signOut();
       if (cause) throw cause;
     } catch (cause) {
-      notify(readableError(cause));
+      notify(translateError(cause));
     } finally {
       setSigningOut(false);
     }
@@ -112,52 +120,56 @@ export function WorkspaceLayout() {
       <RemindersProvider>
         <div className={`workspace ${collapsed ? 'workspace--collapsed' : ''}`}>
           <a href="#workspace-content" className="skip-link">
-            Saltar al contenido
+            {tx('Saltar al contenido')}
           </a>
           {menuOpen ? (
             <button
               className="sidebar-backdrop"
-              aria-label="Cerrar navegación"
+              aria-label={tx('Cerrar navegación')}
               onClick={() => setMenuOpen(false)}
             />
           ) : null}
           <aside
             id="workspace-navigation"
             className={`sidebar ${menuOpen ? 'sidebar--open' : ''}`}
-            aria-label="Panel de navegación"
+            aria-label={tx('Panel de navegación')}
           >
             <div className="sidebar__brand">
-              <Brand compact to={paths.dashboard} label="Chambapp · Hoy" />
-              <Link to={paths.dashboard} className="sidebar__mark" aria-label="Chambapp · Hoy">
+              <Brand compact to={paths.dashboard} label={tx('Chambapp · Hoy')} />
+              <Link
+                to={paths.dashboard}
+                className="sidebar__mark"
+                aria-label={tx('Chambapp · Hoy')}
+              >
                 <img src="/brand/favicon.svg" alt="" width="34" height="34" />
               </Link>
               <IconButton
                 className="sidebar__close"
                 icon="close"
-                label="Cerrar menú"
+                label={tx('Cerrar menú')}
                 onClick={() => setMenuOpen(false)}
               />
               <IconButton
                 className="sidebar__collapse"
                 icon={collapsed ? 'sidebarOpen' : 'sidebarClose'}
-                label={collapsed ? 'Mostrar menú' : 'Ocultar menú'}
+                label={collapsed ? tx('Mostrar menú') : tx('Ocultar menú')}
                 aria-expanded={!collapsed}
                 onClick={toggleCollapsed}
               />
               <div className="sidebar__metadata">
                 <Badge tone="accent">
-                  <span className="status-dot" /> Mi espacio
+                  <span className="status-dot" /> {tx('Mi espacio')}
                 </Badge>
                 <span className="mono dim">0.1</span>
               </div>
             </div>
-            <nav aria-label="Navegación principal">{navigationItems.map(renderItem)}</nav>
+            <nav aria-label={tx('Navegación principal')}>{navigationItems.map(renderItem)}</nav>
             <div className="sidebar__bottom">
               <div className="sidebar__settings">{renderItem(settingsItem)}</div>
               <div className="preview-note">
                 <Icon name="globe" size={15} />
                 <span>
-                  Zona horaria
+                  {tx('Zona horaria')}
                   <br />
                   <span className="dim">{profile?.zona_horaria}</span>
                 </span>
@@ -168,13 +180,13 @@ export function WorkspaceLayout() {
                 <div>
                   <strong>{profile?.nombre}</strong>
                   <span className="dim" title={isLocalEdition ? undefined : user?.email}>
-                    {isLocalEdition ? 'Chambapp local · datos en este PC' : user?.email}
+                    {isLocalEdition ? tx('Chambapp local · datos en este PC') : user?.email}
                   </span>
                 </div>
                 {isLocalEdition ? null : (
                   <IconButton
                     icon="logout"
-                    label="Cerrar sesión"
+                    label={tx('Cerrar sesión')}
                     disabled={signingOut}
                     onClick={() => void signOut()}
                   />
@@ -188,12 +200,12 @@ export function WorkspaceLayout() {
                 <IconButton
                   className="mobile-menu"
                   icon="menu"
-                  label="Abrir navegación"
+                  label={tx('Abrir navegación')}
                   aria-expanded={menuOpen}
                   aria-controls="workspace-navigation"
                   onClick={() => setMenuOpen(true)}
                 />
-                <span className="eyebrow">Mi espacio</span>
+                <span className="eyebrow">{tx('Mi espacio')}</span>
                 <span className="dim">/</span>
                 <strong>{title}</strong>
               </div>
@@ -206,7 +218,7 @@ export function WorkspaceLayout() {
                 <NavLink
                   to={paths.settings}
                   className="avatar avatar--accent"
-                  aria-label="Mi perfil"
+                  aria-label={tx('Mi perfil')}
                 >
                   {initials}
                 </NavLink>
@@ -215,17 +227,19 @@ export function WorkspaceLayout() {
             <main id="workspace-content" tabIndex={-1} className="workspace-content">
               {error ? (
                 <div className="page-stack">
-                  <Notice title="No se pudieron actualizar los datos">
-                    {readableError(error)} Se muestran los últimos datos cargados.
+                  <Notice title={tx('No se pudieron actualizar los datos')}>
+                    {tx('{{0}} Se muestran los últimos datos cargados.', {
+                      0: translateError(error),
+                    })}
                   </Notice>
-                  <Button onClick={() => void reload()}>Actualizar</Button>
+                  <Button onClick={() => void reload()}>{tx('Actualizar')}</Button>
                 </div>
               ) : null}
               {tracker.error ? (
                 <div role="alert" className="form-error">
                   {tracker.error}
                   {tracker.pending
-                    ? ' Usa Reintentar en el cronómetro para confirmar la operación.'
+                    ? tx(' Usa Reintentar en el cronómetro para confirmar la operación.')
                     : ''}
                 </div>
               ) : null}
@@ -233,26 +247,29 @@ export function WorkspaceLayout() {
                 <div role="alert" className="form-error">
                   {attendance.error}
                   {attendance.pending
-                    ? ' Reintenta el fichaje pendiente para confirmar el resultado.'
+                    ? tx(' Reintenta el fichaje pendiente para confirmar el resultado.')
                     : ''}
                 </div>
               ) : null}
               {attendance.pending && !attendance.error ? (
-                <Notice title="Fichaje pendiente de confirmar">
-                  Usa Reintentar fichaje para comprobar el resultado. Se conservan los instantes del
-                  intento original.
+                <Notice title={tx('Fichaje pendiente de confirmar')}>
+                  {tx(
+                    'Usa Reintentar fichaje para comprobar el resultado. Se conservan los instantes del intento original.',
+                  )}
                 </Notice>
               ) : null}
               {/* Keyed by account: switching users drops any key held in memory. */}
               <VaultProvider key={user?.id}>
                 {isLocalEdition ? null : <LocalBanners />}
-                {entry && tabs.length > 0 ? <SectionTabs label={entry.label} tabs={tabs} /> : null}
+                {entry && tabs.length > 0 ? (
+                  <SectionTabs label={tx(entry.label)} tabs={tabs} />
+                ) : null}
                 <Outlet />
               </VaultProvider>
             </main>
             <footer className="workspace-footer">
-              <span>Chambapp</span>
-              <span>Tiempos exactos · Duración imputada configurable</span>
+              <span>{tx('Chambapp')}</span>
+              <span>{tx('Tiempos exactos · Duración imputada configurable')}</span>
             </footer>
           </div>
         </div>

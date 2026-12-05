@@ -1,6 +1,7 @@
 import { configurationError } from '../../lib/supabase/client';
 import { parseAuthSettings } from './authSettingsModel';
 import type { AuthSettings } from './authSettingsModel';
+import { tx } from '../../i18n/tx.ts';
 export type { AuthSettings } from './authSettingsModel';
 
 /** The public Auth endpoint exposes enabled providers, never their credentials. */
@@ -12,6 +13,7 @@ export async function loadAuthSettings(signal?: AbortSignal): Promise<AuthSettin
     headers: { apikey: key },
     signal,
   });
-  if (!response.ok) throw new Error('No se pudieron consultar los métodos de acceso disponibles.');
+  if (!response.ok)
+    throw new Error(tx('No se pudieron consultar los métodos de acceso disponibles.'));
   return parseAuthSettings(await response.json());
 }

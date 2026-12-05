@@ -1,6 +1,6 @@
 import { Panel, Badge, Notice } from '../../../shared/ui/Panel';
 import { InputField } from '../../../shared/ui/FormField';
-import { formatDate, formatDuration } from '../../../domain/time';
+import { formatDuration } from '../../../domain/time';
 import type { WorkspaceData } from '../../../domain/models';
 import type { ImputationThresholds } from '../../../domain/imputationThresholds';
 import {
@@ -11,6 +11,8 @@ import {
   workedDays,
 } from '../settingsDraft';
 import type { ScheduleDraft } from '../settingsDraft';
+import { msg, tx } from '../../../i18n/tx';
+import { formatDate } from '../../../i18n/format';
 
 type Props = {
   value: ScheduleDraft;
@@ -25,9 +27,9 @@ type Props = {
 
 const DAY_MAX = 24 * 60;
 const thresholdFields = [
-  { key: 'verdeDesde', label: 'Verde desde (%)' },
-  { key: 'ambarDesde', label: 'Ámbar desde (%)' },
-  { key: 'maximo', label: 'Máximo (%)' },
+  { key: 'verdeDesde', label: msg('Verde desde (%)') },
+  { key: 'ambarDesde', label: msg('Ámbar desde (%)') },
+  { key: 'maximo', label: msg('Máximo (%)') },
 ] as const;
 
 /** A duration typed as hours and minutes; the value is in minutes. */
@@ -62,10 +64,10 @@ function HoursMinutesField({
             max={Math.floor(max / 60)}
             step={1}
             value={hours}
-            aria-label={`${label}, horas`}
+            aria-label={tx('{{0}}, horas', { 0: label })}
             onChange={(event) => onChange(clamp(read(event.target.value) * 60 + minutes))}
           />
-          <span className="dim">h</span>
+          <span className="dim">{tx('h')}</span>
         </label>
         <label>
           <input
@@ -75,12 +77,12 @@ function HoursMinutesField({
             max={59}
             step={1}
             value={minutes}
-            aria-label={`${label}, minutos`}
+            aria-label={tx('{{0}}, minutos', { 0: label })}
             onChange={(event) =>
               onChange(clamp(hours * 60 + Math.min(59, Math.max(0, read(event.target.value)))))
             }
           />
-          <span className="dim">min</span>
+          <span className="dim">{tx('min')}</span>
         </label>
       </div>
     </fieldset>
@@ -100,11 +102,11 @@ export function WorkdaySettings({
   const totalMinutes = value.minutes.reduce((total, minutes) => total + minutes, 0);
   const days = workedDays(value.minutes);
   const choices = [
-    { value: '37.5', title: '37,5 Horas', detail: 'Viernes intensivo' },
+    { value: '37.5', title: '37,5 Horas', detail: tx('Viernes intensivo') },
     { value: '40', title: '40 Horas', detail: '5 × 8h' },
     { value: '35', title: '35 Horas', detail: '5 × 7h' },
-    { value: 'semanal', title: 'Horas semanales', detail: 'Reparto igual entre los días' },
-    { value: 'manual', title: 'Día a día', detail: 'Horas de cada día' },
+    { value: 'semanal', title: tx('Horas semanales'), detail: tx('Reparto igual entre los días') },
+    { value: 'manual', title: tx('Día a día'), detail: tx('Horas de cada día') },
   ];
   const upcoming = data.configurations
     .filter((configuration) => configuration.vigente_desde >= minimumDate)
@@ -127,20 +129,21 @@ export function WorkdaySettings({
   return (
     <Panel
       id="jornada"
-      title="Jornada Base y Reparto Semanal"
+      title={tx('Jornada Base y Reparto Semanal')}
       icon="calendar"
       action={
         <Badge tone={dirty ? 'warning' : 'neutral'}>
-          {dirty ? 'Cambio pendiente' : 'Reparto semanal'}
+          {dirty ? tx('Cambio pendiente') : tx('Reparto semanal')}
         </Badge>
       }
     >
       <p className="muted section-intro">
-        Elige un modelo, indica tus horas semanales para repartirlas por igual o define las horas de
-        cada día. Se aplica desde el lunes que indiques.
+        {tx(
+          'Elige un modelo, indica tus horas semanales para repartirlas por igual o define las horas de cada día. Se aplica desde el lunes que indiques.',
+        )}
       </p>
       <fieldset className="choice-fieldset" disabled={disabled}>
-        <legend>Convenio / Modalidad base</legend>
+        <legend>{tx('Convenio / Modalidad base')}</legend>
         <div className="choice-grid">
           {choices.map((option) => (
             <label
@@ -153,8 +156,8 @@ export function WorkdaySettings({
                 checked={value.mode === option.value}
                 onChange={() => chooseMode(option.value)}
               />
-              <strong>{option.title}</strong>
-              <span className="muted">{option.detail}</span>
+              <strong>{tx(option.title)}</strong>
+              <span className="muted">{tx(option.detail)}</span>
             </label>
           ))}
         </div>
@@ -162,7 +165,7 @@ export function WorkdaySettings({
       {value.mode === 'semanal' ? (
         <div className="weekly-split">
           <HoursMinutesField
-            label="Horas semanales"
+            label={tx('Horas semanales')}
             value={totalMinutes}
             max={days.length * DAY_MAX}
             disabled={disabled}
@@ -171,7 +174,7 @@ export function WorkdaySettings({
             }
           />
           <fieldset className="weekday-toggles" disabled={disabled}>
-            <legend>Días que trabajas</legend>
+            <legend>{tx('Días que trabajas')}</legend>
             <div className="weekday-toggles__list">
               {weekdays.map((day, index) => (
                 <label
@@ -189,7 +192,7 @@ export function WorkdaySettings({
             </div>
           </fieldset>
           <p className="field__hint">
-            Cada día:{' '}
+            {tx('Cada día:')}{' '}
             {days
               .map(
                 (index) =>
@@ -221,37 +224,39 @@ export function WorkdaySettings({
         </div>
       )}
       <div className="schedule-total">
-        <span className="eyebrow">Total semanal</span>
+        <span className="eyebrow">{tx('Total semanal')}</span>
         <strong className="mono accent">{formatDuration(totalMinutes * 60)}</strong>
-        <span className="field__hint">Los días con 0 horas se consideran no laborables.</span>
+        <span className="field__hint">
+          {tx('Los días con 0 horas se consideran no laborables.')}
+        </span>
       </div>
       <InputField
-        label="Lunes de entrada en vigor"
+        label={tx('Lunes de entrada en vigor')}
         type="date"
         value={value.effectiveDate}
         min={minimumDate}
         disabled={disabled}
         onChange={(event) => onChange({ ...value, effectiveDate: event.target.value })}
         required
-        hint="Las jornadas ya creadas conservan su objetivo."
+        hint={tx('Las jornadas ya creadas conservan su objetivo.')}
       />
       {upcoming.length ? (
-        <Notice title="Jornadas futuras ya programadas">
+        <Notice title={tx('Jornadas futuras ya programadas')}>
           {upcoming.map((configuration) => (
             <p key={configuration.id}>
               {formatDate(configuration.vigente_desde)} ·{' '}
-              {formatDuration(configuration.minutos_semanales * 60)} por semana.
+              {tx('{{0}} por semana.', { 0: formatDuration(configuration.minutos_semanales * 60) })}
             </p>
           ))}
         </Notice>
       ) : null}
       {!data.configurations.length ? (
-        <Notice title="Sin jornada configurada">
-          Define tu reparto para poder crear semanas de trabajo.
+        <Notice title={tx('Sin jornada configurada')}>
+          {tx('Define tu reparto para poder crear semanas de trabajo.')}
         </Notice>
       ) : null}
       <fieldset className="choice-fieldset" disabled={disabled}>
-        <legend>Umbrales de imputación</legend>
+        <legend>{tx('Umbrales de imputación')}</legend>
         <div className="form-grid form-grid--three">
           {thresholdFields.map(({ key, label }) => (
             <InputField

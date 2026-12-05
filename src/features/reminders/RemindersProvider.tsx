@@ -15,6 +15,7 @@ import { useAuth } from '../auth/useAuth';
 import { useExtension } from '../extension/useExtension';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { reminderInputFromWorkspace } from './reminderInput';
+import { reminderText } from './reminderText';
 import { RemindersContext } from './useReminders';
 import type { RemindersState } from './useReminders';
 
@@ -145,8 +146,9 @@ export function RemindersProvider({ children }: { children: ReactNode }) {
       const key = ledgerKey(scope, reminder.id);
       const snoozedUntil = ledger[key]?.snoozedUntil;
       if (notified[key] && (!snoozedUntil || notified[key] >= snoozedUntil)) continue;
-      const notification = new Notification(reminder.title, {
-        body: reminder.body,
+      const text = reminderText(reminder);
+      const notification = new Notification(text.title, {
+        body: text.body,
         tag: key,
         icon: '/brand/favicon.svg',
       });

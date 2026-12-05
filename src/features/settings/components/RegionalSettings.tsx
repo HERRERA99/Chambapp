@@ -4,6 +4,9 @@ import { Panel, Badge } from '../../../shared/ui/Panel';
 import { InputField, SelectField } from '../../../shared/ui/FormField';
 import { holidayRegionName, usePublicHolidays } from '../../calendar/usePublicHolidays';
 import type { ProfileDraft } from '../settingsDraft';
+import { tx } from '../../../i18n/tx';
+import i18next from 'i18next';
+import { LANGUAGES, isLanguage } from '../../../i18n/languages';
 
 const zones = [
   'Europe/Madrid',
@@ -36,13 +39,13 @@ export function RegionalSettings({
   return (
     <Panel
       id="perfil"
-      title="Perfil y zona horaria"
+      title={tx('Perfil y zona horaria')}
       icon="globe"
       action={<Badge>{value.zonaHoraria.replaceAll('_', ' ')}</Badge>}
     >
       <div className="form-grid">
         <InputField
-          label="Nombre completo"
+          label={tx('Nombre completo')}
           value={value.nombre}
           onChange={(event) => onChange({ ...value, nombre: event.target.value })}
           autoComplete="name"
@@ -51,7 +54,7 @@ export function RegionalSettings({
           disabled={disabled}
         />
         <InputField
-          label="Nombre del Workspace"
+          label={tx('Nombre del Workspace')}
           value={value.workspace}
           onChange={(event) => onChange({ ...value, workspace: event.target.value })}
           maxLength={200}
@@ -59,15 +62,29 @@ export function RegionalSettings({
           disabled={disabled}
         />
         <InputField
-          label="Especialidad"
+          label={tx('Especialidad')}
           value={value.especialidad}
           onChange={(event) => onChange({ ...value, especialidad: event.target.value })}
           maxLength={200}
           disabled={disabled}
         />
         <SelectField
-          label="Huso horario operativo"
-          hint="Se aplica a las jornadas nuevas; las existentes conservan su zona."
+          label={tx('Idioma de la interfaz')}
+          value={value.idioma || (isLanguage(i18next.language) ? i18next.language : 'es')}
+          onChange={(event) =>
+            onChange({ ...value, idioma: isLanguage(event.target.value) ? event.target.value : '' })
+          }
+          disabled={disabled}
+        >
+          {LANGUAGES.map((language) => (
+            <option key={language.code} value={language.code} lang={language.code}>
+              {language.name}
+            </option>
+          ))}
+        </SelectField>
+        <SelectField
+          label={tx('Huso horario operativo')}
+          hint={tx('Se aplica a las jornadas nuevas; las existentes conservan su zona.')}
           value={value.zonaHoraria}
           onChange={(event) => onChange({ ...value, zonaHoraria: event.target.value })}
           disabled={disabled}
@@ -79,8 +96,8 @@ export function RegionalSettings({
           ))}
         </SelectField>
         <InputField
-          label="País de los festivos"
-          hint="Código ISO de dos letras, p. ej. ES."
+          label={tx('País de los festivos')}
+          hint={tx('Código ISO de dos letras, p. ej. ES.')}
           value={pais}
           maxLength={2}
           aria-invalid={pais !== '' && !validHolidayCountry(pais)}
@@ -91,15 +108,15 @@ export function RegionalSettings({
           disabled={disabled}
         />
         <SelectField
-          label="Región"
-          hint={holidays.isFetching ? 'Consultando regiones…' : holidays.error?.message}
+          label={tx('Región')}
+          hint={holidays.isFetching ? tx('Consultando regiones…') : holidays.error?.message}
           value={region}
           onChange={(event) =>
             onChange({ ...value, holidays: { pais, region: event.target.value } })
           }
           disabled={disabled || !validHolidayCountry(pais) || holidays.isFetching}
         >
-          <option value="">Solo nacionales</option>
+          <option value="">{tx('Solo nacionales')}</option>
           {missingRegion ? <option value={region}>{holidayRegionName(region)}</option> : null}
           {regions.map((code) => (
             <option key={code} value={code}>

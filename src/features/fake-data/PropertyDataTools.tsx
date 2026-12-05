@@ -7,34 +7,35 @@ import { IdentifierValidator } from './IdentifierValidator';
 import { fakeDataToText, generateFakeData } from './fakeData.model';
 import type { FakeDataOptions, FakeDataRecord } from './fakeData.model';
 import './property-tools.css';
+import { msg, tx } from '../../i18n/tx';
 
 type PropertyCategory = 'properties' | 'cups';
 type Variant = { id: string; title: string; action: string; options: FakeDataOptions };
 const cadastralVariants: readonly Variant[] = [
   {
     id: 'urban',
-    title: 'Referencia catastral urbana',
+    title: msg('Referencia catastral urbana'),
     action: 'Generar urbana',
     options: { cadastralKind: 'urban' },
   },
   {
     id: 'rural',
-    title: 'Referencia catastral rústica',
-    action: 'Generar rústica',
+    title: msg('Referencia catastral rústica'),
+    action: msg('Generar rústica'),
     options: { cadastralKind: 'rural' },
   },
 ];
 const cupsVariants: readonly Variant[] = [
   {
     id: 'electricity',
-    title: 'CUPS de luz',
-    action: 'Generar CUPS de luz',
+    title: msg('CUPS de luz'),
+    action: msg('Generar CUPS de luz'),
     options: { supplyKind: 'electricity' },
   },
   {
     id: 'gas',
-    title: 'CUPS de gas',
-    action: 'Generar CUPS de gas',
+    title: msg('CUPS de gas'),
+    action: msg('Generar CUPS de gas'),
     options: { supplyKind: 'gas' },
   },
 ];
@@ -56,7 +57,7 @@ export function PropertyDataTools({
   );
   const [revision, setRevision] = useState(0);
   const records = batches.flat();
-  const label = category === 'properties' ? 'Referencias catastrales' : 'CUPS de luz y gas';
+  const label = category === 'properties' ? 'Referencias catastrales' : tx('CUPS de luz y gas');
 
   function regenerate(index: number) {
     const replacement = generateFakeData(category, count, variants[index]!.options);
@@ -68,7 +69,7 @@ export function PropertyDataTools({
     <section className="property-tools" aria-label={label}>
       <div className="fake-data-results__toolbar">
         <div>
-          <p className="eyebrow">Listos para tus pruebas</p>
+          <p className="eyebrow">{tx('Listos para tus pruebas')}</p>
           <h2>
             {label}
             <span className="fake-data-count mono">{records.length}</span>
@@ -77,39 +78,43 @@ export function PropertyDataTools({
         <div className="fake-data-results__exports">
           <Button
             icon="copy"
-            onClick={() => void onCopy(fakeDataToText(records), 'Códigos copiados.')}
+            onClick={() => void onCopy(fakeDataToText(records), tx('Códigos copiados.'))}
           >
-            Copiar todo
+            {tx('Copiar todo')}
           </Button>
-          <div className="fake-data-downloads" role="group" aria-label="Descargar códigos">
+          <div className="fake-data-downloads" role="group" aria-label={tx('Descargar códigos')}>
             <Button
               icon="download"
-              aria-label="Descargar códigos en JSON"
+              aria-label={tx('Descargar códigos en JSON')}
               onClick={() => onDownload(records, 'json')}
             >
-              JSON
+              {tx('JSON')}
             </Button>
             <Button
               icon="download"
-              aria-label="Descargar códigos en CSV"
+              aria-label={tx('Descargar códigos en CSV')}
               onClick={() => onDownload(records, 'csv')}
             >
-              CSV
+              {tx('CSV')}
             </Button>
           </div>
         </div>
       </div>
       <p className="property-tools__description">
         {category === 'properties'
-          ? 'Genera referencias urbanas y rústicas y comprueba sus caracteres de control.'
-          : 'Genera códigos de suministro de electricidad y gas y verifica su estructura.'}{' '}
+          ? tx('Genera referencias urbanas y rústicas y comprueba sus caracteres de control.')
+          : tx('Genera códigos de suministro de electricidad y gas y verifica su estructura.')}{' '}
         <span>
-          {count} {count === 1 ? 'código' : 'códigos'} por tipo.
+          {count} {count === 1 ? tx('código') : tx('códigos')} {tx('por tipo.')}
         </span>
       </p>
       <div className="property-tools__grid">
         {variants.map((variant, index) => (
-          <section className="panel property-code-card" key={variant.id} aria-label={variant.title}>
+          <section
+            className="panel property-code-card"
+            key={variant.id}
+            aria-label={tx(variant.title)}
+          >
             <div className="property-code-card__heading">
               <h3>
                 <Icon
@@ -122,23 +127,26 @@ export function PropertyDataTools({
                   }
                   size={18}
                 />
-                {variant.title}
+                {tx(variant.title)}
               </h3>
-              <Badge tone="accent">Ficticio</Badge>
+              <Badge tone="accent">{tx('Ficticio')}</Badge>
             </div>
             <ol className="property-code-list">
               {batches[index]!.map((record, position) => (
                 <li key={position}>
                   <span
-                    {...copyOnClick(() => void onCopy(record.title, 'Código copiado.'))}
+                    {...copyOnClick(() => void onCopy(record.title, tx('Código copiado.')))}
                     className="fake-copyable mono"
                   >
-                    {record.title}
+                    {tx(record.title)}
                   </span>
                   <IconButton
                     icon="copy"
-                    label={`Copiar ${variant.title.toLowerCase()} ${position + 1}`}
-                    onClick={() => void onCopy(record.title, 'Código copiado.')}
+                    label={tx('Copiar {{0}} {{1}}', {
+                      0: variant.title.toLowerCase(),
+                      1: position + 1,
+                    })}
+                    onClick={() => void onCopy(record.title, tx('Código copiado.'))}
                   />
                 </li>
               ))}
@@ -155,7 +163,7 @@ export function PropertyDataTools({
         />
       </div>
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-        {revision ? `Generación ${revision}: códigos actualizados.` : ''}
+        {revision ? tx('Generación {{0}}: códigos actualizados.', { 0: revision }) : ''}
       </p>
     </section>
   );

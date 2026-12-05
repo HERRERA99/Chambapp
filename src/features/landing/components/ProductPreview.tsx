@@ -3,6 +3,7 @@ import type { PointerEvent } from 'react';
 import { AnimatePresence, m, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
 import { Icon } from '../../../shared/ui/Icon';
 import { formatClock, roundDuration } from '../../../domain/time';
+import { tx } from '../../../i18n/tx';
 
 const initialTask = 3600 + 24 * 60 + 13;
 const initialWorked = 6 * 3600 + 18 * 60 + 24;
@@ -73,33 +74,33 @@ export function ProductPreview() {
           <i />
           <i />
         </div>
-        <span className="mono">Mi espacio / Hoy</span>
-        <span className="product-preview__demo">DEMO</span>
+        <span className="mono">{tx('Mi espacio / Hoy')}</span>
+        <span className="product-preview__demo">{tx('DEMO')}</span>
       </div>
       <div className="product-preview__body">
         <div className="product-preview__greeting">
           <div>
-            <span className="landing-eyebrow">TU ESPACIO DE TRABAJO</span>
-            <h2>Un día con foco.</h2>
+            <span className="landing-eyebrow">{tx('TU ESPACIO DE TRABAJO')}</span>
+            <h2>{tx('Un día con foco.')}</h2>
           </div>
           <span
             className={`preview-attendance-status ${inside ? 'preview-attendance-status--inside' : ''}`}
           >
             <i />
-            {inside ? 'Dentro' : 'Fuera'}
+            {inside ? tx('Dentro') : tx('Fuera')}
           </span>
         </div>
         <div className="preview-stats">
           <div>
-            <span>Fichado exacto</span>
+            <span>{tx('Fichado exacto')}</span>
             <strong className="mono">{formatClock(workedSeconds)}</strong>
           </div>
           <div>
-            <span>Imputado</span>
+            <span>{tx('Imputado')}</span>
             <strong className="mono">{formatClock(imputedSeconds)}</strong>
           </div>
           <div>
-            <span>% imputado</span>
+            <span>{tx('% imputado')}</span>
             <strong className="mono preview-stats__accent">{percent.toLocaleString('es')}%</strong>
           </div>
         </div>
@@ -108,20 +109,21 @@ export function ProductPreview() {
         >
           <div className="preview-task-heading">
             <span className="preview-project">
-              <i /> Estudio Norte
+              <i /> {tx('Estudio Norte')}
             </span>
             <span className="preview-live">
               <i />
-              {running ? 'En curso' : saved ? 'Parte guardado' : 'Tarea en pausa'}
+              {running ? tx('En curso') : saved ? tx('Parte guardado') : tx('Tarea en pausa')}
             </span>
           </div>
-          <h3>Preparar la propuesta de diseño</h3>
+          <h3>{tx('Preparar la propuesta de diseño')}</h3>
           <span className="preview-odoo mono">
-            T443212 <Icon name="up" size={11} /> <span>Referencia Odoo · ejemplo</span>
+            {tx('T443212')} <Icon name="up" size={11} />{' '}
+            <span>{tx('Referencia Odoo · ejemplo')}</span>
           </span>
           <div className="preview-timer-display">
             <span className="preview-digits mono">{formatClock(taskSeconds)}</span>
-            <span>Tiempo de esta tarea</span>
+            <span>{tx('Tiempo de esta tarea')}</span>
           </div>
           <div className="preview-controls">
             <m.button
@@ -134,10 +136,14 @@ export function ProductPreview() {
               }}
             >
               <Icon name={running ? 'pause' : 'play'} size={14} />
-              {running ? 'Pausar tarea' : taskSeconds ? 'Reanudar tarea' : 'Iniciar tarea'}
+              {running
+                ? tx('Pausar tarea')
+                : taskSeconds
+                  ? tx('Reanudar tarea')
+                  : tx('Iniciar tarea')}
             </m.button>
             <button type="button" disabled={!taskSeconds} onClick={save}>
-              <Icon name="stop" size={13} /> Guardar parte
+              <Icon name="stop" size={13} /> {tx('Guardar parte')}
             </button>
           </div>
           <AnimatePresence initial={false}>
@@ -151,24 +157,24 @@ export function ProductPreview() {
               transition={{ duration: 0.18 }}
             >
               {saved
-                ? 'Parte de ejemplo añadido al tiempo imputado.'
-                : 'Redondeo del parte: 15 min · Fichaje sin redondeo.'}
+                ? tx('Parte de ejemplo añadido al tiempo imputado.')
+                : tx('Redondeo del parte: 15 min · Fichaje sin redondeo.')}
             </m.p>
           </AnimatePresence>
         </div>
         <div className="preview-attendance-row">
           <span>
-            <Icon name="activity" size={15} /> Tu jornada va por su cuenta.
+            <Icon name="activity" size={15} /> {tx('Tu jornada va por su cuenta.')}
           </span>
           <button type="button" onClick={() => setInside((value) => !value)}>
-            {inside ? 'Fichar salida' : 'Fichar entrada'}
+            {inside ? tx('Fichar salida') : tx('Fichar entrada')}
             <Icon name="arrow" size={13} />
           </button>
         </div>
         <div className="preview-footnote">
-          <span>Ejemplo interactivo. No guarda datos.</span>
-          <button type="button" onClick={reset} aria-label="Restablecer el ejemplo">
-            Reiniciar
+          <span>{tx('Ejemplo interactivo. No guarda datos.')}</span>
+          <button type="button" onClick={reset} aria-label={tx('Restablecer el ejemplo')}>
+            {tx('Reiniciar')}
           </button>
         </div>
       </div>

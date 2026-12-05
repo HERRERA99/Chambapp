@@ -5,13 +5,16 @@ import { Button } from '../../shared/ui/Button';
 import { Modal } from '../../shared/ui/Modal';
 import { InputField, SelectField } from '../../shared/ui/FormField';
 import { SegmentedControl } from '../../shared/ui/SegmentedControl';
-import { formatDate, formatTime, localDateTimeToIso } from '../../domain/time';
+import { formatTime, localDateTimeToIso } from '../../domain/time';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { useTracker } from './useTracker';
-import { readableError } from '../../lib/supabase/errors';
+
 import { DayContextPanel, DayContextToggle } from '../day-context/DayContextPanel';
 import { dayContextSummary } from '../day-context/dayContextSummary';
 import { useDayContextVisibility } from '../day-context/useDayContextVisibility';
+import { tx } from '../../i18n/tx';
+import { formatDate } from '../../i18n/format';
+import { translateError } from '../../i18n/errors';
 
 type When = 'now' | 'other';
 
@@ -105,22 +108,22 @@ function StartTimerForm({
     if (busy) return;
     setError('');
     try {
-      if (!selectedTask) throw new Error('Selecciona una tarea activa para iniciar el parte.');
+      if (!selectedTask) throw new Error(tx('Selecciona una tarea activa para iniciar el parte.'));
       if (when === 'now') await tracker.start(selected);
       else await tracker.start(selected, lastEnd ?? localDateTimeToIso(date, time, zone));
       onClose();
     } catch (cause) {
-      setError(readableError(cause));
+      setError(translateError(cause));
     }
   }
   return (
     <Modal
       open
-      title="Iniciar cronómetro"
+      title={tx('Iniciar cronómetro')}
       description={
         when === 'now'
-          ? 'El parte empieza en este momento.'
-          : `Elige la hora exacta de inicio en ${zone}.`
+          ? tx('El parte empieza en este momento.')
+          : tx('Elige la hora exacta de inicio en {{0}}.', { 0: zone })
       }
       onClose={() => {
         if (!busy) onClose();
@@ -149,7 +152,7 @@ function StartTimerForm({
       />
       <form className="page-stack" onSubmit={submit}>
         <SelectField
-          label="Tarea"
+          label={tx('Tarea')}
           value={selected}
           disabled={busy || !!taskId}
           required
@@ -159,29 +162,29 @@ function StartTimerForm({
             <option key={task.id} value={task.id}>
               {data!.projects.find((project) => project.id === task.proyecto_id)?.nombre} ·{' '}
               {task.titulo}
-              {task.origen === 'local' ? ' · Local' : ''}
+              {task.origen === 'local' ? tx(' · Local') : ''}
             </option>
           ))}
         </SelectField>
         {!tasks.length ? (
           <p className="warning" role="status">
-            No hay tareas activas. Crea o reabre una tarea para iniciar el cronómetro.
+            {tx('No hay tareas activas. Crea o reabre una tarea para iniciar el cronómetro.')}
           </p>
         ) : null}
         <SegmentedControl<When>
-          label="Cuándo empieza"
+          label={tx('Cuándo empieza')}
           value={when}
           onChange={setWhen}
           options={[
             { value: 'now', label: `Ahora mismo (${now.toFormat('HH:mm')})` },
-            { value: 'other', label: 'Otra hora' },
+            { value: 'other', label: tx('Otra hora') },
           ]}
         />
         {when === 'other' ? (
           <>
             <div className="form-grid">
               <InputField
-                label="Fecha de inicio"
+                label={tx('Fecha de inicio')}
                 type="date"
                 required
                 value={date}
@@ -193,7 +196,7 @@ function StartTimerForm({
                 }}
               />
               <InputField
-                label="Hora de inicio"
+                label={tx('Hora de inicio')}
                 type="time"
                 step="1"
                 required
@@ -215,14 +218,17 @@ function StartTimerForm({
                 setLastEnd(last!.fin_en!);
               }}
             >
-              Usar fin del último parte
+              {tx('Usar fin del último parte')}
             </Button>
             {last ? (
               <p className="field__hint">
-                Último fin: {formatDate(last.fin_en!, zone)} · {formatTime(last.fin_en!, zone)}
+                {tx('Último fin: {{0}} · {{1}}', {
+                  0: formatDate(last.fin_en!, zone),
+                  1: formatTime(last.fin_en!, zone),
+                })}
               </p>
             ) : (
-              <p className="field__hint">Todavía no hay partes finalizados.</p>
+              <p className="field__hint">{tx('Todavía no hay partes finalizados.')}</p>
             )}
           </>
         ) : null}
@@ -233,10 +239,10 @@ function StartTimerForm({
         ) : null}
         <div className="actions">
           <Button disabled={busy} onClick={onClose}>
-            Cancelar
+            {tx('Cancelar')}
           </Button>
           <Button type="submit" variant="primary" disabled={busy || !selectedTask}>
-            {busy ? 'Guardando…' : when === 'now' ? 'Iniciar ahora' : 'Iniciar parte'}
+            {busy ? tx('Guardando…') : when === 'now' ? tx('Iniciar ahora') : tx('Iniciar parte')}
           </Button>
         </div>
       </form>

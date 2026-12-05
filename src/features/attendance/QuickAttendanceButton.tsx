@@ -5,10 +5,12 @@ import { Button } from '../../shared/ui/Button';
 import { Icon } from '../../shared/ui/Icon';
 import { formatClock } from '../../domain/time';
 import { Modal } from '../../shared/ui/Modal';
-import { readableError } from '../../lib/supabase/errors';
+
 import { useWorkspace } from '../workspace/useWorkspace';
 import { useAttendance } from './useAttendance';
 import { AttendanceEditor } from './AttendanceEditor';
+import { tx } from '../../i18n/tx';
+import { translateError } from '../../i18n/errors';
 
 /** Header clock-in/out: one button that asks for "right now" or another time. */
 export function QuickAttendanceButton({ disabled }: { disabled: boolean }) {
@@ -33,7 +35,7 @@ export function QuickAttendanceButton({ disabled }: { disabled: boolean }) {
       await (exit ? attendance.stop() : attendance.start());
       setStep('closed');
     } catch (cause) {
-      setError(readableError(cause));
+      setError(translateError(cause));
     }
   }
 
@@ -47,7 +49,7 @@ export function QuickAttendanceButton({ disabled }: { disabled: boolean }) {
           onClick={() => void attendance.retry().catch(() => undefined)}
         >
           <Icon name="refresh" size={15} />
-          {attendance.busy ? 'Confirmando…' : 'Reintentar fichaje'}
+          {attendance.busy ? tx('Confirmando…') : tx('Reintentar fichaje')}
         </button>
       ) : (
         <button
@@ -62,11 +64,11 @@ export function QuickAttendanceButton({ disabled }: { disabled: boolean }) {
         >
           <span className="header-chip__status" aria-hidden="true">
             <span className="header-chip__dot" />
-            {exit ? formatClock(attendance.elapsedSeconds) : 'Fuera'}
+            {exit ? formatClock(attendance.elapsedSeconds) : tx('Fuera')}
           </span>
           <span className="header-chip__action" aria-hidden="true">
             <Icon name={exit ? 'logout' : 'play'} size={15} />
-            {attendance.busy ? 'Guardando…' : verb}
+            {attendance.busy ? tx('Guardando…') : verb}
           </span>
         </button>
       )}
@@ -74,7 +76,7 @@ export function QuickAttendanceButton({ disabled }: { disabled: boolean }) {
         <Modal
           open
           title={verb}
-          description={`¿A qué hora? Zona horaria ${zone}.`}
+          description={tx('¿A qué hora? Zona horaria {{0}}.', { 0: zone })}
           onClose={() => {
             if (!attendance.busy) setStep('closed');
           }}
@@ -87,8 +89,10 @@ export function QuickAttendanceButton({ disabled }: { disabled: boolean }) {
               onClick={() => void now()}
             >
               {attendance.busy
-                ? 'Guardando…'
-                : `Ahora mismo (${DateTime.fromISO(attendance.now, { zone }).toFormat('HH:mm')})`}
+                ? tx('Guardando…')
+                : tx('Ahora mismo ({{0}})', {
+                    0: DateTime.fromISO(attendance.now, { zone }).toFormat('HH:mm'),
+                  })}
             </Button>
             <Button
               icon="edit"
@@ -102,7 +106,7 @@ export function QuickAttendanceButton({ disabled }: { disabled: boolean }) {
                 setStep('other');
               }}
             >
-              Otra hora…
+              {tx('Otra hora…')}
             </Button>
           </div>
           {error ? (

@@ -7,6 +7,7 @@ import { taskStatusLabels } from '../taskLabels';
 import { isArchivedTask } from '../taskQueue';
 import { OriginBadge } from '../../local/OriginBadge';
 import '../task-queue.css';
+import { tx } from '../../../i18n/tx';
 
 /** Hidden matches shown in the queue while searching with the archive switch off. */
 export const hiddenPreviewSize = 5;
@@ -53,11 +54,11 @@ export function TaskQueue({
 }) {
   const projectById = new Map(projects.map((project) => [project.id, project]));
   const groups = [
-    { id: 'in-progress', label: 'En curso', tasks: inProgress, total: inProgress.length },
-    { id: 'pending', label: 'Pendientes', tasks: pending, total: pending.length },
+    { id: 'in-progress', label: tx('En curso'), tasks: inProgress, total: inProgress.length },
+    { id: 'pending', label: tx('Pendientes'), tasks: pending, total: pending.length },
     {
       id: 'hidden',
-      label: 'Finalizadas y archivadas',
+      label: tx('Finalizadas y archivadas'),
       tasks: hidden.slice(0, hiddenPreviewSize),
       total: hidden.length,
     },
@@ -90,7 +91,7 @@ export function TaskQueue({
           <span className="task-queue__main">
             <strong title={task.titulo}>{task.titulo}</strong>
             <span className="dim">
-              {projectById.get(task.proyecto_id)?.nombre ?? 'Proyecto'}
+              {projectById.get(task.proyecto_id)?.nombre ?? tx('Proyecto')}
               {isHidden
                 ? ` · ${isArchivedTask(task, projects) ? 'Archivada' : taskStatusLabels[task.estado]}`
                 : ''}
@@ -114,32 +115,32 @@ export function TaskQueue({
   }
 
   return (
-    <aside className="task-queue" aria-label="Siguientes tareas">
+    <aside className="task-queue" aria-label={tx('Siguientes tareas')}>
       <div className="task-queue__filters">
         <SearchSuggest
-          label="Buscar tarea"
+          label={tx('Buscar tarea')}
           value={query}
           onChange={onQuery}
-          placeholder="Título, proyecto o ID de Odoo…"
-          hint="Incluye tareas finalizadas y archivadas."
+          placeholder={tx('Título, proyecto o ID de Odoo…')}
+          hint={tx('Incluye tareas finalizadas y archivadas.')}
           suggestions={suggestions}
-          emptyText="Ninguna tarea coincide."
+          emptyText={tx('Ninguna tarea coincide.')}
           onPick={(suggestion) => {
             const task = allMatches.find((item) => item.id === suggestion.id);
             if (task) onOpen(task);
           }}
         />
         <SelectField
-          label="Proyecto"
+          label={tx('Proyecto')}
           value={projectId ?? ''}
           onChange={(event) => onProject(event.target.value || null)}
         >
-          <option value="">Todos los proyectos</option>
+          <option value="">{tx('Todos los proyectos')}</option>
           {projects.map((project) => (
             <option key={project.id} value={project.id}>
               {project.nombre}
-              {project.archivado_en ? ' (archivado)' : ''}
-              {project.origen === 'local' ? ' · Local' : ''}
+              {project.archivado_en ? tx(' (archivado)') : ''}
+              {project.origen === 'local' ? tx(' · Local') : ''}
             </option>
           ))}
         </SelectField>
@@ -152,12 +153,12 @@ export function TaskQueue({
             aria-labelledby={`queue-${group.id}`}
           >
             <h2 id={`queue-${group.id}`} className="task-queue__heading">
-              {group.label} <span className="dim">{group.total}</span>
+              {tx(group.label)} <span className="dim">{group.total}</span>
             </h2>
             <ul>{group.tasks.map((task) => row(task, group.id === 'hidden'))}</ul>
             {group.id === 'hidden' && group.total > group.tasks.length ? (
               <Button variant="ghost" className="task-queue__more" onClick={onShowHidden}>
-                Ver las {group.total}
+                {tx('Ver las {{0}}', { 0: group.total })}
               </Button>
             ) : null}
           </section>
@@ -166,8 +167,8 @@ export function TaskQueue({
       {!shown ? (
         <p className="task-queue__note dim">
           {query || projectId
-            ? 'Ninguna otra tarea coincide.'
-            : 'No hay más tareas en curso ni pendientes.'}
+            ? tx('Ninguna otra tarea coincide.')
+            : tx('No hay más tareas en curso ni pendientes.')}
         </p>
       ) : null}
     </aside>

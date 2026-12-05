@@ -3,6 +3,7 @@ import type { Project, Task } from '../../domain/models';
 import { SearchSuggest } from '../../shared/ui/SearchSuggest';
 import type { Suggestion } from '../../shared/ui/SearchSuggest';
 import { normalizeNoteSearch } from './notes.model';
+import { tx } from '../../i18n/tx';
 
 const LIMIT = 100;
 
@@ -40,7 +41,7 @@ export function NoteAssociations({
         group: 'Proyectos',
         title: project.nombre,
         detail: projectsFull
-          ? `Límite de ${LIMIT} proyectos alcanzado`
+          ? tx('Límite de {{0}} proyectos alcanzado', { 0: LIMIT })
           : [
               project.cliente,
               project.archivado_en ? 'Archivado' : null,
@@ -63,9 +64,9 @@ export function NoteAssociations({
         group: 'Tareas',
         title: task.titulo,
         detail: tasksFull
-          ? `Límite de ${LIMIT} tareas alcanzado`
+          ? tx('Límite de {{0}} tareas alcanzado', { 0: LIMIT })
           : [
-              projectById.get(task.proyecto_id)?.nombre ?? 'Proyecto no disponible aquí',
+              projectById.get(task.proyecto_id)?.nombre ?? tx('Proyecto no disponible aquí'),
               task.odoo_id,
               task.archivado_en ? 'Archivada' : null,
             ]
@@ -84,21 +85,25 @@ export function NoteAssociations({
   return (
     <section className="note-associations" aria-labelledby="note-associations-title">
       <div className="note-associations__header">
-        <h3 id="note-associations-title">Proyectos y tareas asociados</h3>
+        <h3 id="note-associations-title">{tx('Proyectos y tareas asociados')}</h3>
         <span className="mono dim">{projectIds.length + taskIds.length}</span>
       </div>
       <div className="note-associations__groups">
         <ChipGroup
-          label="Proyectos"
+          label={tx('Proyectos')}
           count={projectIds.length}
-          empty="Sin proyectos asociados."
+          empty={tx('Sin proyectos asociados.')}
           disabled={disabled}
           chips={projectIds.map((id) => {
             const project = projectById.get(id);
             return {
               id,
-              title: project?.nombre ?? 'Proyecto no disponible aquí',
-              detail: project ? (project.archivado_en ? 'Archivado' : undefined) : 'Quítalo',
+              title: project?.nombre ?? tx('Proyecto no disponible aquí'),
+              detail: project
+                ? project.archivado_en
+                  ? tx('Archivado')
+                  : undefined
+                : tx('Quítalo'),
               missing: !project,
             };
           })}
@@ -110,18 +115,18 @@ export function NoteAssociations({
           }
         />
         <ChipGroup
-          label="Tareas"
+          label={tx('Tareas')}
           count={taskIds.length}
-          empty="Sin tareas asociadas."
+          empty={tx('Sin tareas asociadas.')}
           disabled={disabled}
           chips={taskIds.map((id) => {
             const task = taskById.get(id);
             return {
               id,
-              title: task?.titulo ?? 'Tarea no disponible aquí',
+              title: task?.titulo ?? tx('Tarea no disponible aquí'),
               detail: task
-                ? (projectById.get(task.proyecto_id)?.nombre ?? 'Proyecto no disponible aquí')
-                : 'Quítala',
+                ? (projectById.get(task.proyecto_id)?.nombre ?? tx('Proyecto no disponible aquí'))
+                : tx('Quítala'),
               missing: !task,
             };
           })}
@@ -134,12 +139,12 @@ export function NoteAssociations({
         />
       </div>
       <SearchSuggest
-        label="Añadir proyecto o tarea"
+        label={tx('Añadir proyecto o tarea')}
         value={search}
         onChange={setSearch}
-        placeholder="Escribe para buscar proyectos o tareas…"
+        placeholder={tx('Escribe para buscar proyectos o tareas…')}
         suggestions={suggestions}
-        emptyText="Nada más que asociar con ese texto."
+        emptyText={tx('Nada más que asociar con ese texto.')}
         clearOnPick
         disabled={disabled}
         onPick={add}
@@ -174,16 +179,16 @@ function ChipGroup({
             <li
               key={chip.id}
               className={`note-chip ${chip.missing ? 'note-chip--missing' : ''}`}
-              title={chip.title}
+              title={tx(chip.title)}
             >
               <span className="note-chip__text">
-                <strong>{chip.title}</strong>
-                {chip.detail ? <small>{chip.detail}</small> : null}
+                <strong>{tx(chip.title)}</strong>
+                {chip.detail ? <small>{tx(chip.detail)}</small> : null}
               </span>
               <button
                 type="button"
                 className="note-chip__remove"
-                aria-label={`Quitar ${chip.title}`}
+                aria-label={tx('Quitar {{0}}', { 0: chip.title })}
                 disabled={disabled}
                 onClick={() => onRemove(chip.id)}
               >

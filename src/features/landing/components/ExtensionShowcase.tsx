@@ -2,27 +2,36 @@ import { m, useReducedMotion } from 'motion/react';
 import { Icon } from '../../../shared/ui/Icon';
 import type { IconName } from '../../../shared/ui/Icon';
 import { Reveal } from './Reveal';
+import { msg, tx } from '../../../i18n/tx';
 
 const features: { icon: IconName; title: string; text: string }[] = [
   {
     icon: 'tasks',
-    title: 'Tus tareas de Odoo, en un clic',
-    text: 'Abre una tarea en Odoo y la extensión la reconoce. Añádela a Chambapp con su ID, enlace y proyecto.',
+    title: msg('Tus tareas de Odoo, en un clic'),
+    text: msg(
+      'Abre una tarea en Odoo y la extensión la reconoce. Añádela a Chambapp con su ID, enlace y proyecto.',
+    ),
   },
   {
     icon: 'send',
-    title: 'Imputa sin copiar a mano',
-    text: 'Desde Semana, «Enviar a Odoo» crea las líneas de horas, comprueba que se guardaron y las marca como imputadas.',
+    title: msg('Imputa sin copiar a mano'),
+    text: msg(
+      'Desde Semana, «Enviar a Odoo» crea las líneas de horas, comprueba que se guardaron y las marca como imputadas.',
+    ),
   },
   {
     icon: 'activity',
-    title: 'Tus fichajes de Hera, por semanas',
-    text: 'Elige la semana y la extensión añade todos sus fichajes a Chambapp, sin duplicar los que ya tienes.',
+    title: msg('Tus fichajes de Hera, por semanas'),
+    text: msg(
+      'Elige la semana y la extensión añade todos sus fichajes a Chambapp, sin duplicar los que ya tienes.',
+    ),
   },
   {
     icon: 'key',
-    title: 'Tus contraseñas, donde las necesitas',
-    text: 'Desbloquea tu bóveda cifrada y rellena usuario y contraseña en la web que tienes abierta.',
+    title: msg('Tus contraseñas, donde las necesitas'),
+    text: msg(
+      'Desbloquea tu bóveda cifrada y rellena usuario y contraseña en la web que tienes abierta.',
+    ),
   },
 ];
 
@@ -38,20 +47,23 @@ export function ExtensionShowcase() {
               <Icon name={feature.icon} size={20} />
             </span>
             <div>
-              <h3>{feature.title}</h3>
-              <p>{feature.text}</p>
+              <h3>{tx(feature.title)}</h3>
+              <p>{tx(feature.text)}</p>
             </div>
           </Reveal>
         ))}
         <Reveal delay={0.24} className="landing-extension__browsers">
-          <Icon name="globe" size={14} /> Para Chrome, Edge y Firefox · se instala desde tu espacio
+          <Icon name="globe" size={14} />{' '}
+          {tx('Para Chrome, Edge y Firefox · se instala desde tu espacio')}
         </Reveal>
       </div>
       <Reveal delay={0.1} className="landing-extension__visual">
         <div
           className="landing-browser"
           role="img"
-          aria-label="Ejemplo: una tarea de Odoo abierta y la extensión de Chambapp ofreciendo añadirla"
+          aria-label={tx(
+            'Ejemplo: una tarea de Odoo abierta y la extensión de Chambapp ofreciendo añadirla',
+          )}
         >
           <div className="landing-browser__bar" aria-hidden="true">
             <span className="landing-browser__dots">
@@ -59,7 +71,9 @@ export function ExtensionShowcase() {
               <i />
               <i />
             </span>
-            <span className="landing-browser__url mono">empresa.odoo.com/odoo/tasks/443212</span>
+            <span className="landing-browser__url mono">
+              {tx('empresa.odoo.com/odoo/tasks/443212')}
+            </span>
             <span className="landing-browser__ext">
               <img src="/brand/favicon.svg" alt="" width={16} height={16} />
               <b>+</b>
@@ -84,21 +98,21 @@ export function ExtensionShowcase() {
             transition={{ duration: 0.5, delay: 0.2 }}
           >
             <span className="landing-popup__head">
-              <img src="/brand/favicon.svg" alt="" width={16} height={16} /> Chambapp
+              <img src="/brand/favicon.svg" alt="" width={16} height={16} /> {tx('Chambapp')}
             </span>
             <span className="landing-popup__tabs">
-              <b>Odoo</b>
-              <span>Contraseñas</span>
+              <b>{tx('Odoo')}</b>
+              <span>{tx('Contraseñas')}</span>
             </span>
             <span className="landing-popup__card">
-              <small className="mono">TAREA DE ODOO DETECTADA · T443212</small>
-              <strong>Migrar facturación al nuevo ERP</strong>
-              <span className="landing-popup__field">Proyecto · Cliente Acme</span>
-              <span className="landing-popup__button">+ Añadir a Chambapp</span>
+              <small className="mono">{tx('TAREA DE ODOO DETECTADA · T443212')}</small>
+              <strong>{tx('Migrar facturación al nuevo ERP')}</strong>
+              <span className="landing-popup__field">{tx('Proyecto · Cliente Acme')}</span>
+              <span className="landing-popup__button">{tx('+ Añadir a Chambapp')}</span>
             </span>
             <span className="landing-popup__queue">
-              <span className="mono">05 nov · 01:15</span>
-              <em>Imputado</em>
+              <span className="mono">{tx('05 nov · 01:15')}</span>
+              <em>{tx('Imputado')}</em>
             </span>
           </m.div>
         </div>

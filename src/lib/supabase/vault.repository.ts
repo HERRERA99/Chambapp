@@ -1,11 +1,12 @@
 import { getSupabase } from './client';
-import { DataError, readableError } from './errors';
+import { DataError } from './errors';
 import { isRetryableStatus } from './commandValidation';
 import { assertCredential, assertNote, assertVault, withNoteDefaults } from './rowValidation';
 import type { CredentialRow, NoteRow, VaultRow } from '../../domain/models';
+import { translateError } from '../../i18n/errors';
 
 function fail(error: { message: string; code?: string }, status: number): never {
-  throw new DataError(readableError(error), isRetryableStatus(status), error.code, error.message);
+  throw new DataError(translateError(error), isRetryableStatus(status), error.code, error.message);
 }
 
 /** The account's vault, or null before a master password is created. */

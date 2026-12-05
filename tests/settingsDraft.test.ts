@@ -149,6 +149,7 @@ test('profile drafts retain valid saved preferences and safely default incompati
     imputationThresholds: { verdeDesde: 90, ambarDesde: 85, maximo: 100 },
     holidays: { pais: '', region: '' },
     personalAllowance: '',
+    idioma: '',
     reminders: DEFAULT_REMINDER_SETTINGS,
   });
   data.profile.preferencias = { workspace: { nested: true }, especialidad: 42 };

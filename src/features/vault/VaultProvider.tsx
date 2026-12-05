@@ -11,6 +11,7 @@ import { useAuth } from '../auth/useAuth';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { VaultContext, isVaultChanged } from './useVault';
 import type { LegacyMigration, VaultState, VaultStatus } from './useVault';
+import { tx } from '../../i18n/tx';
 
 /** Locks the vault after this long without pointer or keyboard activity. */
 export const VAULT_IDLE_MS = 15 * 60 * 1000;
@@ -103,7 +104,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
   const create = useCallback(
     async (password: string) => {
-      if (!userId) throw new Error('Inicia sesión para crear la clave maestra.');
+      if (!userId) throw new Error(tx('Inicia sesión para crear la clave maestra.'));
       const prepared = await createVault(password, userId);
       const payload = {
         generacion: crypto.randomUUID(),
@@ -133,11 +134,11 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
   const unlock = useCallback(
     async (password: string) => {
-      if (!userId) throw new Error('Inicia sesión para desbloquear.');
+      if (!userId) throw new Error(tx('Inicia sesión para desbloquear.'));
       // Use the stored vault, not a cached copy that another session may have replaced.
       const fresh = await loadVault(userId);
       queryClient.setQueryData(['boveda', userId], fresh);
-      if (!fresh) throw new Error('Todavía no has creado una clave maestra.');
+      if (!fresh) throw new Error(tx('Todavía no has creado una clave maestra.'));
       const key = await unlockVault(password, userId, fresh);
       setUnlocked({ key, row: fresh });
     },
@@ -146,9 +147,9 @@ export function VaultProvider({ children }: { children: ReactNode }) {
 
   const changePassword = useCallback(
     async (currentPassword: string, next: string) => {
-      if (!userId) throw new Error('Inicia sesión para cambiar la clave maestra.');
+      if (!userId) throw new Error(tx('Inicia sesión para cambiar la clave maestra.'));
       const fresh = await loadVault(userId);
-      if (!fresh) throw new Error('Todavía no has creado una clave maestra.');
+      if (!fresh) throw new Error(tx('Todavía no has creado una clave maestra.'));
       const wrapped = await rewrapVault(currentPassword, next, userId, fresh);
       const payload = { generacion: fresh.generacion, version: fresh.version, ...wrapped };
       try {
@@ -172,7 +173,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
   );
 
   const reset = useCallback(async () => {
-    if (!userId) throw new Error('Inicia sesión para restablecer el cifrado.');
+    if (!userId) throw new Error(tx('Inicia sesión para restablecer el cifrado.'));
     const fresh = await loadVault(userId);
     if (!fresh) return;
     try {

@@ -6,6 +6,7 @@ import { getSupabase } from '../../../lib/supabase/client';
 import { paths } from '../../../app/paths';
 import { useAuth } from '../../auth/useAuth';
 import { authErrorMessage } from '../../auth/errors';
+import { tx } from '../../../i18n/tx';
 
 export function SecuritySettings({ disabled = false }: { disabled?: boolean }) {
   const { user } = useAuth();
@@ -25,7 +26,9 @@ export function SecuritySettings({ disabled = false }: { disabled?: boolean }) {
       });
       if (authError) throw authError;
       setMessage(
-        'Hemos solicitado un enlace de cambio de contraseña. Revisa el correo asociado a tu cuenta.',
+        tx(
+          'Hemos solicitado un enlace de cambio de contraseña. Revisa el correo asociado a tu cuenta.',
+        ),
       );
     } catch (cause) {
       setError(authErrorMessage(cause));
@@ -49,23 +52,25 @@ export function SecuritySettings({ disabled = false }: { disabled?: boolean }) {
   }
 
   return (
-    <Panel id="seguridad" title="Seguridad & Accesos" icon="lock">
-      <p className="section-intro muted">Sesión asociada a {user?.email ?? 'tu cuenta'}.</p>
+    <Panel id="seguridad" title={tx('Seguridad & Accesos')} icon="lock">
+      <p className="section-intro muted">
+        {tx('Sesión asociada a')} {user?.email ?? tx('tu cuenta')}.
+      </p>
       <div className="page-actions">
         <Button
           icon="shield"
           disabled={pending || disabled || !user?.email}
           onClick={() => void requestPasswordChange()}
         >
-          Cambiar contraseña por correo
+          {tx('Cambiar contraseña por correo')}
         </Button>
         <Button icon="logout" disabled={pending || disabled} onClick={() => void signOut()}>
-          Cerrar sesión en este navegador
+          {tx('Cerrar sesión en este navegador')}
         </Button>
       </div>
       {pending ? (
         <p role="status" className="field__hint">
-          Conectando…
+          {tx('Conectando…')}
         </p>
       ) : null}
       {error ? (
@@ -75,7 +80,7 @@ export function SecuritySettings({ disabled = false }: { disabled?: boolean }) {
       ) : null}
       {message ? (
         <div role="status">
-          <Notice title="Revisa tu correo">{message}</Notice>
+          <Notice title={tx('Revisa tu correo')}>{message}</Notice>
         </div>
       ) : null}
     </Panel>

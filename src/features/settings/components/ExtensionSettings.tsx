@@ -2,6 +2,7 @@ import { Panel } from '../../../shared/ui/Panel';
 import { Button } from '../../../shared/ui/Button';
 import { useExtension } from '../../extension/useExtension';
 import '../../extension/extension.css';
+import { tx } from '../../../i18n/tx';
 
 function Check({ ok, text }: { ok: boolean; text: string }) {
   return (
@@ -17,43 +18,44 @@ export function ExtensionSettings() {
   const extension = useExtension();
   return (
     <section id="extension">
-      <Panel title="Extensión de navegador" icon="zap">
+      <Panel title={tx('Extensión de navegador')} icon="zap">
         <p className="muted">
-          Importa tareas de Odoo, envía partes desde Semana y rellena tus contraseñas desde Chrome,
-          Edge o Firefox.
+          {tx(
+            'Importa tareas de Odoo, envía partes desde Semana y rellena tus contraseñas desde Chrome, Edge o Firefox.',
+          )}
         </p>
         <div className="ext-settings__checks" role="status" aria-live="polite">
           <Check
             ok={extension.available}
             text={
               extension.available
-                ? `Instalada en este navegador (versión ${extension.version}).`
-                : 'No se detecta en este navegador.'
+                ? tx('Instalada en este navegador (versión {{0}}).', { 0: extension.version })
+                : tx('No se detecta en este navegador.')
             }
           />
           <Check
             ok={extension.connected}
             text={
               extension.connected
-                ? 'Conectada con esta cuenta.'
-                : 'Sin sesión con esta cuenta: inicia sesión desde el icono de la extensión.'
+                ? tx('Conectada con esta cuenta.')
+                : tx('Sin sesión con esta cuenta: inicia sesión desde el icono de la extensión.')
             }
           />
           <Check
             ok={!!extension.odooOrigin}
             text={
               extension.odooOrigin
-                ? `Odoo configurado: ${extension.odooOrigin}.`
-                : 'Odoo sin configurar en la extensión (solo hace falta para los partes).'
+                ? tx('Odoo configurado: {{0}}.', { 0: extension.odooOrigin })
+                : tx('Odoo sin configurar en la extensión (solo hace falta para los partes).')
             }
           />
         </div>
         <div className="actions">
           <Button variant="primary" icon="info" onClick={() => extension.openTutorial()}>
-            Ver tutorial de instalación
+            {tx('Ver tutorial de instalación')}
           </Button>
           <Button icon="download" onClick={() => extension.openTutorial({ download: true })}>
-            {extension.available ? 'Descargar la última versión' : 'Descargar extensión'}
+            {extension.available ? tx('Descargar la última versión') : tx('Descargar extensión')}
           </Button>
         </div>
       </Panel>

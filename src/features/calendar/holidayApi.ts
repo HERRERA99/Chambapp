@@ -1,5 +1,6 @@
 import { validDateRange } from '../../domain/calendar.ts';
 import { validHolidayCountry } from '../../domain/holidayPreference.ts';
+import { tx } from '../../i18n/tx.ts';
 
 export type PublicHoliday = {
   date: string;
@@ -12,7 +13,7 @@ export type PublicHoliday = {
 
 export function parseHolidays(value: unknown, year: number, country: string): PublicHoliday[] {
   if (!Array.isArray(value) || value.length > 100)
-    throw new Error('Respuesta de festivos inválida.');
+    throw new Error(tx('Respuesta de festivos inválida.'));
   for (const item of value) {
     if (
       !item ||
@@ -31,7 +32,9 @@ export function parseHolidays(value: unknown, year: number, country: string): Pu
         (!Array.isArray(item.counties) ||
           !item.counties.every((county: unknown) => typeof county === 'string')))
     ) {
-      throw new Error('El servicio devolvió festivos incompletos. No se ha importado ningún dato.');
+      throw new Error(
+        tx('El servicio devolvió festivos incompletos. No se ha importado ningún dato.'),
+      );
     }
   }
   return value as PublicHoliday[];
@@ -56,7 +59,7 @@ const HOLIDAYS_TIMEOUT_MS = 10_000;
 
 export async function fetchHolidays(year: number, country: string, signal: AbortSignal) {
   if (!Number.isInteger(year) || year < 1900 || year > 2100 || !validHolidayCountry(country)) {
-    throw new Error('Selecciona un año y un país válidos.');
+    throw new Error(tx('Selecciona un año y un país válidos.'));
   }
   // Without a time limit an unreachable service leaves the form «Consultando…» forever.
   const response = await fetch(
@@ -65,10 +68,10 @@ export async function fetchHolidays(year: number, country: string, signal: Abort
   ).catch((cause: unknown) => {
     if (signal.aborted) throw cause;
     throw new Error(
-      'El servicio de festivos no responde. Inténtalo más tarde o regístralos manualmente.',
+      tx('El servicio de festivos no responde. Inténtalo más tarde o regístralos manualmente.'),
     );
   });
   if (!response.ok)
-    throw new Error('No se pudieron consultar los festivos. Puedes registrarlos manualmente.');
+    throw new Error(tx('No se pudieron consultar los festivos. Puedes registrarlos manualmente.'));
   return parseHolidays(await response.json(), year, country);
 }
