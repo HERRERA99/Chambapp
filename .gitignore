@@ -10,3 +10,7 @@ tsconfig.tsbuildinfo
 public/downloads/
 extension/dist-firefox/
 extension/.build-info.json
+extension/.signed-cache/
+test-results/
+playwright-report/
+blob-report/

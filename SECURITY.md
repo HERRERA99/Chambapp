@@ -10,7 +10,7 @@ Only the latest code is supported:
 | Component                         | Supported                                               |
 | --------------------------------- | ------------------------------------------------------- |
 | Cloud edition (Vercel)            | The current deployment of `main`                        |
-| Chambapp local (Docker images)    | `latest` and the newest `sha-<commit>` tag              |
+| Chambapp local (Docker images)    | `latest` and the newest `X.Y.Z` release                 |
 | Browser extension                 | The newest release (`extension-latest` / signed `.xpi`) |
 | MCP server (`chambapp-local-mcp`) | `latest`                                                |
 

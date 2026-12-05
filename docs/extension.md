@@ -16,7 +16,7 @@ El zip lo genera `npm run ext:pack` en `public/downloads/` (ignorado por git); `
 
 Sin `VITE_SUPABASE_URL`/`VITE_SUPABASE_PUBLISHABLE_KEY`, `npm run ext:pack:local` compila una extensión **solo local** (la opción «Nube» aparece desactivada y arranca conectada a `http://127.0.0.1:47800`). Es la que lleva la imagen Docker si no se le pasan esos valores. Con `VITE_EXTENSION_DEFAULT_BACKEND=local` una extensión con nube arranca también en modo local.
 
-Firefox: si no hay copia firmada de la versión actual en `extension/signed/`, se sirve la firmada más reciente (y `npm run ext:pack` avisa). Firma la nueva con `npm run ext:sign:firefox`.
+Firefox: `npm run ext:pack` descarga la copia firmada por Mozilla de la versión actual de la release [`extension-firmadas`](https://github.com/HERRERA99/Chambapp/releases/tag/extension-firmadas) y comprueba su SHA-256 con `extension/signed-xpi.json` (la guarda en `extension/.signed-cache/`). Si no existe, en desarrollo y en los pull requests sirve un paquete sin firmar con un aviso; en producción (Vercel) y en la publicación (`CHAMBAPP_REQUIRE_SIGNED=1`) el build **falla**. Firma la nueva versión con `npm run ext:sign:firefox`.
 
 ## Firefox
 
@@ -39,8 +39,8 @@ Firefox normal solo instala extensiones firmadas por Mozilla. Sin firma, el `.xp
    AMO_API_KEY=user:12345:67
    AMO_API_SECRET=...
    ```
-3. `npm run ext:sign:firefox`. Compila, sube la extensión al canal «no listado» (no aparece en la tienda; se distribuye desde Chambapp) junto con el código fuente y las instrucciones de compilación (Mozilla las pide porque el código está empaquetado con Vite), y guarda el resultado en `extension/signed/chambapp-firefox-<versión>.xpi`.
-4. Haz commit de ese archivo. `npm run ext:pack` (y por tanto `npm run build`) lo usa en lugar del paquete sin firmar, y el tutorial cambia solo al flujo de instalación con un clic.
+3. `npm run ext:sign:firefox`. Compila, sube la extensión al canal «no listado» (no aparece en la tienda; se distribuye desde Chambapp) junto con el código fuente y las instrucciones de compilación (Mozilla las pide porque el código está empaquetado con Vite), sube el `.xpi` firmado a la release `extension-firmadas` (necesita la CLI `gh` con permiso de escritura en el repositorio) y apunta su SHA-256 en `extension/signed-xpi.json`.
+4. Haz commit de `extension/signed-xpi.json` junto con el cambio de versión **antes de hacer push**. `npm run ext:pack` (y por tanto `npm run build`) usa el firmado en lugar del paquete sin firmar, y el tutorial cambia solo al flujo de instalación con un clic. Al publicarse en `main`, cada versión tiene su release `extension-vX.Y.Z` con el `.xpi` firmado y el zip.
 
 Mozilla solo firma una vez cada versión. Para publicar cambios, sube `version` en `extension/manifest.json` y vuelve a firmar. `vercel.json` sirve los `.xpi` con `Content-Type: application/x-xpinstall`, que es lo que hace que Firefox ofrezca instalarlos directamente.
 
