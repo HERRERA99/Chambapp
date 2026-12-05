@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RemindersProvider } from '../../features/reminders/RemindersProvider';
 import type { ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
@@ -26,6 +26,7 @@ import { LocalBanners } from '../../features/local/LocalBanners';
 import { ExtensionProvider } from '../../features/extension/ExtensionProvider';
 import { ExtensionDownloadButton } from '../../features/extension/ExtensionDownloadButton';
 import { ExtensionStatusChip } from '../../features/extension/ExtensionStatusChip';
+import { CommandPalette } from '../../features/command-palette/CommandPalette';
 
 import { tx } from '../../i18n/tx';
 const collapsedKey = 'chambapp:sidebar-collapsed';
@@ -47,8 +48,22 @@ function writeStored(key: string, value: unknown) {
   }
 }
 
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
 export function WorkspaceLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  // Ctrl/⌘ + K opens (or closes) the command palette from anywhere in the workspace.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 'k')
+        return;
+      event.preventDefault();
+      setPaletteOpen((open) => !open);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
   const [collapsed, setCollapsed] = useState(
     () => readStored<unknown>(collapsedKey, false) === true,
   );
@@ -210,6 +225,17 @@ export function WorkspaceLayout() {
                 <strong>{title}</strong>
               </div>
               <div className="workspace-header__actions">
+                <button
+                  type="button"
+                  className="header-chip command-palette-trigger"
+                  aria-keyshortcuts="Control+K Meta+K"
+                  aria-label={tx('Buscar acciones, páginas y tareas')}
+                  onClick={() => setPaletteOpen(true)}
+                >
+                  <Icon name="search" size={15} />
+                  <span className="command-palette-trigger__label">{tx('Buscar')}</span>
+                  <kbd>{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
+                </button>
                 <AttendanceControls compact />
                 <div className="header-tracker">
                   <TimerDisplay compact />
@@ -224,6 +250,12 @@ export function WorkspaceLayout() {
                 </NavLink>
               </div>
             </header>
+            {paletteOpen ? (
+              <CommandPalette
+                onClose={() => setPaletteOpen(false)}
+                onSignOut={isLocalEdition ? undefined : () => void signOut()}
+              />
+            ) : null}
             <main id="workspace-content" tabIndex={-1} className="workspace-content">
               {error ? (
                 <div className="page-stack">

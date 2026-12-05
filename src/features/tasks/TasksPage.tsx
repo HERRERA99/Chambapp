@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
+import { paletteState } from '../command-palette/paletteState';
 import { downloadCsv } from '../../lib/export';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { Button, ButtonLink } from '../../shared/ui/Button';
@@ -53,6 +54,16 @@ export default function TasksPage() {
   // Hidden matches only appear in the queue while searching outside archive mode.
   const hiddenPreview = !archiveMode && query.trim() ? queue.hidden : [];
   const listed = archiveMode ? queue.hidden : queue.active;
+  // Arriving from the command palette: open the task it chose or the new-task form, once
+  // per navigation.
+  const location = useLocation();
+  const [arrival, setArrival] = useState<string | null>(null);
+  if (arrival !== location.key) {
+    setArrival(location.key);
+    const state = paletteState(location.state);
+    if (state.abrirTarea) setPopupId(state.abrirTarea);
+    if (state.nuevaTarea && canCreate) setCreateOpen(true);
+  }
   // A task that disappears (e.g. deleted from the popup) closes the popup.
   const popupTask = tasks.find((task) => task.id === popupId);
 
