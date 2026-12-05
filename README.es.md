@@ -9,7 +9,7 @@
 [![CI](https://github.com/HERRERA99/Chambapp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/HERRERA99/Chambapp/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/HERRERA99/Chambapp/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/HERRERA99/Chambapp/actions/workflows/codeql.yml)
 [![Publicación](https://github.com/HERRERA99/Chambapp/actions/workflows/release.yml/badge.svg)](https://github.com/HERRERA99/Chambapp/actions/workflows/release.yml)
-[![Licencia: PolyForm Noncommercial](https://img.shields.io/badge/licencia-PolyForm%20Noncommercial%201.0.0-cc003c)](LICENSE)
+[![Licencia: AGPL-3.0-or-later](https://img.shields.io/badge/licencia-AGPL--3.0--or--later-blue)](LICENSE)
 [![Node.js 24](https://img.shields.io/badge/node-24-339933?logo=node.js&logoColor=white)](.nvmrc)
 
 [App web](https://chambapp-tracker.vercel.app) ·
@@ -118,7 +118,10 @@ el [Código de Conducta](CODE_OF_CONDUCT.md).
 
 ## Licencia
 
-Chambapp es de **código abierto para uso no comercial**, con la
-[PolyForm Noncommercial License 1.0.0](LICENSE): puedes usarlo, estudiarlo, modificarlo y
-compartirlo con cualquier fin **no comercial** (uso personal, investigación, educación, ONG y
-organismos públicos) y proponer mejoras con pull requests. **No se permite el uso comercial.**
+Copyright (C) 2026 Aitor Angulo Salas y los colaboradores de Chambapp.
+
+Chambapp es **software libre y de código abierto** con la
+[GNU Affero General Public License v3.0 o posterior](LICENSE) (AGPL-3.0-or-later): puedes usarlo,
+estudiarlo, modificarlo y compartirlo con cualquier fin, también comercial. Si distribuyes una
+versión modificada, o la ofreces como servicio en red a otras personas, debes darles su código
+fuente completo con la misma licencia. Las mejoras son bienvenidas mediante pull requests.

@@ -6,7 +6,7 @@ import { tx } from '../../../i18n/tx';
 const COMPOSE_URL =
   'https://raw.githubusercontent.com/HERRERA99/Chambapp/main/docker/docker-compose.yml';
 
-/** Source-available code (PolyForm Noncommercial) and the Docker edition that keeps everything on the user's PC. */
+/** Open-source code (AGPL-3.0-or-later) and the Docker edition that keeps everything on the user's PC. */
 export function OpenSourceSection() {
   return (
     <section id="open-source" className="landing-section landing-container">
@@ -21,7 +21,7 @@ export function OpenSourceSection() {
         </h2>
         <p>
           {tx(
-            'El código de Chambapp es público: puedes leer cada línea, usarlo, proponer mejoras o instalarlo tú mismo, siempre sin fines comerciales. Y si prefieres que nada salga de tu equipo, hay una versión 100% dockerizada que se ejecuta en local, sin cuenta y sin subir nada a la nube.',
+            'El código de Chambapp es libre: puedes leer cada línea, usarlo, proponer mejoras o instalarlo tú mismo. Y si prefieres que nada salga de tu equipo, hay una versión 100% dockerizada que se ejecuta en local, sin cuenta y sin subir nada a la nube.',
           )}
         </p>
       </Reveal>
@@ -30,10 +30,10 @@ export function OpenSourceSection() {
           <span className="landing-oss__icon">
             <Icon name="github" size={20} />
           </span>
-          <h3>{tx('Código abierto, uso no comercial')}</h3>
+          <h3>{tx('Código abierto, licencia AGPL')}</h3>
           <p>
             {tx(
-              'El código de la app, la base de datos, la extensión y las imágenes Docker está en GitHub con licencia PolyForm Noncommercial. Abre una incidencia, envía un pull request o compílalo a tu manera.',
+              'El código de la app, la base de datos, la extensión y las imágenes Docker está en GitHub con licencia AGPL-3.0. Abre una incidencia, envía un pull request o compílalo a tu manera.',
             )}
           </p>
           <ul>
