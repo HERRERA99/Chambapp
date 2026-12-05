@@ -3,6 +3,7 @@ import { formatDuration } from '../../../domain/time';
 import { taskStatusLabels } from '../taskLabels';
 import { isArchivedTask } from '../taskQueue';
 import '../archived-cards.css';
+import { tx } from '../../../i18n/tx';
 
 /** Horizontal cards for completed and archived tasks; a click opens the task popup. */
 export function ArchivedTaskCards({
@@ -38,13 +39,13 @@ export function ArchivedTaskCards({
               </span>
               <span className="archived-card__meta">
                 <span className="dim">
-                  {projectById.get(task.proyecto_id)?.nombre ?? 'Proyecto'} ·{' '}
-                  {archived ? 'Archivada' : taskStatusLabels[task.estado]}
+                  {projectById.get(task.proyecto_id)?.nombre ?? tx('Proyecto')} ·{' '}
+                  {archived ? tx('Archivada') : tx(taskStatusLabels[task.estado])}
                 </span>
                 <span className="mono">
                   {formatDuration(logged(task.id))} /{' '}
                   {task.estimacion_minutos === null
-                    ? 'Sin estimar'
+                    ? tx('Sin estimar')
                     : formatDuration(task.estimacion_minutos * 60)}
                 </span>
               </span>

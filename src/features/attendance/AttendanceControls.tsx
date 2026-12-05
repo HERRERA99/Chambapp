@@ -6,6 +6,7 @@ import { useAttendance } from './useAttendance';
 import { ManualAttendanceButton } from './ManualAttendanceButton';
 import { QuickAttendanceButton } from './QuickAttendanceButton';
 import './attendance.css';
+import { tx } from '../../i18n/tx';
 
 export function AttendanceControls({ compact = false }: { compact?: boolean }) {
   const attendance = useAttendance();
@@ -26,7 +27,7 @@ export function AttendanceControls({ compact = false }: { compact?: boolean }) {
         <Badge tone={attendance.active ? 'success' : 'neutral'}>
           {attendance.active ? (
             <>
-              <span className="status-dot" /> Dentro
+              <span className="status-dot" /> {tx('Dentro')}
             </>
           ) : (
             'Fuera'
@@ -36,18 +37,21 @@ export function AttendanceControls({ compact = false }: { compact?: boolean }) {
           <>
             <span
               className="mono attendance-controls__elapsed"
-              aria-label="Tiempo desde la entrada"
+              aria-label={tx('Tiempo desde la entrada')}
             >
               {formatClock(attendance.elapsedSeconds)}
             </span>
             {!compact ? (
               <span className="muted">
-                Entrada: {formatTime(attendance.active.inicio_en, zone)} · {zone}
+                {tx('Entrada: {{0}} · {{1}}', {
+                  0: formatTime(attendance.active.inicio_en, zone),
+                  1: zone,
+                })}
               </span>
             ) : null}
           </>
         ) : !compact ? (
-          <span className="muted">Fichaje de jornada independiente de las tareas.</span>
+          <span className="muted">{tx('Fichaje de jornada independiente de las tareas.')}</span>
         ) : null}
       </div>
       <div className="actions">
@@ -57,7 +61,7 @@ export function AttendanceControls({ compact = false }: { compact?: boolean }) {
             disabled={attendance.busy}
             onClick={() => void attendance.retry().catch(() => undefined)}
           >
-            {attendance.busy ? 'Confirmando…' : 'Reintentar fichaje'}
+            {attendance.busy ? tx('Confirmando…') : tx('Reintentar fichaje')}
           </Button>
         ) : (
           <Button
@@ -71,17 +75,17 @@ export function AttendanceControls({ compact = false }: { compact?: boolean }) {
             }
           >
             {attendance.busy
-              ? 'Guardando…'
+              ? tx('Guardando…')
               : attendance.active
-                ? 'Fichar salida'
-                : 'Fichar entrada'}
+                ? tx('Fichar salida')
+                : tx('Fichar entrada')}
           </Button>
         )}
         {!compact ? <ManualAttendanceButton /> : null}
       </div>
       {!compact && attendance.pending ? (
         <p className="muted attendance-controls__message" role="status">
-          Hay una operación pendiente de confirmar. Reintentar conserva el mismo fichaje.
+          {tx('Hay una operación pendiente de confirmar. Reintentar conserva el mismo fichaje.')}
         </p>
       ) : null}
       {!compact && attendance.error ? (

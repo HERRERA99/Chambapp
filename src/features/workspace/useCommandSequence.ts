@@ -4,6 +4,7 @@ import type { CommandAction, Json } from '../../domain/models';
 import { executeCommand } from '../../lib/supabase/workspace.repository';
 import { useAuth } from '../auth/useAuth';
 import { isLocalEdition } from '../../lib/edition';
+import { tx } from '../../i18n/tx.ts';
 
 export type CommandStep = { action: CommandAction; payload: Record<string, Json | undefined> };
 
@@ -19,8 +20,8 @@ export function useCommandSequence() {
   const { user } = useAuth();
 
   async function runSteps(steps: readonly CommandStep[]) {
-    if (!user) throw new Error('Inicia sesión antes de guardar los cambios.');
-    if (inFlight.current) throw new Error('Espera a que se guarden los cambios actuales.');
+    if (!user) throw new Error(tx('Inicia sesión antes de guardar los cambios.'));
+    if (inFlight.current) throw new Error(tx('Espera a que se guarden los cambios actuales.'));
     inFlight.current = true;
     setPending(true);
     let done = 0;
@@ -39,7 +40,10 @@ export function useCommandSequence() {
       if (done === 0) throw cause;
       const reason = cause instanceof Error ? cause.message : 'Error desconocido.';
       throw new Error(
-        `Se guardaron ${done} de ${steps.length} cambios y luego falló: ${reason} Revisa el día antes de reintentar.`,
+        tx(
+          'Se guardaron {{0}} de {{1}} cambios y luego falló: {{2}} Revisa el día antes de reintentar.',
+          { 0: done, 1: steps.length, 2: reason },
+        ),
         { cause },
       );
     } finally {

@@ -7,7 +7,9 @@ import { useFeedback } from '../../shared/feedback/FeedbackContext';
 import { useTracker } from './useTracker';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { formatClock } from '../../domain/time';
-import { readableError } from '../../lib/supabase/errors';
+import { tx } from '../../i18n/tx';
+
+import { translateError } from '../../i18n/errors';
 
 function LiveTimer({ compact }: { compact: boolean }) {
   const tracker = useTracker();
@@ -20,14 +22,14 @@ function LiveTimer({ compact }: { compact: boolean }) {
     try {
       await work();
     } catch (cause) {
-      notify(readableError(cause));
+      notify(translateError(cause));
     }
   }
   if (!tracker.active && !tracker.pausedTaskId && !tracker.pending)
     return (
       <div className="actions">
         <StartTimerButton
-          label="Iniciar cronómetro"
+          label={tx('Iniciar cronómetro')}
           defaultWhen="now"
           variant="primary"
           className={compact ? 'header-chip header-chip--timer' : undefined}
@@ -40,16 +42,16 @@ function LiveTimer({ compact }: { compact: boolean }) {
       <div className="timer-display__context">
         <span className="eyebrow">
           {tracker.pending
-            ? 'Confirmación pendiente'
+            ? tx('Confirmación pendiente')
             : tracker.active
-              ? 'Registro activo'
-              : 'Pausado'}
+              ? tx('Registro activo')
+              : tx('Pausado')}
         </span>
-        <strong>{task?.titulo ?? 'Tarea'}</strong>
+        <strong>{task?.titulo ?? tx('Tarea')}</strong>
         {tracker.active ? <OdooEntryStatus entry={tracker.active} /> : null}
       </div>
       <div className="timer-display__clock">
-        <span className="eyebrow">{compact ? null : 'Duración de sesión'}</span>
+        <span className="eyebrow">{compact ? null : tx('Duración de sesión')}</span>
         <span className="timer-digits">{formatClock(tracker.elapsedSeconds)}</span>
       </div>
       <div className="timer-display__controls">
@@ -59,20 +61,20 @@ function LiveTimer({ compact }: { compact: boolean }) {
             disabled={tracker.busy}
             onClick={() => void action(tracker.retryPending)}
           >
-            Reintentar
+            {tx('Reintentar')}
           </Button>
         ) : tracker.active ? (
           <>
             {compact ? (
               <IconButton
                 icon="pause"
-                label="Pausar cronómetro"
+                label={tx('Pausar cronómetro')}
                 disabled={disabled}
                 onClick={() => void action(tracker.pause)}
               />
             ) : (
               <Button icon="pause" disabled={disabled} onClick={() => void action(tracker.pause)}>
-                Pausar
+                {tx('Pausar')}
               </Button>
             )}
             <Button
@@ -81,7 +83,11 @@ function LiveTimer({ compact }: { compact: boolean }) {
               disabled={disabled}
               onClick={() => void action(tracker.stop)}
             >
-              {tracker.busy ? 'Guardando…' : compact ? 'Detener' : 'Detener y guardar parte'}
+              {tracker.busy
+                ? tx('Guardando…')
+                : compact
+                  ? tx('Detener')
+                  : tx('Detener y guardar parte')}
             </Button>
           </>
         ) : (
@@ -93,7 +99,7 @@ function LiveTimer({ compact }: { compact: boolean }) {
               disabled={disabled}
               onClick={() => void action(tracker.resume)}
             >
-              Reanudar
+              {tx('Reanudar')}
             </Button>
           </>
         )}
@@ -108,24 +114,24 @@ function PreviewTimer() {
   return (
     <div className="timer-display">
       <div className="timer-display__context">
-        <Badge tone="accent">{paused ? 'Pausado · Ejemplo' : 'En curso · Ejemplo'}</Badge>
+        <Badge tone="accent">{paused ? tx('Pausado · Ejemplo') : tx('En curso · Ejemplo')}</Badge>
       </div>
       <div className="timer-display__clock">
-        <span className="eyebrow">Duración de sesión</span>
+        <span className="eyebrow">{tx('Duración de sesión')}</span>
         <span className="timer-digits">02:44:19</span>
       </div>
       <div className="timer-display__controls">
         <Button icon={paused ? 'play' : 'pause'} onClick={() => setPaused((value) => !value)}>
-          {paused ? 'Reanudar' : 'Pausar'}
+          {paused ? tx('Reanudar') : tx('Pausar')}
         </Button>
         <Button
           variant="primary"
           icon="stop"
           onClick={() =>
-            notify('Este cronómetro es un ejemplo. Accede a tu cuenta para registrar tiempo.')
+            notify(tx('Este cronómetro es un ejemplo. Accede a tu cuenta para registrar tiempo.'))
           }
         >
-          Detener y guardar parte
+          {tx('Detener y guardar parte')}
         </Button>
       </div>
     </div>

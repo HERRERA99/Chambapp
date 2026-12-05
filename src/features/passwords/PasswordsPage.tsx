@@ -8,7 +8,7 @@ import { Badge, Notice } from '../../shared/ui/Panel';
 import { Icon } from '../../shared/ui/Icon';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { useFeedback } from '../../shared/feedback/FeedbackContext';
-import { readableError } from '../../lib/supabase/errors';
+
 import { executeCommand } from '../../lib/supabase/workspace.repository';
 import { paths } from '../../app/paths';
 import { useAuth } from '../auth/useAuth';
@@ -21,13 +21,15 @@ import type { CredentialField, CredentialSecret } from './credentials.model';
 import { useCredentials } from './useCredentials';
 import type { OpenCredential } from './credentials.model';
 import './passwords.css';
+import { tx } from '../../i18n/tx';
+import { translateError } from '../../i18n/errors';
 
 const CLIPBOARD_CLEAR_MS = 30_000;
 
 export default function PasswordsPage() {
   const { user } = useAuth();
   return (
-    <VaultGate purpose="Tus contraseñas">
+    <VaultGate purpose={tx('Tus contraseñas')}>
       <PasswordsWorkspace key={user?.id} />
     </VaultGate>
   );
@@ -53,13 +55,13 @@ function PasswordsWorkspace() {
 
   if (!data || (!ready && !query.error))
     return workspaceError ? (
-      <Notice title="No se pudieron cargar los proyectos">
-        <p>{readableError(workspaceError)}</p>
-        <Button onClick={() => void reload()}>Reintentar</Button>
+      <Notice title={tx('No se pudieron cargar los proyectos')}>
+        <p>{translateError(workspaceError)}</p>
+        <Button onClick={() => void reload()}>{tx('Reintentar')}</Button>
       </Notice>
     ) : (
       <div className="empty-state" role="status">
-        Descifrando tus contraseñas…
+        {tx('Descifrando tus contraseñas…')}
       </div>
     );
 
@@ -87,13 +89,13 @@ function PasswordsWorkspace() {
   return (
     <div className="page-stack passwords-page">
       <PageHeader
-        eyebrow="Trabajo / Seguridad"
-        title="Contraseñas"
-        description="Accesos de cada proyecto, cifrados con tu clave maestra."
+        eyebrow={tx('Trabajo / Seguridad')}
+        title={tx('Contraseñas')}
+        description={tx('Accesos de cada proyecto, cifrados con tu clave maestra.')}
         actions={
           <>
             <Button icon="lock" variant="ghost" onClick={vault.lock}>
-              Bloquear
+              {tx('Bloquear')}
             </Button>
             <Button
               variant="primary"
@@ -101,45 +103,45 @@ function PasswordsWorkspace() {
               disabled={!projects.length}
               onClick={() => setEditing({ secret: defaultCredential() })}
             >
-              Nueva entrada
+              {tx('Nueva entrada')}
             </Button>
           </>
         }
       />
       {query.error ? (
-        <Notice title="No se pudieron cargar las contraseñas">
-          <p>{readableError(query.error)}</p>
-          <Button onClick={() => void query.refetch()}>Reintentar</Button>
+        <Notice title={tx('No se pudieron cargar las contraseñas')}>
+          <p>{translateError(query.error)}</p>
+          <Button onClick={() => void query.refetch()}>{tx('Reintentar')}</Button>
         </Notice>
       ) : null}
       {!projects.length ? (
-        <Notice title="Crea un proyecto para guardar sus accesos">
-          <p>Cada entrada pertenece a un proyecto.</p>
+        <Notice title={tx('Crea un proyecto para guardar sus accesos')}>
+          <p>{tx('Cada entrada pertenece a un proyecto.')}</p>
           <ButtonLink to={paths.projects} icon="plus">
-            Abrir proyectos
+            {tx('Abrir proyectos')}
           </ButtonLink>
         </Notice>
       ) : (
         <div className="passwords-toolbar">
           <InputField
-            label="Buscar"
+            label={tx('Buscar')}
             type="search"
             value={search}
-            placeholder="Nombre, dirección o usuario…"
+            placeholder={tx('Nombre, dirección o usuario…')}
             autoComplete="off"
             onChange={(event) => setSearch(event.target.value)}
           />
           <SelectField
-            label="Proyecto"
+            label={tx('Proyecto')}
             value={projectId}
             onChange={(event) => setProjectId(event.target.value)}
           >
-            <option value="">Todos los proyectos</option>
+            <option value="">{tx('Todos los proyectos')}</option>
             {projects.map((project) => (
               <option key={project.id} value={project.id}>
                 {project.nombre}
-                {project.archivado_en ? ' (archivado)' : ''}
-                {project.origen === 'local' ? ' · Local' : ''}
+                {project.archivado_en ? tx(' (archivado)') : ''}
+                {project.origen === 'local' ? tx(' · Local') : ''}
               </option>
             ))}
           </SelectField>
@@ -150,20 +152,21 @@ function PasswordsWorkspace() {
       )}
       {unreadable ? (
         <Notice
-          title={`${unreadable} ${unreadable === 1 ? 'entrada no legible' : 'entradas no legibles'}`}
+          title={`${unreadable} ${unreadable === 1 ? tx('entrada no legible') : tx('entradas no legibles')}`}
           icon="lock"
         >
-          No se pueden descifrar con tu clave maestra actual.
+          {tx('No se pueden descifrar con tu clave maestra actual.')}
         </Notice>
       ) : null}
       {projects.length && !groups.length && !unreadable ? (
         <section className="passwords-empty">
           <Icon name="key" size={40} />
-          <p className="eyebrow">Todo en un sitio, cifrado</p>
-          <h2>{items.length ? 'Ninguna entrada coincide' : 'Guarda tu primer acceso'}</h2>
+          <p className="eyebrow">{tx('Todo en un sitio, cifrado')}</p>
+          <h2>{items.length ? tx('Ninguna entrada coincide') : tx('Guarda tu primer acceso')}</h2>
           <p className="muted">
-            Cada entrada incluye usuario y contraseña, y puedes añadir los campos que necesite el
-            acceso (dominio, PIN, código de cliente…).
+            {tx(
+              'Cada entrada incluye usuario y contraseña, y puedes añadir los campos que necesite el acceso (dominio, PIN, código de cliente…).',
+            )}
           </p>
           {items.length ? null : (
             <Button
@@ -171,7 +174,7 @@ function PasswordsWorkspace() {
               variant="primary"
               onClick={() => setEditing({ secret: defaultCredential() })}
             >
-              Crear la primera entrada
+              {tx('Crear la primera entrada')}
             </Button>
           )}
         </section>
@@ -183,7 +186,7 @@ function PasswordsWorkspace() {
               <Icon name="folder" size={18} />
               {project.nombre}
             </h2>
-            {project.archivado_en ? <Badge tone="warning">Archivado</Badge> : null}
+            {project.archivado_en ? <Badge tone="warning">{tx('Archivado')}</Badge> : null}
             <span className="dim mono">{entries.length}</span>
           </header>
           <div className="passwords-grid">
@@ -221,9 +224,11 @@ function PasswordsWorkspace() {
       <ConfirmDialog
         open={!!deleting}
         danger
-        title="Eliminar entrada"
-        description={`Se eliminará «${deleting?.secret?.nombre ?? 'esta entrada'}» con todos sus campos. No se puede deshacer.`}
-        confirmLabel="Eliminar entrada"
+        title={tx('Eliminar entrada')}
+        description={tx('Se eliminará «{{0}}» con todos sus campos. No se puede deshacer.', {
+          0: deleting?.secret?.nombre ?? 'esta entrada',
+        })}
+        confirmLabel={tx('Eliminar entrada')}
         onClose={() => setDeleting(null)}
         onConfirm={async () => {
           if (!deleting || !user) return;
@@ -234,7 +239,7 @@ function PasswordsWorkspace() {
               undefined,
               user.id,
             );
-            notify('Entrada eliminada.');
+            notify(tx('Entrada eliminada.'));
           } finally {
             await refresh();
           }
@@ -261,10 +266,10 @@ function CredentialCard({
       <article className="credential-card credential-card--unreadable">
         <header className="credential-card__header">
           <Icon name="lock" size={18} />
-          <h3>Entrada no legible</h3>
+          <h3>{tx('Entrada no legible')}</h3>
         </header>
         <div className="actions">
-          <IconButton icon="trash" label="Eliminar entrada" onClick={onDelete} />
+          <IconButton icon="trash" label={tx('Eliminar entrada')} onClick={onDelete} />
         </div>
       </article>
     );
@@ -287,8 +292,16 @@ function CredentialCard({
           ) : null}
         </div>
         <div className="actions">
-          <IconButton icon="edit" label={`Editar ${secret.nombre}`} onClick={onEdit} />
-          <IconButton icon="trash" label={`Eliminar ${secret.nombre}`} onClick={onDelete} />
+          <IconButton
+            icon="edit"
+            label={tx('Editar {{0}}', { 0: secret.nombre })}
+            onClick={onEdit}
+          />
+          <IconButton
+            icon="trash"
+            label={tx('Eliminar {{0}}', { 0: secret.nombre })}
+            onClick={onDelete}
+          />
         </div>
       </header>
       <dl className="credential-card__fields">
@@ -339,17 +352,25 @@ function FieldValue({
         {field.secreto && field.valor ? (
           <IconButton
             icon={shown ? 'eyeOff' : 'eye'}
-            label={shown ? `Ocultar ${field.etiqueta}` : `Mostrar ${field.etiqueta}`}
+            label={
+              shown
+                ? tx('Ocultar {{0}}', { 0: field.etiqueta })
+                : tx('Mostrar {{0}}', { 0: field.etiqueta })
+            }
             onClick={() => setShown(!shown)}
           />
         ) : null}
         {field.valor ? (
-          <IconButton icon="copy" label={`Copiar ${field.etiqueta}`} onClick={() => void copy()} />
+          <IconButton
+            icon="copy"
+            label={tx('Copiar {{0}}', { 0: field.etiqueta })}
+            onClick={() => void copy()}
+          />
         ) : null}
       </dd>
       {copyError ? (
         <p className="field__hint accent" role="alert">
-          No se pudo copiar. Selecciona el valor manualmente.
+          {tx('No se pudo copiar. Selecciona el valor manualmente.')}
         </p>
       ) : null}
     </div>

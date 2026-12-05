@@ -10,6 +10,7 @@ import { paths } from '../../app/paths';
 import { useAuth } from './useAuth';
 import { authErrorMessage } from './errors';
 import './auth.css';
+import { tx } from '../../i18n/tx';
 
 export default function PasswordRecoveryPage() {
   const { user, loading, completePasswordRecovery } = useAuth();
@@ -27,7 +28,7 @@ export default function PasswordRecoveryPage() {
     const form = new FormData(event.currentTarget);
     const password = String(form.get('password'));
     if (password !== String(form.get('confirmation'))) {
-      setError('Las contraseñas no coinciden.');
+      setError(tx('Las contraseñas no coinciden.'));
       return;
     }
     setPending(true);
@@ -47,7 +48,7 @@ export default function PasswordRecoveryPage() {
   if (loading)
     return (
       <div className="route-loading" role="status">
-        Verificando el enlace…
+        {tx('Verificando el enlace…')}
       </div>
     );
   return (
@@ -55,22 +56,24 @@ export default function PasswordRecoveryPage() {
       <header className="auth-header">
         <Brand />
         <Link className="text-link" to={paths.login}>
-          Volver a iniciar sesión
+          {tx('Volver a iniciar sesión')}
         </Link>
       </header>
       <main className="auth-grid">
         <section className="auth-showcase">
-          <p className="eyebrow">Acceso a tu cuenta</p>
+          <p className="eyebrow">{tx('Acceso a tu cuenta')}</p>
           <h1>
-            Una nueva contraseña.
+            {tx('Una nueva contraseña.')}
             <br />
-            <span>Tu espacio sigue contigo.</span>
+            <span>{tx('Tu espacio sigue contigo.')}</span>
           </h1>
-          <p className="auth-lead muted">Usa una contraseña que no utilices en otros servicios.</p>
+          <p className="auth-lead muted">
+            {tx('Usa una contraseña que no utilices en otros servicios.')}
+          </p>
         </section>
         <section className="auth-console">
           <div className="auth-console__body">
-            <h2>Restablecer contraseña</h2>
+            <h2>{tx('Restablecer contraseña')}</h2>
             {error ? (
               <p className="accent" role="alert">
                 {error}
@@ -79,28 +82,28 @@ export default function PasswordRecoveryPage() {
             {updated ? (
               <div className="form-stack">
                 <div role="status">
-                  <Notice title="Contraseña actualizada">
-                    Ya puedes volver a tu espacio de trabajo.
+                  <Notice title={tx('Contraseña actualizada')}>
+                    {tx('Ya puedes volver a tu espacio de trabajo.')}
                   </Notice>
                 </div>
                 <Link className="button button--primary" to={paths.dashboard}>
-                  Abrir Workspace
+                  {tx('Abrir Workspace')}
                 </Link>
               </div>
             ) : user ? (
               <form className="form-stack" onSubmit={submit} aria-busy={pending}>
                 <InputField
-                  label="Nueva contraseña"
+                  label={tx('Nueva contraseña')}
                   name="password"
                   type="password"
                   autoComplete="new-password"
                   minLength={8}
                   required
                   disabled={pending}
-                  hint="Utiliza al menos 8 caracteres."
+                  hint={tx('Utiliza al menos 8 caracteres.')}
                 />
                 <InputField
-                  label="Repetir contraseña"
+                  label={tx('Repetir contraseña')}
                   name="confirmation"
                   type="password"
                   autoComplete="new-password"
@@ -109,17 +112,18 @@ export default function PasswordRecoveryPage() {
                   disabled={pending}
                 />
                 <Button type="submit" variant="primary" disabled={pending}>
-                  {pending ? 'Guardando…' : 'Guardar contraseña'}
+                  {pending ? tx('Guardando…') : tx('Guardar contraseña')}
                 </Button>
               </form>
             ) : (
               <div className="form-stack">
-                <Notice title="Abre tu enlace de recuperación">
-                  Solicita un nuevo enlace desde «¿Olvidaste la clave?» en la pantalla de acceso. El
-                  enlace anterior puede haber caducado.
+                <Notice title={tx('Abre tu enlace de recuperación')}>
+                  {tx(
+                    'Solicita un nuevo enlace desde «¿Olvidaste la clave?» en la pantalla de acceso. El enlace anterior puede haber caducado.',
+                  )}
                 </Notice>
                 <Link className="text-link" to={paths.login}>
-                  Ir a iniciar sesión
+                  {tx('Ir a iniciar sesión')}
                 </Link>
               </div>
             )}

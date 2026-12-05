@@ -12,6 +12,7 @@ import { DayContextPanel, DayContextToggle } from '../../day-context/DayContextP
 import { dayContextSummary } from '../../day-context/dayContextSummary';
 import { useDayContextVisibility } from '../../day-context/useDayContextVisibility';
 import { describeAffected } from '../../../domain/overlap';
+import { tx } from '../../../i18n/tx';
 
 /** ISO instant of a date and time typed in the form; null while incomplete or invalid. */
 function typedInstant(date: string, time: string, zone: string) {
@@ -64,8 +65,11 @@ function EntryEditor({
       onClose={() => {
         if (!editor.pending) onClose();
       }}
-      title={entry ? 'Editar parte de horas' : 'Nuevo parte manual'}
-      description={`Introduce horas exactas en ${editor.zone}. El redondeo solo modifica la duración imputada.`}
+      title={entry ? tx('Editar parte de horas') : tx('Nuevo parte manual')}
+      description={tx(
+        'Introduce horas exactas en {{0}}. El redondeo solo modifica la duración imputada.',
+        { 0: editor.zone },
+      )}
       aside={
         dayPanel.visible ? (
           <DayContextPanel
@@ -93,36 +97,38 @@ function EntryEditor({
         }
       />
       {entry && !entry.fin_en ? (
-        <Notice title="Cronómetro activo">Detén el cronómetro antes de editar su intervalo.</Notice>
+        <Notice title={tx('Cronómetro activo')}>
+          {tx('Detén el cronómetro antes de editar su intervalo.')}
+        </Notice>
       ) : (
         <form className="page-stack" onSubmit={editor.submit}>
           <SelectField
-            label="Proyecto"
+            label={tx('Proyecto')}
             value={editor.projectId}
             onChange={(event) => editor.updateProject(event.target.value)}
             required
             disabled={editor.pending}
           >
             <option value="" disabled>
-              Selecciona un proyecto
+              {tx('Selecciona un proyecto')}
             </option>
             {projects.map((project) => (
               <option key={project.id} value={project.id}>
                 {project.nombre}
-                {project.archivado_en ? ' (archivado)' : ''}
-                {project.origen === 'local' ? ' · Local' : ''}
+                {project.archivado_en ? tx(' (archivado)') : ''}
+                {project.origen === 'local' ? tx(' · Local') : ''}
               </option>
             ))}
           </SelectField>
           <SelectField
-            label="Tarea"
+            label={tx('Tarea')}
             value={editor.selectedTask}
             onChange={(event) => editor.setSelectedTask(event.target.value)}
             required
             disabled={editor.pending}
           >
             <option value="" disabled>
-              Selecciona una tarea
+              {tx('Selecciona una tarea')}
             </option>
             {editor.availableTasks
               .filter((task) => task.proyecto_id === editor.projectId)
@@ -130,15 +136,15 @@ function EntryEditor({
                 <option key={task.id} value={task.id}>
                   {task.titulo}
                   {task.odoo_id ? ` · ${task.odoo_id}` : ''}
-                  {task.archivado_en ? ' (archivada)' : ''}
-                  {task.origen === 'local' ? ' · Local' : ''}
+                  {task.archivado_en ? tx(' (archivada)') : ''}
+                  {task.origen === 'local' ? tx(' · Local') : ''}
                 </option>
               ))}
           </SelectField>
           <OdooLink task={editor.availableTasks.find((task) => task.id === editor.selectedTask)} />
           <div className="form-grid">
             <InputField
-              label="Fecha de inicio"
+              label={tx('Fecha de inicio')}
               type="date"
               value={editor.startDate}
               onChange={(event) => editor.updateStartDate(event.target.value)}
@@ -146,7 +152,7 @@ function EntryEditor({
               disabled={editor.pending}
             />
             <InputField
-              label="Fecha de fin"
+              label={tx('Fecha de fin')}
               type="date"
               value={editor.endDate}
               onChange={(event) => editor.setEndDate(event.target.value)}
@@ -154,7 +160,7 @@ function EntryEditor({
               disabled={editor.pending}
             />
             <InputField
-              label="Hora exacta de inicio"
+              label={tx('Hora exacta de inicio')}
               type="time"
               step="1"
               value={editor.startTime}
@@ -163,7 +169,7 @@ function EntryEditor({
               disabled={editor.pending}
             />
             <InputField
-              label="Hora exacta de fin"
+              label={tx('Hora exacta de fin')}
               type="time"
               step="1"
               value={editor.endTime}
@@ -173,10 +179,10 @@ function EntryEditor({
             />
           </div>
           <InputField
-            label="Descripción"
+            label={tx('Descripción')}
             value={editor.description}
             onChange={(event) => editor.setDescription(event.target.value)}
-            placeholder="¿En qué has trabajado?"
+            placeholder={tx('¿En qué has trabajado?')}
             disabled={editor.pending}
           />
           <div className="field">
@@ -187,52 +193,61 @@ function EntryEditor({
                 onChange={(event) => editor.setImputedInOdoo(event.target.checked)}
                 disabled={editor.pending}
               />
-              Ya imputado en Odoo
+              {tx('Ya imputado en Odoo')}
             </label>
             <span className="field__hint">
-              Marca este parte cuando hayas registrado sus horas en Odoo.
+              {tx('Marca este parte cuando hayas registrado sus horas en Odoo.')}
             </span>
           </div>
           <Notice
             title={
               editor.interval
-                ? `Duración redondeada a ${editor.interval} minutos`
-                : 'Duración sin redondeo'
+                ? tx('Duración redondeada a {{0}} minutos', { 0: editor.interval })
+                : tx('Duración sin redondeo')
             }
           >
             {editor.duration !== null ? (
               <span className="mono">
-                Real: {formatClock(editor.duration)} · Imputada:{' '}
+                {tx('Real: {{0}} · Imputada:', { 0: formatClock(editor.duration) })}{' '}
                 {formatClock(roundDuration(editor.duration, editor.interval))}
               </span>
             ) : (
-              'El inicio y el fin se guardan exactamente como los introduces.'
+              tx('El inicio y el fin se guardan exactamente como los introduces.')
             )}
             {entry ? (
-              <p className="field__hint">Se conserva la regla de redondeo original del registro.</p>
+              <p className="field__hint">
+                {tx('Se conserva la regla de redondeo original del registro.')}
+              </p>
             ) : null}
           </Notice>
           {editor.overlapPlan && !editor.overlapPlan.ok ? (
-            <Notice title="No se puede encajar este parte">{editor.overlapPlan.reason}</Notice>
+            <Notice title={tx('No se puede encajar este parte')}>
+              {editor.overlapPlan.reason}
+            </Notice>
           ) : editor.overlapPlan?.adjusted ? (
-            <Notice title="Se solapa con otros partes o descansos">
+            <Notice title={tx('Se solapa con otros partes o descansos')}>
               <ul className="break-effects">
                 {describeAffected(editor.overlapPlan).map((line) => (
                   <li key={line}>{line}</li>
                 ))}
                 {editor.overlapPlan.pieces.length === 1 && !editor.overlapPlan.affected.length ? (
-                  <li>Este parte se acortará para no pisar partes más cortos ni descansos.</li>
+                  <li>
+                    {tx('Este parte se acortará para no pisar partes más cortos ni descansos.')}
+                  </li>
                 ) : null}
                 {editor.overlapPlan.pieces.length > 1 ? (
                   <li>
-                    Este parte se guardará en {editor.overlapPlan.pieces.length} tramos, alrededor
-                    de los descansos y partes más cortos.
+                    {tx(
+                      'Este parte se guardará en {{0}} tramos, alrededor de los descansos y partes más cortos.',
+                      { 0: editor.overlapPlan.pieces.length },
+                    )}
                   </li>
                 ) : null}
               </ul>
               <p className="field__hint">
-                La tarea más larga se divide y la más corta queda en medio; los descansos siempre
-                tienen prioridad.
+                {tx(
+                  'La tarea más larga se divide y la más corta queda en medio; los descansos siempre tienen prioridad.',
+                )}
               </p>
             </Notice>
           ) : null}
@@ -244,8 +259,10 @@ function EntryEditor({
                 onChange={(event) => editor.setAcceptZone(event.target.checked)}
                 disabled={editor.pending}
               />{' '}
-              Confirmo que el parte se trasladará a una jornada con zona {editor.targetZone},
-              conservando los instantes exactos.
+              {tx(
+                'Confirmo que el parte se trasladará a una jornada con zona {{0}}, conservando los instantes exactos.',
+                { 0: editor.targetZone },
+              )}
             </label>
           ) : null}
           {editor.error ? (
@@ -254,11 +271,13 @@ function EntryEditor({
             </p>
           ) : null}
           {!editor.availableTasks.length ? (
-            <p className="muted">Crea un proyecto y una tarea activos para registrar horas.</p>
+            <p className="muted">
+              {tx('Crea un proyecto y una tarea activos para registrar horas.')}
+            </p>
           ) : null}
           <div className="actions">
             <Button onClick={onClose} disabled={editor.pending}>
-              Cancelar
+              {tx('Cancelar')}
             </Button>
             <Button
               type="submit"
@@ -269,7 +288,7 @@ function EntryEditor({
                 (!!editor.targetZone && !editor.acceptZone)
               }
             >
-              {editor.pending ? 'Guardando…' : 'Guardar parte'}
+              {editor.pending ? tx('Guardando…') : tx('Guardar parte')}
             </Button>
           </div>
         </form>

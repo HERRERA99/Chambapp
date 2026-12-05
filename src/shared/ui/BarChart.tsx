@@ -1,6 +1,7 @@
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import { LazyMotion, MotionConfig, domAnimation, m } from 'motion/react';
 import './bar-chart.css';
+import { tx } from '../../i18n/tx';
 
 export type BarTone = 'neutral' | 'accent';
 
@@ -64,7 +65,7 @@ export function BarChart({
             ))}
             {showProvisionalLegend ? (
               <span>
-                <i className="bar-chart__swatch bar-chart__swatch--provisional" /> En curso
+                <i className="bar-chart__swatch bar-chart__swatch--provisional" /> {tx('En curso')}
               </span>
             ) : null}
           </div>

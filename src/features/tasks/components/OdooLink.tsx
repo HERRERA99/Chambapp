@@ -2,6 +2,7 @@ import type { Task } from '../../../domain/models';
 import { isOdooUrl } from '../../../domain/odoo';
 import { Icon } from '../../../shared/ui/Icon';
 import '../odoo.css';
+import { tx } from '../../../i18n/tx';
 
 export function OdooLink({
   task,
@@ -11,7 +12,7 @@ export function OdooLink({
   className?: string;
 }) {
   if (!task?.odoo_id && !task?.odoo_url) return null;
-  const label = task.odoo_id ? `${task.odoo_id} · Odoo` : 'Abrir en Odoo';
+  const label = task.odoo_id ? `${task.odoo_id} · Odoo` : tx('Abrir en Odoo');
   if (!isOdooUrl(task.odoo_url)) {
     return task.odoo_id ? (
       <span className={`odoo-reference mono ${className}`}>{label}</span>
@@ -23,8 +24,8 @@ export function OdooLink({
       href={task.odoo_url}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`Abrir ${task.odoo_id ?? task.titulo} en Odoo (nueva pestaña)`}
-      title={`Abrir ${task.titulo} en Odoo`}
+      aria-label={tx('Abrir {{0}} en Odoo (nueva pestaña)', { 0: task.odoo_id ?? task.titulo })}
+      title={tx('Abrir {{0}} en Odoo', { 0: task.titulo })}
     >
       <span>{label}</span>
       <Icon name="up" size={14} />

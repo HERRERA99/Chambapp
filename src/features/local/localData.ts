@@ -20,17 +20,19 @@ import {
 } from '../../lib/local/runtime';
 import type { LocalImputation, LocalPart, LocalSnapshot, LocalTask } from '../../lib/local/types';
 import { LocalCommandError } from '../../lib/local/types';
-import { DataError, readableError } from '../../lib/supabase/errors';
+import { DataError } from '../../lib/supabase/errors';
 import {
   executeCloudCommand,
   executeCommand,
   executeTransfer,
 } from '../../lib/supabase/workspace.repository';
 import { getSupabase } from '../../lib/supabase/client';
+import { tx } from '../../i18n/tx.ts';
+import { translateError } from '../../i18n/errors';
 
 const asDataError = (cause: unknown) =>
   cause instanceof LocalCommandError
-    ? new DataError(readableError(cause.code), false, cause.code, cause.code)
+    ? new DataError(translateError(cause.code), false, cause.code, cause.code)
     : cause;
 
 function downloadText(filename: string, text: string) {
@@ -45,7 +47,7 @@ function downloadText(filename: string, text: string) {
 /** Downloads a backup of the local data; with a password, encrypted. Marks it as saved. */
 export async function downloadBackup(password?: string) {
   const current = localSnapshot();
-  if (!current) throw new DataError(readableError('DATOS_LOCALES_BLOQUEADOS'));
+  if (!current) throw new DataError(translateError('DATOS_LOCALES_BLOQUEADOS'));
   const now = localNow();
   const plain = buildBackup(current, now);
   const file = password ? await encryptBackup(plain, password) : plain;
@@ -180,13 +182,13 @@ const stripOrigin = <T extends { origen?: unknown }>(row: T) => {
  */
 export async function moveProjectToLocal(userId: string, projectId: string) {
   const cloud = lastCloudData();
-  if (!cloud) throw new DataError('Los datos todavía se están cargando. Vuelve a intentarlo.');
+  if (!cloud) throw new DataError(tx('Los datos todavía se están cargando. Vuelve a intentarlo.'));
   const project = cloud.projects.find((row) => row.id === projectId);
-  if (!project) throw new DataError(readableError('PROYECTO_NO_DISPONIBLE'));
+  if (!project) throw new DataError(translateError('PROYECTO_NO_DISPONIBLE'));
   const tasks = cloud.tasks.filter((row) => row.proyecto_id === projectId);
   const taskIds = new Set(tasks.map((row) => row.id));
   const entries = cloud.entries.filter((row) => taskIds.has(row.tarea_id));
-  if (hasOpenEntry(entries)) throw new DataError(readableError('DETENER_O_DESCARTAR_ACTIVO'));
+  if (hasOpenEntry(entries)) throw new DataError(translateError('DETENER_O_DESCARTAR_ACTIVO'));
   const now = localNow().toISOString();
   const imputations = new Map<string, LocalImputation>();
   for (const entry of entries)
@@ -208,7 +210,7 @@ export async function moveProjectToLocal(userId: string, projectId: string) {
       ...snapshot.partes.map((row) => row.id),
     ]);
     if ([projectId, ...taskIds, ...entries.map((row) => row.id)].some((id) => ids.has(id)))
-      throw new DataError(readableError('TRASPASO_ID_EXISTENTE'));
+      throw new DataError(translateError('TRASPASO_ID_EXISTENTE'));
     return {
       snapshot: {
         ...snapshot,
@@ -240,7 +242,7 @@ export async function moveProjectToCloud(userId: string, projectId: string) {
   const project = current?.proyectos.find(
     (row) => row.id === projectId && row.eliminado_en === null,
   );
-  if (!current || !project) throw new DataError(readableError('PROYECTO_NO_DISPONIBLE'));
+  if (!current || !project) throw new DataError(translateError('PROYECTO_NO_DISPONIBLE'));
   const tasks = current.tareas.filter(
     (row) => row.proyecto_id === projectId && row.eliminado_en === null,
   );
@@ -248,7 +250,7 @@ export async function moveProjectToCloud(userId: string, projectId: string) {
   const parts = current.partes.filter(
     (row) => taskIds.has(row.tarea_id) && row.eliminado_en === null,
   );
-  if (hasOpenEntry(parts)) throw new DataError(readableError('DETENER_O_DESCARTAR_ACTIVO'));
+  if (hasOpenEntry(parts)) throw new DataError(translateError('DETENER_O_DESCARTAR_ACTIVO'));
   const now = localNow().toISOString();
   const existing = current.traspasos.find(
     (move) =>
@@ -336,7 +338,7 @@ async function copyTaskNotesToCloud(tasks: readonly LocalTask[], userId: string)
       'id',
       withNotes.map((row) => row.id),
     );
-  if (error) throw new DataError(readableError(error), true, error.code, error.message);
+  if (error) throw new DataError(translateError(error), true, error.code, error.message);
   const versions = new Map((data ?? []).map((row) => [row.id, row.version]));
   for (const row of withNotes) {
     const version = versions.get(row.id);

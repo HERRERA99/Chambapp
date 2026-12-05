@@ -6,7 +6,7 @@ import { useWorkspace } from '../workspace/useWorkspace';
 import { executeCommand } from '../../lib/supabase/workspace.repository';
 import { planAroundBreaks } from '../../domain/overlap';
 import type { TimeEntry } from '../../domain/models';
-import { DataError, readableError } from '../../lib/supabase/errors';
+import { DataError } from '../../lib/supabase/errors';
 import { TrackerContext } from './useTracker';
 import {
   clearPending,
@@ -19,6 +19,8 @@ import {
 import type { PendingOperation } from './pendingOperation';
 import { withTrackerLock } from './trackerLock';
 import { storageScope } from '../../lib/localGeneration';
+import { tx } from '../../i18n/tx';
+import { translateError } from '../../i18n/errors';
 
 /**
  * `userId` is the account; `scope` names where pending operations are kept (the
@@ -71,9 +73,9 @@ function TrackerSession({
   }
 
   async function perform(operation: PendingOperation, retry = false) {
-    if (!userId) throw new Error('Inicia sesión para registrar tiempo.');
-    if (!scope) throw new Error('Espera a que terminen de cargarse tus datos.');
-    if (inFlight.current) throw new Error('Espera a que termine la operación actual.');
+    if (!userId) throw new Error(tx('Inicia sesión para registrar tiempo.'));
+    if (!scope) throw new Error(tx('Espera a que terminen de cargarse tus datos.'));
+    if (inFlight.current) throw new Error(tx('Espera a que termine la operación actual.'));
     setBusy(true);
     setError(null);
     inFlight.current = true;
@@ -81,14 +83,16 @@ function TrackerSession({
       await withTrackerLock(userId, async () => {
         const stored = readPending(scope);
         if (!retry && stored)
-          throw new Error('Confirma la operación pendiente antes de registrar más tiempo.');
+          throw new Error(tx('Confirma la operación pendiente antes de registrar más tiempo.'));
         if (retry && (!stored || stored.payload.operacion_id !== operation.payload.operacion_id))
           return;
         try {
           savePending(scope, operation);
         } catch {
           throw new Error(
-            'El navegador no permite guardar la operación pendiente. Activa el almacenamiento local para registrar tiempo con seguridad.',
+            tx(
+              'El navegador no permite guardar la operación pendiente. Activa el almacenamiento local para registrar tiempo con seguridad.',
+            ),
           );
         }
         setQueued(operation);
@@ -111,7 +115,7 @@ function TrackerSession({
         }
       });
     } catch (cause) {
-      setError(readableError(cause));
+      setError(translateError(cause));
       throw cause;
     } finally {
       // Refresh errors are exposed by WorkspaceContext; they do not change a
@@ -144,7 +148,9 @@ function TrackerSession({
     } catch (cause) {
       // The stop is saved; only the cut failed. Say so without undoing the stop.
       setError(
-        `Cronómetro detenido, pero no se pudo recortar el descanso: ${readableError(cause)}`,
+        tx('Cronómetro detenido, pero no se pudo recortar el descanso: {{0}}', {
+          0: translateError(cause),
+        }),
       );
     }
   }
@@ -163,7 +169,7 @@ function TrackerSession({
   }
 
   async function end(after: 'stop' | 'pause') {
-    if (!active) throw new Error('No hay un cronómetro en curso.');
+    if (!active) throw new Error(tx('No hay un cronómetro en curso.'));
     await perform({
       action: 'detener',
       payload: { operacion_id: crypto.randomUUID(), parte_id: active.id },
@@ -196,7 +202,7 @@ function TrackerSession({
         resume: () =>
           pausedTaskId
             ? start(pausedTaskId)
-            : Promise.reject(new Error('No hay ninguna tarea pausada.')),
+            : Promise.reject(new Error(tx('No hay ninguna tarea pausada.'))),
         retryPending,
       }}
     >

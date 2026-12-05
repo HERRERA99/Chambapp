@@ -7,7 +7,7 @@ import { SegmentedControl } from '../../shared/ui/SegmentedControl';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { useCommand } from '../workspace/useCommand';
 import { useFeedback } from '../../shared/feedback/FeedbackContext';
-import { DataError, readableError } from '../../lib/supabase/errors';
+import { DataError } from '../../lib/supabase/errors';
 import { fetchNoteRow } from '../../lib/supabase/vault.repository';
 import { encryptNote } from '../../lib/crypto/vault';
 import { useVault } from '../vault/useVault';
@@ -28,6 +28,8 @@ import {
   reconcilePending,
 } from './notesDraft';
 import type { NoteSession, PendingNoteSave } from './notesDraft';
+import { tx } from '../../i18n/tx';
+import { translateError } from '../../i18n/errors';
 
 function sameLinks(a: string[], b: string[]) {
   return a.length === b.length && a.every((id) => b.includes(id));
@@ -227,7 +229,9 @@ export function NoteEditor({
     else {
       setPendiente(null);
       setError(
-        'La nota ha cambiado en otra sesión mientras se guardaba. Tu borrador se conserva; descárgalo si lo necesitas.',
+        tx(
+          'La nota ha cambiado en otra sesión mientras se guardaba. Tu borrador se conserva; descárgalo si lo necesitas.',
+        ),
       );
       return false;
     }
@@ -237,7 +241,7 @@ export function NoteEditor({
     // A definite rejection will not succeed by resending the same request.
     if (cause instanceof DataError && !cause.retryable) setPendiente(null);
     vault.handleError(cause);
-    setError(readableError(cause));
+    setError(translateError(cause));
   }
   // A restored session with an unconfirmed save is resolved before anything else.
   const resolvedOnMount = useRef(false);
@@ -247,7 +251,7 @@ export function NoteEditor({
     setResolving(true);
     resolvePending()
       .then((ok) => {
-        if (ok) notify('Se ha confirmado el último guardado de la nota.');
+        if (ok) notify(tx('Se ha confirmado el último guardado de la nota.'));
       })
       .catch(failed)
       .finally(() => setResolving(false));
@@ -294,15 +298,15 @@ export function NoteEditor({
       return;
     setError('');
     if (!draft.titulo.trim()) {
-      setError('Escribe un título para la nota.');
+      setError(tx('Escribe un título para la nota.'));
       return;
     }
     if (bytes > MAX_NOTE_BYTES) {
-      setError('El contenido Markdown no puede superar 1 MB.');
+      setError(tx('El contenido Markdown no puede superar 1 MB.'));
       return;
     }
     if (!vault.generation) {
-      setError('Desbloquea la bóveda para guardar.');
+      setError(tx('Desbloquea la bóveda para guardar.'));
       return;
     }
     setResolving(true);
@@ -317,7 +321,7 @@ export function NoteEditor({
           sameLinks(current.proyecto_ids, saved.proyecto_ids) &&
           sameLinks(current.tarea_ids, saved.tarea_ids)
         ) {
-          notify('Nota guardada.');
+          notify(tx('Nota guardada.'));
           return;
         }
       }
@@ -339,7 +343,7 @@ export function NoteEditor({
       // Keep the exact request before sending it, so a reload can resolve it.
       await persist({ baseline: base, draft: current, pendiente: request }, true);
       accept(await send(request), current);
-      notify('Nota guardada.');
+      notify(tx('Nota guardada.'));
     } catch (cause) {
       failed(cause);
     } finally {
@@ -373,22 +377,22 @@ export function NoteEditor({
     >
       <div className="note-editor__header">
         <div className="actions">
-          <Badge tone="accent">.md</Badge>
+          <Badge tone="accent">{tx('.md')}</Badge>
           <span className="field__hint" role="status">
             {pending
-              ? 'Guardando…'
+              ? tx('Guardando…')
               : pendiente
-                ? 'Guardado sin confirmar · vuelve a guardar'
+                ? tx('Guardado sin confirmar · vuelve a guardar')
                 : dirty
-                  ? 'Cambios sin guardar'
+                  ? tx('Cambios sin guardar')
                   : encrypted
-                    ? 'Guardada · cifrada'
-                    : 'Guardada · sin cifrar todavía'}
+                    ? tx('Guardada · cifrada')
+                    : tx('Guardada · sin cifrar todavía')}
           </span>
         </div>
         <div className="actions">
           <Button icon="download" onClick={download}>
-            Descargar .md
+            {tx('Descargar .md')}
           </Button>
           {baseline.version > 0 ? (
             <Button
@@ -397,7 +401,7 @@ export function NoteEditor({
               disabled={pending}
               onClick={() => setDeleting(true)}
             >
-              Eliminar
+              {tx('Eliminar')}
             </Button>
           ) : null}
           <Button
@@ -411,21 +415,23 @@ export function NoteEditor({
               bytes > MAX_NOTE_BYTES
             }
           >
-            Guardar nota
+            {tx('Guardar nota')}
           </Button>
         </div>
       </div>
       {conflict ? (
         <div className="notice">
           <div>
-            <strong>Esta nota ha cambiado en otra sesión.</strong>
+            <strong>{tx('Esta nota ha cambiado en otra sesión.')}</strong>
             <p className="muted">
-              Tu borrador se conserva. Descarga tus cambios antes de cargar la versión guardada.
-              {latestVersion === null ? ' La nota ya no está disponible.' : ''}
+              {tx(
+                'Tu borrador se conserva. Descarga tus cambios antes de cargar la versión guardada.',
+              )}
+              {latestVersion === null ? tx(' La nota ya no está disponible.') : ''}
             </p>
             {latest && latest.version === latestVersion ? (
               <Button disabled={pending} onClick={() => setReloading(true)} icon="refresh">
-                Cargar versión guardada
+                {tx('Cargar versión guardada')}
               </Button>
             ) : null}
           </div>
@@ -433,8 +439,9 @@ export function NoteEditor({
       ) : null}
       {storageFailed ? (
         <p className="field__hint accent" role="status">
-          No se ha podido guardar el borrador en esta pestaña. Guarda la nota para no perder los
-          cambios.
+          {tx(
+            'No se ha podido guardar el borrador en esta pestaña. Guarda la nota para no perder los cambios.',
+          )}
         </p>
       ) : null}
       {error ? (
@@ -443,35 +450,35 @@ export function NoteEditor({
         </p>
       ) : null}
       <InputField
-        label="Título de la nota"
+        label={tx('Título de la nota')}
         value={draft.titulo}
         maxLength={MAX_NOTE_TITLE_LENGTH}
         required
         disabled={pending}
-        placeholder="Por ejemplo, Reunión de planificación"
+        placeholder={tx('Por ejemplo, Reunión de planificación')}
         onChange={(event) => setDraft({ ...draft, titulo: event.target.value })}
       />
       <div className="note-editor__toolbar">
-        <span className="eyebrow">Contenido Markdown</span>
+        <span className="eyebrow">{tx('Contenido Markdown')}</span>
         <div className="actions">
           <SegmentedControl
-            label="Vista de la nota"
+            label={tx('Vista de la nota')}
             value={mode}
             onChange={setMode}
             options={[
-              { value: 'edit', label: 'Editar' },
-              { value: 'split', label: 'Dividida' },
-              { value: 'preview', label: 'Vista previa' },
+              { value: 'edit', label: tx('Editar') },
+              { value: 'split', label: tx('Dividida') },
+              { value: 'preview', label: tx('Vista previa') },
             ]}
           />
           <Button
             icon={fullscreen ? 'minimize' : 'maximize'}
             variant="ghost"
             aria-pressed={fullscreen}
-            title={fullscreen ? 'Salir de pantalla completa (Esc)' : 'Pantalla completa'}
+            title={fullscreen ? tx('Salir de pantalla completa (Esc)') : tx('Pantalla completa')}
             onClick={() => onFullscreen(!fullscreen)}
           >
-            {fullscreen ? 'Salir' : 'Pantalla completa'}
+            {fullscreen ? tx('Salir') : tx('Pantalla completa')}
           </Button>
         </div>
       </div>
@@ -479,7 +486,7 @@ export function NoteEditor({
         {mode !== 'preview' ? (
           <div className="note-editor__source">
             <label htmlFor="note-markdown" className="sr-only">
-              Contenido de la nota en Markdown
+              {tx('Contenido de la nota en Markdown')}
             </label>
             <textarea
               ref={source}
@@ -488,9 +495,9 @@ export function NoteEditor({
               value={draft.contenido_md}
               disabled={pending}
               spellCheck={false}
-              placeholder={
-                '# Tus ideas, conectadas\n\nEscribe aquí tus notas…\n\n- [ ] Próximo paso'
-              }
+              placeholder={tx(
+                '# Tus ideas, conectadas\n\nEscribe aquí tus notas…\n\n- [ ] Próximo paso',
+              )}
               onChange={(event) => setDraft({ ...draft, contenido_md: event.target.value })}
             />
           </div>
@@ -500,15 +507,17 @@ export function NoteEditor({
             ref={previewPane}
             onScroll={() => mirror('preview')}
             className="note-editor__preview"
-            aria-label="Vista previa Markdown"
+            aria-label={tx('Vista previa Markdown')}
           >
             <MarkdownPreview content={preview} />
           </section>
         ) : null}
       </div>
       <div className="note-editor__footer">
-        <span># Títulos · **negrita** · - listas · - [ ] tareas · ``` código</span>
-        <span>{bytes.toLocaleString('es')} / 1.000.000 bytes · Ctrl / ⌘ + S</span>
+        <span>{tx('# Títulos · **negrita** · - listas · - [ ] tareas · ``` código')}</span>
+        <span>
+          {tx('{{0}} / 1.000.000 bytes · Ctrl / ⌘ + S', { 0: bytes.toLocaleString('es') })}
+        </span>
       </div>
       {fullscreen ? null : (
         <NoteAssociations
@@ -523,25 +532,28 @@ export function NoteEditor({
       <ConfirmDialog
         open={deleting}
         onClose={() => setDeleting(false)}
-        title="Eliminar nota"
+        title={tx('Eliminar nota')}
         danger
         busy={pending}
-        description={`Se eliminará «${baseline.titulo}» y sus asociaciones. Los proyectos y las tareas se conservarán.`}
-        confirmLabel="Eliminar nota"
+        description={tx(
+          'Se eliminará «{{0}}» y sus asociaciones. Los proyectos y las tareas se conservarán.',
+          { 0: baseline.titulo },
+        )}
+        confirmLabel={tx('Eliminar nota')}
         onConfirm={async () => {
           await run('eliminar_nota', { id: baseline.id, version: baseline.version });
           clearNoteDraft(draftKey);
           onDirty(false);
           onDeleted();
-          notify('Nota eliminada.');
+          notify(tx('Nota eliminada.'));
         }}
       />
       <ConfirmDialog
         open={reloading}
         onClose={() => setReloading(false)}
-        title="Cargar versión guardada"
-        description="Se descartará este borrador y se cargará la versión guardada de la nota."
-        confirmLabel="Cargar versión"
+        title={tx('Cargar versión guardada')}
+        description={tx('Se descartará este borrador y se cargará la versión guardada de la nota.')}
+        confirmLabel={tx('Cargar versión')}
         onConfirm={async () => {
           if (latest) {
             setPendiente(null);

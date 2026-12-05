@@ -27,6 +27,7 @@ import { usesLocalData } from '../local/origin';
 import { ProjectCard } from './components/ProjectCard';
 import { ProjectForm } from './components/ProjectForm';
 import { ProjectDetails } from './components/ProjectDetails';
+import { tx } from '../../i18n/tx';
 
 type StatusFilter = 'all' | 'active' | 'archived';
 type OriginFilter = 'todos' | 'nube' | 'local';
@@ -94,10 +95,10 @@ export default function ProjectsPage() {
       );
     notify(
       action.kind === 'delete'
-        ? 'Proyecto y registros asociados eliminados.'
+        ? tx('Proyecto y registros asociados eliminados.')
         : action.project.archivado_en
-          ? 'Proyecto restaurado.'
-          : 'Proyecto archivado.',
+          ? tx('Proyecto restaurado.')
+          : tx('Proyecto archivado.'),
     );
     setAction(null);
     setSelected(null);
@@ -106,9 +107,9 @@ export default function ProjectsPage() {
   return (
     <div className="page-stack">
       <PageHeader
-        eyebrow="Cartera de clientes & operaciones / CRM"
-        title="Proyectos y Clientes"
-        description="Organiza entregables, presupuestos y horas imputadas de tus proyectos."
+        eyebrow={tx('Cartera de clientes & operaciones / CRM')}
+        title={tx('Proyectos y Clientes')}
+        description={tx('Organiza entregables, presupuestos y horas imputadas de tus proyectos.')}
         actions={
           <>
             <Button
@@ -129,7 +130,7 @@ export default function ProjectsPage() {
                 )
               }
             >
-              Exportar CSV
+              {tx('Exportar CSV')}
             </Button>
             <Button
               variant="primary"
@@ -137,34 +138,34 @@ export default function ProjectsPage() {
               disabled={!data || pending}
               onClick={() => setForm('new')}
             >
-              Nuevo proyecto
+              {tx('Nuevo proyecto')}
             </Button>
           </>
         }
       />
       {error ? (
-        <Notice title="No se pudieron cargar los proyectos">
+        <Notice title={tx('No se pudieron cargar los proyectos')}>
           <p role="alert">{error.message}</p>
-          <Button onClick={() => void reload()}>Reintentar</Button>
+          <Button onClick={() => void reload()}>{tx('Reintentar')}</Button>
         </Notice>
       ) : null}
       <StatGrid
         stats={[
           {
-            label: 'Proyectos activos',
+            label: tx('Proyectos activos'),
             value: String(activeCount),
-            detail: `${projects.length} proyectos en total`,
+            detail: tx('{{0}} proyectos en total', { 0: projects.length }),
             icon: 'folder',
           },
           {
-            label: 'Horas imputadas',
+            label: tx('Horas imputadas'),
             value: formatDuration(totals.logged),
-            detail: 'Partes finalizados de todos los proyectos',
+            detail: tx('Partes finalizados de todos los proyectos'),
             icon: 'timer',
             accent: true,
           },
           {
-            label: 'Tareas pendientes',
+            label: tx('Tareas pendientes'),
             value: String(
               tasks.filter((task) => task.estado !== 'completada' && !task.archivado_en).length,
             ),
@@ -172,9 +173,9 @@ export default function ProjectsPage() {
             icon: 'tasks',
           },
           {
-            label: 'Proyectos archivados',
+            label: tx('Proyectos archivados'),
             value: String(projects.length - activeCount),
-            detail: 'Conservan sus horas y su historial',
+            detail: tx('Conservan sus horas y su historial'),
             icon: 'file',
           },
         ]}
@@ -182,11 +183,11 @@ export default function ProjectsPage() {
       <div className="toolbar">
         <div className="search-field">
           <SearchSuggest
-            label="Buscar proyectos"
-            placeholder="Buscar por proyecto o cliente…"
+            label={tx('Buscar proyectos')}
+            placeholder={tx('Buscar por proyecto o cliente…')}
             value={query}
             onChange={setQuery}
-            emptyText="Ningún proyecto coincide."
+            emptyText={tx('Ningún proyecto coincide.')}
             suggestions={projects
               .filter((project) =>
                 normalizeNoteSearch(`${project.nombre} ${project.cliente ?? ''}`).includes(
@@ -206,7 +207,7 @@ export default function ProjectsPage() {
           />
         </div>
         <SegmentedControl<StatusFilter>
-          label="Estado de proyectos"
+          label={tx('Estado de proyectos')}
           value={status}
           onChange={setStatus}
           options={[
@@ -217,33 +218,33 @@ export default function ProjectsPage() {
         />
         {showOrigin ? (
           <SegmentedControl<OriginFilter>
-            label="Dónde se guardan"
+            label={tx('Dónde se guardan')}
             value={origin}
             onChange={setOrigin}
             options={[
-              { value: 'todos', label: 'Todos' },
-              { value: 'nube', label: 'Nube' },
-              { value: 'local', label: 'Este navegador' },
+              { value: 'todos', label: tx('Todos') },
+              { value: 'nube', label: tx('Nube') },
+              { value: 'local', label: tx('Este navegador') },
             ]}
           />
         ) : null}
-        <div className="view-switch" role="group" aria-label="Vista de proyectos">
+        <div className="view-switch" role="group" aria-label={tx('Vista de proyectos')}>
           <IconButton
             icon="grid"
-            label="Vista de tarjetas"
+            label={tx('Vista de tarjetas')}
             aria-pressed={view === 'grid'}
             onClick={() => setView('grid')}
           />
           <IconButton
             icon="tasks"
-            label="Vista de tabla"
+            label={tx('Vista de tabla')}
             aria-pressed={view === 'table'}
             onClick={() => setView('table')}
           />
         </div>
       </div>
       {isLoading && !data ? (
-        <p role="status">Cargando proyectos…</p>
+        <p role="status">{tx('Cargando proyectos…')}</p>
       ) : visible.length ? (
         view === 'grid' ? (
           <div className="project-grid">
@@ -260,7 +261,7 @@ export default function ProjectsPage() {
           </div>
         ) : (
           <DataTable
-            caption="Cartera de proyectos"
+            caption={tx('Cartera de proyectos')}
             headers={[
               'Proyecto / Cliente',
               'Estado',
@@ -275,11 +276,11 @@ export default function ProjectsPage() {
                   <Link to={`/tareas?proyecto=${project.id}`}>
                     <strong>{project.nombre}</strong>
                   </Link>
-                  <span className="cell-detail">{project.cliente || 'Sin cliente'}</span>
+                  <span className="cell-detail">{project.cliente || tx('Sin cliente')}</span>
                 </td>
                 <td>
                   <Badge tone={project.archivado_en ? 'neutral' : 'accent'}>
-                    {project.archivado_en ? 'Archivado' : 'Activo'}
+                    {project.archivado_en ? tx('Archivado') : tx('Activo')}
                   </Badge>{' '}
                   {showOrigin ? <OriginBadge origin={project.origen} /> : null}
                 </td>
@@ -287,13 +288,13 @@ export default function ProjectsPage() {
                   {formatDuration(projectTotal(project.id))} /{' '}
                   {project.presupuesto_minutos !== null
                     ? formatDuration(project.presupuesto_minutos * 60)
-                    : 'Sin presupuesto'}
+                    : tx('Sin presupuesto')}
                 </td>
                 <td className="mono">{taskCounts.get(project.id) ?? 0}</td>
                 <td>
                   <IconButton
                     icon="more"
-                    label={`Detalles de ${project.nombre}`}
+                    label={tx('Detalles de {{0}}', { 0: project.nombre })}
                     onClick={() => setSelected(project)}
                   />
                 </td>
@@ -304,12 +305,14 @@ export default function ProjectsPage() {
       ) : (
         <div className="empty-state">
           <h2>
-            {projects.length ? 'No hay proyectos con estos filtros' : 'Crea tu primer proyecto'}
+            {projects.length
+              ? tx('No hay proyectos con estos filtros')
+              : tx('Crea tu primer proyecto')}
           </h2>
           <p className="muted">
             {projects.length
-              ? 'Prueba otro nombre o selecciona todos los estados.'
-              : 'Agrupa tus tareas y empieza a registrar las horas de trabajo.'}
+              ? tx('Prueba otro nombre o selecciona todos los estados.')
+              : tx('Agrupa tus tareas y empieza a registrar las horas de trabajo.')}
           </p>
           {projects.length ? (
             <Button
@@ -319,18 +322,19 @@ export default function ProjectsPage() {
                 setOrigin('todos');
               }}
             >
-              Limpiar filtros
+              {tx('Limpiar filtros')}
             </Button>
           ) : (
             <Button disabled={!data} onClick={() => setForm('new')}>
-              Nuevo proyecto
+              {tx('Nuevo proyecto')}
             </Button>
           )}
         </div>
       )}
-      <Notice title="Archivo e historial">
-        Archivar conserva tareas y horas. Eliminar un proyecto también elimina sus tareas, sus
-        partes de los informes y las contraseñas guardadas en él.
+      <Notice title={tx('Archivo e historial')}>
+        {tx(
+          'Archivar conserva tareas y horas. Eliminar un proyecto también elimina sus tareas, sus partes de los informes y las contraseñas guardadas en él.',
+        )}
       </Notice>
       {form ? (
         <ProjectForm
@@ -394,22 +398,29 @@ export default function ProjectsPage() {
         danger={action?.kind === 'delete'}
         title={
           action?.kind === 'delete'
-            ? 'Eliminar proyecto y su historial'
+            ? tx('Eliminar proyecto y su historial')
             : action?.project.archivado_en
-              ? 'Desarchivar proyecto'
-              : 'Archivar proyecto'
+              ? tx('Desarchivar proyecto')
+              : tx('Archivar proyecto')
         }
         description={
           action?.kind === 'delete'
-            ? `Se eliminarán «${action.project.nombre}», sus ${tasks.filter((task) => task.proyecto_id === action.project.id).length} tareas y sus ${entries.filter((entry) => entry.proyecto_id === action.project.id).length} partes de todos los informes. También se borrarán para siempre las contraseñas guardadas en este proyecto.`
-            : 'El historial de horas se conserva. Podrás desarchivar el proyecto más adelante.'
+            ? tx(
+                'Se eliminarán «{{0}}», sus {{1}} tareas y sus {{2}} partes de todos los informes. También se borrarán para siempre las contraseñas guardadas en este proyecto.',
+                {
+                  0: action.project.nombre,
+                  1: tasks.filter((task) => task.proyecto_id === action.project.id).length,
+                  2: entries.filter((entry) => entry.proyecto_id === action.project.id).length,
+                },
+              )
+            : tx('El historial de horas se conserva. Podrás desarchivar el proyecto más adelante.')
         }
         confirmLabel={
           action?.kind === 'delete'
-            ? 'Eliminar proyecto e historial'
+            ? tx('Eliminar proyecto e historial')
             : action?.project.archivado_en
-              ? 'Desarchivar'
-              : 'Archivar'
+              ? tx('Desarchivar')
+              : tx('Archivar')
         }
       />
     </div>

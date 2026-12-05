@@ -19,6 +19,7 @@ import { TemporaryNotes } from './TemporaryNotes';
 import { useWorkspace } from '../../workspace/useWorkspace';
 import { OdooLink } from './OdooLink';
 import { taskStatusLabels } from '../taskLabels';
+import { tx } from '../../../i18n/tx';
 
 export function TaskDetail({
   task,
@@ -64,9 +65,9 @@ export function TaskDetail({
         version: task.version,
         estado: task.estado === 'completada' ? 'pendiente' : 'completada',
       });
-      notify(task.estado === 'completada' ? 'Tarea reabierta.' : 'Tarea completada.');
+      notify(task.estado === 'completada' ? tx('Tarea reabierta.') : tx('Tarea completada.'));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No se pudo actualizar el estado.');
+      setError(cause instanceof Error ? cause.message : tx('No se pudo actualizar el estado.'));
     }
   }
 
@@ -76,7 +77,7 @@ export function TaskDetail({
       if (active) await tracker.stop();
       else await tracker.start(task.id);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No se pudo actualizar el cronómetro.');
+      setError(cause instanceof Error ? cause.message : tx('No se pudo actualizar el cronómetro.'));
     }
   }
 
@@ -93,10 +94,10 @@ export function TaskDetail({
     });
     notify(
       confirmation.kind === 'delete'
-        ? 'Tarea y sus partes eliminados.'
+        ? tx('Tarea y sus partes eliminados.')
         : confirmation.task.archivado_en
-          ? 'Tarea restaurada.'
-          : 'Tarea archivada.',
+          ? tx('Tarea restaurada.')
+          : tx('Tarea archivada.'),
     );
     setConfirmation(null);
   }
@@ -106,14 +107,14 @@ export function TaskDetail({
       <Panel className="task-detail">
         <div className="actions">
           <Badge tone={task.estado === 'completada' ? 'success' : 'accent'}>
-            {taskStatusLabels[task.estado]}
+            {tx(taskStatusLabels[task.estado])}
           </Badge>
-          {task.archivado_en ? <Badge>Archivada</Badge> : null}
+          {task.archivado_en ? <Badge>{tx('Archivada')}</Badge> : null}
           {task.origen === 'local' ? <OriginBadge origin="local" /> : null}
-          {project?.archivado_en ? <Badge>Proyecto archivado</Badge> : null}
+          {project?.archivado_en ? <Badge>{tx('Proyecto archivado')}</Badge> : null}
         </div>
         <h2 className="task-detail__title">{task.titulo}</h2>
-        <p className="muted">{project?.nombre ?? 'Proyecto no disponible'}</p>
+        <p className="muted">{project?.nombre ?? tx('Proyecto no disponible')}</p>
         <OdooLink task={task} />
         {task.descripcion ? <p className="muted section-intro">{task.descripcion}</p> : null}
         <div className="task-detail__actions">
@@ -125,7 +126,7 @@ export function TaskDetail({
             }
             onClick={() => void controlTimer()}
           >
-            {active ? 'Detener' : 'Iniciar cronómetro'}
+            {active ? tx('Detener') : tx('Iniciar cronómetro')}
           </Button>
           <StartTimerButton
             taskId={task.id}
@@ -137,7 +138,7 @@ export function TaskDetail({
             title={sending ?? undefined}
             onClick={() => void updateStatus()}
           >
-            {task.estado === 'completada' ? 'Reabrir' : 'Completar'}
+            {task.estado === 'completada' ? tx('Reabrir') : tx('Completar')}
           </Button>
           <Button
             icon="edit"
@@ -145,7 +146,7 @@ export function TaskDetail({
             title={sending ?? undefined}
             onClick={() => setEditing(task)}
           >
-            Editar / Mover
+            {tx('Editar / Mover')}
           </Button>
           <Button
             icon="folder"
@@ -154,7 +155,7 @@ export function TaskDetail({
             }
             onClick={() => setConfirmation({ kind: 'archive', task })}
           >
-            {task.archivado_en ? 'Desarchivar' : 'Archivar'}
+            {task.archivado_en ? tx('Desarchivar') : tx('Archivar')}
           </Button>
           <Button
             icon="trash"
@@ -163,7 +164,7 @@ export function TaskDetail({
             title={sending ?? undefined}
             onClick={() => setConfirmation({ kind: 'delete', task })}
           >
-            Eliminar
+            {tx('Eliminar')}
           </Button>
         </div>
         {error ? (
@@ -172,41 +173,43 @@ export function TaskDetail({
           </p>
         ) : null}
         {tracker.active && !active ? (
-          <p className="field__hint">Detén el cronómetro de la otra tarea antes de iniciar esta.</p>
+          <p className="field__hint">
+            {tx('Detén el cronómetro de la otra tarea antes de iniciar esta.')}
+          </p>
         ) : null}
         <div className="task-metrics">
           <div>
-            <span className="eyebrow">Estimación</span>
+            <span className="eyebrow">{tx('Estimación')}</span>
             <strong>
-              {task.estimacion_minutos !== null ? formatDuration(estimate) : 'Sin estimar'}
+              {task.estimacion_minutos !== null ? formatDuration(estimate) : tx('Sin estimar')}
             </strong>
-            <span className="dim">Objetivo de la tarea</span>
+            <span className="dim">{tx('Objetivo de la tarea')}</span>
           </div>
           <div>
-            <span className="eyebrow">Tiempo real</span>
+            <span className="eyebrow">{tx('Tiempo real')}</span>
             <strong>{formatDuration(totals.real)}</strong>
-            <span className="dim">Partes finalizados</span>
+            <span className="dim">{tx('Partes finalizados')}</span>
           </div>
           <div>
-            <span className="eyebrow">Tiempo imputado</span>
+            <span className="eyebrow">{tx('Tiempo imputado')}</span>
             <strong className="accent">{formatDuration(totals.logged)}</strong>
-            <span className="dim">Duraciones redondeadas</span>
+            <span className="dim">{tx('Duraciones redondeadas')}</span>
           </div>
           <div>
-            <span className="eyebrow">Consumo estimado</span>
+            <span className="eyebrow">{tx('Consumo estimado')}</span>
             <strong>{estimate > 0 ? `${Math.round(progress)}%` : '—'}</strong>
-            <span className="dim">{totals.count} partes finalizados</span>
+            <span className="dim">{tx('{{0}} partes finalizados', { 0: totals.count })}</span>
           </div>
         </div>
         {estimate > 0 ? (
           <>
             <div className="split-label">
-              <span>Tiempo imputado frente a la estimación</span>
+              <span>{tx('Tiempo imputado frente a la estimación')}</span>
               <span className="mono">{Math.round(progress)}%</span>
             </div>
             <Progress
               value={progress}
-              label={`Estimación consumida de ${task.titulo}`}
+              label={tx('Estimación consumida de {{0}}', { 0: task.titulo })}
               tone={progress > 100 ? 'warning' : 'accent'}
             />
           </>
@@ -215,10 +218,12 @@ export function TaskDetail({
           <div className="task-live">
             <span className="status-dot" />
             <div>
-              <strong>Cronómetro en esta tarea</strong>
+              <strong>{tx('Cronómetro en esta tarea')}</strong>
               <OdooEntryStatus entry={active} />
               <p className="muted">
-                Inicio exacto: {formatTime(active.inicio_en, active.zona_horaria)}
+                {tx('Inicio exacto: {{0}}', {
+                  0: formatTime(active.inicio_en, active.zona_horaria),
+                })}
               </p>
             </div>
             <strong className="mono accent">{formatClock(tracker.elapsedSeconds)}</strong>
@@ -250,24 +255,27 @@ export function TaskDetail({
         open={confirmation !== null}
         title={
           confirmation?.kind === 'delete'
-            ? 'Eliminar tarea y sus partes'
+            ? tx('Eliminar tarea y sus partes')
             : task.archivado_en
-              ? 'Desarchivar tarea'
-              : 'Archivar tarea'
+              ? tx('Desarchivar tarea')
+              : tx('Archivar tarea')
         }
         description={
           confirmation?.kind === 'delete'
-            ? `Se eliminarán «${task.titulo}» y sus ${entries.length} partes de todos los informes.`
-            : 'El historial se conserva. Una tarea archivada no admite nuevas sesiones.'
+            ? tx('Se eliminarán «{{0}}» y sus {{1}} partes de todos los informes.', {
+                0: task.titulo,
+                1: entries.length,
+              })
+            : tx('El historial se conserva. Una tarea archivada no admite nuevas sesiones.')
         }
         danger={confirmation?.kind === 'delete'}
         busy={pending}
         confirmLabel={
           confirmation?.kind === 'delete'
-            ? 'Eliminar tarea y partes'
+            ? tx('Eliminar tarea y partes')
             : task.archivado_en
-              ? 'Desarchivar'
-              : 'Archivar'
+              ? tx('Desarchivar')
+              : tx('Archivar')
         }
         onClose={() => {
           if (!pending) setConfirmation(null);

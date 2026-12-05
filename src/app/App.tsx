@@ -11,6 +11,7 @@ import { RequireAuth } from './RequireAuth';
 import { navigationRedirects } from './navigation';
 import { NavigationRedirect } from './NavigationRedirect';
 import { paths } from './paths';
+import { msg, tx } from '../i18n/tx';
 
 // Cloud edition only (the local edition has no landing page or accounts).
 const LandingPage =
@@ -45,32 +46,32 @@ const DeveloperPage = lazy(() => import('../features/developer/DeveloperPage'));
 const NotFoundPage = lazy(() => import('./NotFoundPage'));
 
 const routeTitles: Record<string, string> = {
-  '/': 'Tu tiempo, bajo control',
-  '/login': 'Acceso',
-  '/auth/callback': 'Completando acceso',
-  '/registro': 'Crear cuenta',
-  '/recuperar-contrasena': 'Recuperar acceso',
-  '/onboarding': 'Configuración inicial',
-  '/resumen': 'Resumen',
-  '/proyectos': 'Proyectos y clientes',
-  '/tareas': 'Tareas',
-  '/notas': 'Notas Markdown',
-  '/contrasenas': 'Contraseñas',
-  '/calendario': 'Festivos y vacaciones',
-  '/partes-de-horas': 'Partes de horas',
-  '/fichajes': 'Entradas y salidas',
-  '/semana': 'Semana',
-  '/porcentajes': 'Porcentajes',
-  '/calculadora-de-horas': 'Calculadora de horas',
-  '/datos-ficticios': 'Datos ficticios',
-  '/utilidades-desarrollo': 'Utilidades de desarrollo',
-  '/ajustes': 'Ajustes',
+  '/': msg('Tu tiempo, bajo control'),
+  '/login': msg('Acceso'),
+  '/auth/callback': msg('Completando acceso'),
+  '/registro': msg('Crear cuenta'),
+  '/recuperar-contrasena': msg('Recuperar acceso'),
+  '/onboarding': msg('Configuración inicial'),
+  '/resumen': msg('Resumen'),
+  '/proyectos': msg('Proyectos y clientes'),
+  '/tareas': msg('Tareas'),
+  '/notas': msg('Notas Markdown'),
+  '/contrasenas': msg('Contraseñas'),
+  '/calendario': msg('Festivos y vacaciones'),
+  '/partes-de-horas': msg('Partes de horas'),
+  '/fichajes': msg('Entradas y salidas'),
+  '/semana': msg('Semana'),
+  '/porcentajes': msg('Porcentajes'),
+  '/calculadora-de-horas': msg('Calculadora de horas'),
+  '/datos-ficticios': msg('Datos ficticios'),
+  '/utilidades-desarrollo': msg('Utilidades de desarrollo'),
+  '/ajustes': msg('Ajustes'),
 };
 
 function RouteEffects() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
-    document.title = `${routeTitles[pathname] ?? 'Página no encontrada'} · Chambapp`;
+    document.title = `${tx(routeTitles[pathname] ?? 'Página no encontrada')} · Chambapp`;
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
     else window.scrollTo({ top: 0, behavior: 'instant' });
   }, [pathname, hash]);
@@ -89,7 +90,7 @@ export function App() {
                 <Suspense
                   fallback={
                     <div className="route-loading" role="status">
-                      Cargando Chambapp…
+                      {tx('Cargando Chambapp…')}
                     </div>
                   }
                 >

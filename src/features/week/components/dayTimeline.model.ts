@@ -1,3 +1,4 @@
+import { msg, tx } from '../../../i18n/tx.ts';
 export type TimelineAttendanceInput = {
   id: string;
   start: string;
@@ -95,9 +96,9 @@ export type DayTimelineModel = {
 const HOUR_MS = 3_600_000;
 
 export const ENTRY_STATUS_LABEL: Record<TimelineEntryStatus, string> = {
-  imputed: 'Imputado',
-  pending: 'Sin imputar',
-  running: 'En curso',
+  imputed: msg('Imputado'),
+  pending: msg('Sin imputar'),
+  running: msg('En curso'),
 };
 
 /** Formats seconds as human-readable Spanish duration ("6 h 09 min", "2 h", "54 min"). */
@@ -278,13 +279,13 @@ export function buildDayTimeline({
       startLabel,
       endLabel,
       seconds,
-      title: `Fichado · ${startLabel}–${endLabel ?? 'en curso'} · ${formatReadableDuration(seconds)}`,
+      title: `Fichado · ${startLabel}–${endLabel ?? tx('en curso')} · ${formatReadableDuration(seconds)}`,
     };
   });
 
   const entryBlocks: TimelineEntryBlock[] = rawEntries.map((item) => {
     const startLabel = formatTimeShort(item.startMs, zone);
-    const endLabel = item.running ? 'en curso' : formatTimeShort(item.endMs, zone);
+    const endLabel = item.running ? tx('en curso') : formatTimeShort(item.endMs, zone);
     const seconds = (item.endMs - item.startMs) / 1000;
     return {
       ...item,
@@ -332,7 +333,11 @@ export function buildDayTimeline({
       startLabel,
       endLabel,
       seconds,
-      title: `Fichado sin parte · ${startLabel}–${endLabel} · ${formatReadableDuration(seconds)}`,
+      title: tx('Fichado sin parte · {{0}}–{{1}} · {{2}}', {
+        0: startLabel,
+        1: endLabel,
+        2: formatReadableDuration(seconds),
+      }),
     };
   });
 
@@ -346,19 +351,19 @@ export function buildDayTimeline({
   const summaryParts: string[] = [];
   if (attendanceBlocks.length) {
     const ranges = attendanceBlocks
-      .map((item) => `${item.startLabel}–${item.endLabel ?? 'en curso'}`)
+      .map((item) => `${item.startLabel}–${item.endLabel ?? tx('en curso')}`)
       .join(', ');
     summaryParts.push(`Fichado ${ranges}`);
   } else {
-    summaryParts.push('Sin fichajes');
+    summaryParts.push(tx('Sin fichajes'));
   }
   summaryParts.push(
-    entryBlocks.length ? `partes ${formatReadableDuration(entriesSeconds)}` : 'sin partes',
+    entryBlocks.length ? `partes ${formatReadableDuration(entriesSeconds)}` : tx('sin partes'),
   );
   if (attendanceBlocks.length) {
     summaryParts.push(
       unimputedSeconds >= 60
-        ? `sin parte ${formatReadableDuration(unimputedSeconds)}`
+        ? tx('sin parte {{0}}', { 0: formatReadableDuration(unimputedSeconds) })
         : 'todo imputado',
     );
   }

@@ -5,6 +5,7 @@ import { Button } from '../shared/ui/Button';
 import { Notice } from '../shared/ui/Panel';
 import { paths } from './paths';
 import { safeReturnTo } from '../features/auth/returnTo';
+import { tx } from '../i18n/tx';
 
 export function RequireAuth({ onboarding = false }: { onboarding?: boolean }) {
   const auth = useAuth();
@@ -15,7 +16,7 @@ export function RequireAuth({ onboarding = false }: { onboarding?: boolean }) {
   if (auth.loading)
     return (
       <div className="route-loading" role="status">
-        Comprobando tu sesión…
+        {tx('Comprobando tu sesión…')}
       </div>
     );
   if (!auth.user)
@@ -24,18 +25,18 @@ export function RequireAuth({ onboarding = false }: { onboarding?: boolean }) {
   if (workspace.isLoading)
     return (
       <div className="route-loading" role="status">
-        Cargando tu espacio de trabajo…
+        {tx('Cargando tu espacio de trabajo…')}
       </div>
     );
   if (!workspace.data)
     return (
       <main className="onboarding-container page-stack">
         <div role="alert">
-          <Notice title="No se pudo cargar tu espacio">
-            {workspace.error?.message ?? 'Tu perfil todavía no está disponible.'}
+          <Notice title={tx('No se pudo cargar tu espacio')}>
+            {workspace.error?.message ?? tx('Tu perfil todavía no está disponible.')}
           </Notice>
         </div>
-        <Button onClick={() => void workspace.reload()}>Volver a intentar</Button>
+        <Button onClick={() => void workspace.reload()}>{tx('Volver a intentar')}</Button>
       </main>
     );
   if (!onboarding && !workspace.data.profile.onboarding_completado)

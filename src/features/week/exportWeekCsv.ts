@@ -1,6 +1,7 @@
 import { downloadCsv } from '../../lib/export';
 import { groupRounding } from '../timesheet/timesheet.model';
 import type { WeekBlock } from './week.model';
+import { tx } from '../../i18n/tx.ts';
 
 /**
  * One row per entry. «Imputado Odoo» is what the app shows and sends: each Odoo
@@ -32,7 +33,7 @@ export function exportWeekCsv(monday: string, entries: readonly WeekBlock[]) {
       'Fin exacto',
       'Zona horaria',
       'Real (s)',
-      'Imputado por parte (s)',
+      tx('Imputado por parte (s)'),
       'Imputado Odoo (s)',
       'Redondeo (min)',
       'Descripción',
@@ -57,7 +58,7 @@ export function exportWeekCsv(monday: string, entries: readonly WeekBlock[]) {
         first ? groupRounding(groups.get(key) ?? []).loggedSeconds : null,
         entry.intervalo_redondeo_minutos,
         entry.descripcion,
-        entry.fin_en ? 'Finalizado' : 'En curso',
+        entry.fin_en ? 'Finalizado' : tx('En curso'),
       ];
     }),
   );

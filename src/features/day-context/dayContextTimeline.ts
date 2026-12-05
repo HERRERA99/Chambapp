@@ -3,6 +3,7 @@
 import { DateTime } from 'luxon';
 import type { DayContext } from '../../domain/dayContext.ts';
 import { formatReadableDuration, formatTimeShort } from '../week/components/dayTimeline.model.ts';
+import { tx } from '../../i18n/tx.ts';
 
 export const DAY_BLOCK_ITEM_MIN_HEIGHT_PX = 28;
 export const DAY_BLOCK_ITEM_MAX_HEIGHT_PX = 120;
@@ -282,7 +283,7 @@ export function buildDayContextTimeline(
       end: isOpenSegment ? null : formatTimeShort(segEndMs, context.zone),
       seconds,
       durationLabel: formatReadableDuration(seconds),
-      title: 'Este parte',
+      title: tx('Este parte'),
       ...(isOpenSegment ? { open: true } : {}),
       ...(overlap ? { overlap: true } : {}),
       heightPx: computeItemHeightPx(seconds),
@@ -362,7 +363,7 @@ export function buildDayContextTimeline(
           end: formatTimeShort(part.endMs, context.zone),
           seconds,
           durationLabel: formatReadableDuration(seconds),
-          title: 'Descanso',
+          title: tx('Descanso'),
           heightPx: computeItemHeightPx(seconds),
         });
       }
@@ -381,7 +382,7 @@ export function buildDayContextTimeline(
         end: formatTimeShort(gap.endMs, context.zone),
         seconds,
         durationLabel: formatReadableDuration(seconds),
-        title: 'Sin imputar',
+        title: tx('Sin imputar'),
         heightPx: computeItemHeightPx(seconds),
       });
     }
@@ -404,7 +405,7 @@ export function buildDayContextTimeline(
       seconds,
       durationLabel,
       items,
-      ariaLabel: `Fichaje ${start}–${end ?? 'en curso'}, ${durationLabel}`,
+      ariaLabel: `Fichaje ${start}–${end ?? tx('en curso')}, ${durationLabel}`,
     };
   });
 
@@ -492,8 +493,8 @@ export function buildDayContextTimeline(
       items: outsideItems,
       ariaLabel:
         open && seconds < MIN_GAP_SECONDS
-          ? 'Fuera de fichaje'
-          : `Fuera de fichaje, ${durationLabel}`,
+          ? tx('Fuera de fichaje')
+          : tx('Fuera de fichaje, {{0}}', { 0: durationLabel }),
     });
   }
 

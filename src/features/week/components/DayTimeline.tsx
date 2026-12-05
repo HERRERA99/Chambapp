@@ -1,5 +1,6 @@
 import type { DayTimelineModel, TimelineEntryStatus } from './dayTimeline.model';
 import { ENTRY_STATUS_LABEL } from './dayTimeline.model';
+import { tx } from '../../../i18n/tx';
 
 /** Narrowest bar (in % of the axis) that still shows its task name. */
 const LABEL_MIN_PERCENT = 6;
@@ -29,24 +30,24 @@ export function DayTimeline({
       <div className="day-timeline__legend" aria-hidden="true">
         <span>
           <i className="day-timeline__swatch day-timeline__swatch--attendance" />
-          Fichado
+          {tx('Fichado')}
         </span>
         {STATUS_ORDER.filter((status) => statuses.has(status)).map((status) => (
           <span key={status}>
             <i className={`day-timeline__swatch day-timeline__swatch--${status}`} />
-            {ENTRY_STATUS_LABEL[status]}
+            {tx(ENTRY_STATUS_LABEL[status])}
           </span>
         ))}
         {timeline.breaks.length ? (
           <span>
             <i className="day-timeline__swatch day-timeline__swatch--break" />
-            Descanso
+            {tx('Descanso')}
           </span>
         ) : null}
         {timeline.unimputedSeconds >= 60 ? (
           <span>
             <i className="day-timeline__swatch day-timeline__swatch--gap" />
-            Sin parte
+            {tx('Sin parte')}
           </span>
         ) : null}
       </div>
@@ -69,7 +70,7 @@ export function DayTimeline({
               key={block.id}
               className={`day-timeline__attendance ${block.open ? 'day-timeline__attendance--open' : ''}`}
               style={{ left: `${block.leftPercent}%`, width: `${block.widthPercent}%` }}
-              title={block.title}
+              title={tx(block.title)}
             />
           ))}
           {timeline.gaps.map((gap) => (
@@ -77,7 +78,7 @@ export function DayTimeline({
               key={`${gap.startMs}-${gap.endMs}`}
               className="day-timeline__gap"
               style={{ left: `${gap.leftPercent}%`, width: `${gap.widthPercent}%` }}
-              title={gap.title}
+              title={tx(gap.title)}
             />
           ))}
           {timeline.breaks.map((item) => (
@@ -85,7 +86,7 @@ export function DayTimeline({
               key={`break-${item.startMs}`}
               className="day-timeline__break"
               style={{ left: `${item.leftPercent}%`, width: `${item.widthPercent}%` }}
-              title={item.title}
+              title={tx(item.title)}
             />
           ))}
           {timeline.entries.map((entry) => {
@@ -106,7 +107,7 @@ export function DayTimeline({
                 key={entry.id}
                 className={classes}
                 style={{ left: `${entry.leftPercent}%`, width: `${entry.widthPercent}%` }}
-                title={entry.title}
+                title={tx(entry.title)}
                 onMouseEnter={() => onHoverGroup?.(entry.group)}
                 onMouseLeave={() => onHoverGroup?.(null)}
                 onClick={() => (entry.group ? onSelectGroup?.(entry.group) : undefined)}
@@ -128,7 +129,7 @@ export function DayTimeline({
                 className={`day-timeline__tick day-timeline__tick--${align} mono`}
                 style={{ left: `${tick.leftPercent}%` }}
               >
-                {tick.label}
+                {tx(tick.label)}
               </span>
             );
           })}

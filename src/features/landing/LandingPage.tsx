@@ -24,6 +24,11 @@ import { OpenSourceSection } from './components/OpenSourceSection';
 import { NewsSection } from './components/NewsSection';
 import { REPOSITORY_URL } from '../../lib/project';
 import './landing.css';
+import { tx } from '../../i18n/tx';
+import i18next from 'i18next';
+import { setLanguage } from '../../i18n';
+import { isLanguage } from '../../i18n/languages';
+import { LanguageSelect } from '../../i18n/LanguageSelect';
 
 function LandingContent() {
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -33,7 +38,7 @@ function LandingContent() {
   return (
     <div className="landing">
       <a className="skip-link" href="#landing-main">
-        Saltar al contenido
+        {tx('Saltar al contenido')}
       </a>
       <LivingBackground />
       <m.div
@@ -47,44 +52,44 @@ function LandingContent() {
           <nav
             id="landing-navigation"
             className={`landing-nav ${mobileMenu ? 'landing-nav--open' : ''}`}
-            aria-label="Navegación pública"
+            aria-label={tx('Navegación pública')}
           >
             <a href="#novedades" onClick={() => setMobileMenu(false)}>
-              Novedades <span className="landing-new">Nuevo</span>
+              {tx('Novedades')} <span className="landing-new">{tx('Nuevo')}</span>
             </a>
             <a href="#video" onClick={() => setMobileMenu(false)}>
-              Vídeo
+              {tx('Vídeo')}
             </a>
             <a href="#producto" onClick={() => setMobileMenu(false)}>
-              El producto
+              {tx('El producto')}
             </a>
             <a href="#tu-tiempo" onClick={() => setMobileMenu(false)}>
-              Tu tiempo
+              {tx('Tu tiempo')}
             </a>
             <a href="#tu-semana" onClick={() => setMobileMenu(false)}>
-              Tu semana
+              {tx('Tu semana')}
             </a>
             <a href="#extension" onClick={() => setMobileMenu(false)}>
-              Extensión
+              {tx('Extensión')}
             </a>
             <a href="#open-source" onClick={() => setMobileMenu(false)}>
-              Código abierto
+              {tx('Código abierto')}
             </a>
             <Link className="landing-nav__mobile-login" to="/login">
-              Iniciar sesión
+              {tx('Iniciar sesión')}
             </Link>
           </nav>
           <div className="landing-header__actions">
             <Link to="/login" className="landing-login">
-              Iniciar sesión <Icon name="up" size={13} />
+              {tx('Iniciar sesión')} <Icon name="up" size={13} />
             </Link>
             <ButtonLink to="/registro" variant="primary">
-              Crear cuenta <Icon name="arrow" size={14} />
+              {tx('Crear cuenta')} <Icon name="arrow" size={14} />
             </ButtonLink>
             <IconButton
               icon={mobileMenu ? 'close' : 'menu'}
               className="landing-menu"
-              label={mobileMenu ? 'Cerrar menú' : 'Abrir menú'}
+              label={mobileMenu ? tx('Cerrar menú') : tx('Abrir menú')}
               aria-expanded={mobileMenu}
               aria-controls="landing-navigation"
               onClick={() => setMobileMenu((value) => !value)}
@@ -101,7 +106,7 @@ function LandingContent() {
               transition={{ duration: 0.6 }}
               className="landing-kicker"
             >
-              <span className="landing-kicker__dot" /> Tu jornada, a tu ritmo
+              <span className="landing-kicker__dot" /> {tx('Tu jornada, a tu ritmo')}
             </m.div>
             <h1>
               <m.span
@@ -109,7 +114,7 @@ function LandingContent() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
               >
-                Cada minuto.
+                {tx('Cada minuto.')}
               </m.span>
               <m.span
                 className="landing-gradient-text"
@@ -117,7 +122,7 @@ function LandingContent() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.8, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
               >
-                En su sitio.
+                {tx('En su sitio.')}
               </m.span>
             </h1>
             <m.p
@@ -126,9 +131,9 @@ function LandingContent() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.7, delay: 0.35 }}
             >
-              Ficha tu jornada. Dale contexto a tus horas.
-              <br className="landing-desktop-break" /> Y termina la semana sabiendo dónde estuvo tu
-              tiempo.
+              {tx('Ficha tu jornada. Dale contexto a tus horas.')}
+              <br className="landing-desktop-break" />{' '}
+              {tx('Y termina la semana sabiendo dónde estuvo tu tiempo.')}
             </m.p>
             <m.div
               className="landing-hero__actions"
@@ -137,13 +142,13 @@ function LandingContent() {
               transition={{ duration: 0.7, delay: 0.45 }}
             >
               <ButtonLink to="/registro" variant="primary">
-                Empieza con Chambapp <Icon name="arrow" size={17} />
+                {tx('Empieza con Chambapp')} <Icon name="arrow" size={17} />
               </ButtonLink>
               <a href="#demo" className="landing-demo-link">
                 <span>
                   <Icon name="play" size={13} />
                 </span>{' '}
-                Prueba cómo funciona
+                {tx('Prueba cómo funciona')}
               </a>
             </m.div>
             <m.div
@@ -153,13 +158,13 @@ function LandingContent() {
               transition={{ duration: 0.8, delay: 0.65 }}
             >
               <span>
-                <Icon name="check" size={13} /> Fichajes exactos
+                <Icon name="check" size={13} /> {tx('Fichajes exactos')}
               </span>
               <span>
-                <Icon name="check" size={13} /> Proyectos con contexto
+                <Icon name="check" size={13} /> {tx('Proyectos con contexto')}
               </span>
               <a href="#open-source">
-                <Icon name="github" size={13} /> Código abierto · también 100% local
+                <Icon name="github" size={13} /> {tx('Código abierto · también 100% local')}
               </a>
             </m.div>
           </div>
@@ -177,47 +182,49 @@ function LandingContent() {
                 <Icon name="verified" size={16} />
               </span>
               <div>
-                <strong>Cada segundo cuenta.</strong>
-                <small>El fichaje siempre es exacto.</small>
+                <strong>{tx('Cada segundo cuenta.')}</strong>
+                <small>{tx('El fichaje siempre es exacto.')}</small>
               </div>
             </div>
           </m.div>
           <div className="landing-hero__bottom">
-            <span className="mono">MENOS RECONSTRUIR. MÁS TRABAJAR.</span>
-            <a href="#producto" aria-label="Descubrir el producto">
+            <span className="mono">{tx('MENOS RECONSTRUIR. MÁS TRABAJAR.')}</span>
+            <a href="#producto" aria-label={tx('Descubrir el producto')}>
               <Icon name="down" size={18} />
             </a>
           </div>
         </section>
         <div
           className="landing-principles landing-container"
-          aria-label="Todo tu tiempo en un mismo lugar"
+          aria-label={tx('Todo tu tiempo en un mismo lugar')}
         >
           <span>
-            Una jornada.
+            {tx('Una jornada.')}
             <br />
-            <strong>Todo el contexto.</strong>
+            <strong>{tx('Todo el contexto.')}</strong>
           </span>
           {[
-            { icon: 'activity' as const, label: 'Entradas y salidas' },
-            { icon: 'timer' as const, label: 'Tiempo por tarea' },
-            { icon: 'coffee' as const, label: 'Descansos' },
+            { icon: 'activity' as const, label: tx('Entradas y salidas') },
+            { icon: 'timer' as const, label: tx('Tiempo por tarea') },
+            { icon: 'coffee' as const, label: tx('Descansos') },
             { icon: 'gauge' as const, label: '% imputado' },
-            { icon: 'calendar' as const, label: 'Tu semana' },
+            { icon: 'calendar' as const, label: tx('Tu semana') },
           ].map((item) => (
             <div key={item.label}>
               <Icon name={item.icon} size={19} />
-              <span>{item.label}</span>
+              <span>{tx(item.label)}</span>
             </div>
           ))}
         </div>
         <section id="video" className="landing-section landing-container">
           <Reveal className="landing-section__heading landing-section__heading--center">
-            <p className="landing-eyebrow">CHAMBAPP EN 90 SEGUNDOS</p>
+            <p className="landing-eyebrow">{tx('CHAMBAPP EN 90 SEGUNDOS')}</p>
             <h2>
-              Todo tu trabajo.
+              {tx('Todo tu trabajo.')}
               <br />
-              <span className="landing-muted-heading">En la nube, en local o en los dos.</span>
+              <span className="landing-muted-heading">
+                {tx('En la nube, en local o en los dos.')}
+              </span>
             </h2>
           </Reveal>
           <Reveal delay={0.1}>
@@ -227,40 +234,42 @@ function LandingContent() {
         <NewsSection />
         <section id="producto" className="landing-section landing-container">
           <Reveal className="landing-section__heading">
-            <p className="landing-eyebrow">TODO ENCAJA</p>
+            <p className="landing-eyebrow">{tx('TODO ENCAJA')}</p>
             <h2>
-              La jornada completa.
+              {tx('La jornada completa.')}
               <br />
-              <span className="landing-muted-heading">La historia de cada hora.</span>
+              <span className="landing-muted-heading">{tx('La historia de cada hora.')}</span>
             </h2>
             <p>
-              Del primer fichaje al último parte. Un espacio para trabajar, registrar y entender tu
-              tiempo.
+              {tx(
+                'Del primer fichaje al último parte. Un espacio para trabajar, registrar y entender tu tiempo.',
+              )}
             </p>
           </Reveal>
           <FeatureCards />
         </section>
         <section id="tu-tiempo" className="landing-section landing-container landing-time-section">
           <Reveal className="landing-section__heading">
-            <p className="landing-eyebrow">PRECISIÓN SIN COMPLICACIONES</p>
+            <p className="landing-eyebrow">{tx('PRECISIÓN SIN COMPLICACIONES')}</p>
             <h2>
-              El tiempo que trabajas.
+              {tx('El tiempo que trabajas.')}
               <br />
-              <span className="landing-muted-heading">El tiempo que imputas.</span>
+              <span className="landing-muted-heading">{tx('El tiempo que imputas.')}</span>
             </h2>
             <p>
-              Dos medidas, una visión clara. Tu jornada conserva cada segundo. Los partes de una
-              misma tarea y día se suman y se redondean una sola vez, igual que en Odoo.
+              {tx(
+                'Dos medidas, una visión clara. Tu jornada conserva cada segundo. Los partes de una misma tarea y día se suman y se redondean una sola vez, igual que en Odoo.',
+              )}
             </p>
             <div className="landing-time-facts">
               <span>
-                <Icon name="lock" size={16} /> Inicio y fin exactos
+                <Icon name="lock" size={16} /> {tx('Inicio y fin exactos')}
               </span>
               <span>
-                <Icon name="settings" size={16} /> Redondeo por tarea y día
+                <Icon name="settings" size={16} /> {tx('Redondeo por tarea y día')}
               </span>
               <span>
-                <Icon name="gauge" size={16} /> Porcentaje imputado
+                <Icon name="gauge" size={16} /> {tx('Porcentaje imputado')}
               </span>
             </div>
           </Reveal>
@@ -270,16 +279,16 @@ function LandingContent() {
         </section>
         <section id="tu-semana" className="landing-section landing-container">
           <Reveal className="landing-section__heading landing-section__heading--center">
-            <p className="landing-eyebrow">LEVANTA LA VISTA</p>
+            <p className="landing-eyebrow">{tx('LEVANTA LA VISTA')}</p>
             <h2>
-              Tu semana tiene un ritmo.
+              {tx('Tu semana tiene un ritmo.')}
               <br />
-              <span className="landing-muted-heading">Encuentra el tuyo.</span>
+              <span className="landing-muted-heading">{tx('Encuentra el tuyo.')}</span>
             </h2>
             <p>
-              Una sola página: fichado e imputado de cada día, su porcentaje con semáforo, el estado
-              en Odoo y el envío de la semana en un clic. Los festivos, vacaciones y asuntos propios
-              ajustan el objetivo solos.
+              {tx(
+                'Una sola página: fichado e imputado de cada día, su porcentaje con semáforo, el estado en Odoo y el envío de la semana en un clic. Los festivos, vacaciones y asuntos propios ajustan el objetivo solos.',
+              )}
             </p>
           </Reveal>
           <Reveal>
@@ -289,47 +298,53 @@ function LandingContent() {
         <section id="extension" className="landing-section landing-container">
           <Reveal className="landing-section__heading">
             <span className="landing-kicker">
-              <span className="landing-kicker__dot" /> Nuevo · Extensión de navegador
+              <span className="landing-kicker__dot" /> {tx('Nuevo · Extensión de navegador')}
             </span>
             <h2>
-              Odoo, Hera y tus contraseñas,
+              {tx('Odoo, Hera y tus contraseñas,')}
               <br />
-              <span className="landing-gradient-text">a un clic.</span>
+              <span className="landing-gradient-text">{tx('a un clic.')}</span>
             </h2>
             <p>
-              Chambapp sale de su pestaña: importa tareas de Odoo, envía la semana sin teclearla dos
-              veces, trae tus fichajes de Hera semana a semana y rellena tus accesos con la bóveda
-              cifrada. Para Chrome, Edge y Firefox (firmada por Mozilla).
+              {tx(
+                'Chambapp sale de su pestaña: importa tareas de Odoo, envía la semana sin teclearla dos veces, trae tus fichajes de Hera semana a semana y rellena tus accesos con la bóveda cifrada. Para Chrome, Edge y Firefox (firmada por Mozilla).',
+              )}
             </p>
           </Reveal>
           <ExtensionShowcase />
         </section>
         <section className="landing-workflow landing-container">
           <Reveal className="landing-workflow__intro">
-            <p className="landing-eyebrow">UN FLUJO NATURAL</p>
+            <p className="landing-eyebrow">{tx('UN FLUJO NATURAL')}</p>
             <h2>
-              Empieza el día.
+              {tx('Empieza el día.')}
               <br />
-              Sigue el hilo.
+              {tx('Sigue el hilo.')}
               <br />
-              <span className="landing-gradient-text">Cierra con claridad.</span>
+              <span className="landing-gradient-text">{tx('Cierra con claridad.')}</span>
             </h2>
           </Reveal>
           <div className="landing-workflow__steps">
             {[
               {
-                title: 'Entra en tu jornada',
-                text: 'Ficha la entrada o introduce la hora manualmente. Tu jornada empieza a contar.',
+                title: tx('Entra en tu jornada'),
+                text: tx(
+                  'Ficha la entrada o introduce la hora manualmente. Tu jornada empieza a contar.',
+                ),
                 icon: 'play' as const,
               },
               {
-                title: 'Trabaja con contexto',
-                text: 'Elige una tarea, inicia el cronómetro o registra un parte manual. Si algo se solapa o paras a descansar, Chambapp lo encaja.',
+                title: tx('Trabaja con contexto'),
+                text: tx(
+                  'Elige una tarea, inicia el cronómetro o registra un parte manual. Si algo se solapa o paras a descansar, Chambapp lo encaja.',
+                ),
                 icon: 'tasks' as const,
               },
               {
-                title: 'Mira el día completo',
-                text: 'Ficha la salida, revisa el % imputado del día y envía la semana a Odoo cuando cuadre.',
+                title: tx('Mira el día completo'),
+                text: tx(
+                  'Ficha la salida, revisa el % imputado del día y envía la semana a Odoo cuando cuadre.',
+                ),
                 icon: 'verified' as const,
               },
             ].map((step, index) => (
@@ -337,8 +352,8 @@ function LandingContent() {
                 <span className="landing-workflow__number mono">0{index + 1}</span>
                 <div>
                   <Icon name={step.icon} size={19} />
-                  <h3>{step.title}</h3>
-                  <p>{step.text}</p>
+                  <h3>{tx(step.title)}</h3>
+                  <p>{tx(step.text)}</p>
                 </div>
               </Reveal>
             ))}
@@ -349,41 +364,47 @@ function LandingContent() {
           <section className="landing-cta">
             <div className="landing-cta__orb" aria-hidden="true" />
             <span className="landing-kicker">
-              <span className="landing-kicker__dot" /> Tu espacio. Tu tiempo.
+              <span className="landing-kicker__dot" /> {tx('Tu espacio. Tu tiempo.')}
             </span>
             <h2>
-              Recupera el hilo
+              {tx('Recupera el hilo')}
               <br />
-              de tu tiempo.
+              {tx('de tu tiempo.')}
             </h2>
-            <p>Una jornada más clara empieza por saber dónde van tus horas.</p>
+            <p>{tx('Una jornada más clara empieza por saber dónde van tus horas.')}</p>
             <div className="landing-hero__actions">
               <ButtonLink to="/registro" variant="primary">
-                Crear mi cuenta <Icon name="arrow" size={17} />
+                {tx('Crear mi cuenta')} <Icon name="arrow" size={17} />
               </ButtonLink>
               <ButtonLink to="/login" variant="ghost">
-                Ya tengo cuenta
+                {tx('Ya tengo cuenta')}
               </ButtonLink>
             </div>
             <span className="landing-cta__footnote">
-              Proyectos, tareas, fichajes y partes. En un mismo lugar.
+              {tx('Proyectos, tareas, fichajes y partes. En un mismo lugar.')}
             </span>
           </section>
         </Reveal>
       </main>
       <footer className="landing-footer landing-container">
         <Brand />
-        <p>© Chambapp · Cada minuto, en su sitio. Código abierto para uso no comercial.</p>
+        <p>{tx('© Chambapp · Cada minuto, en su sitio. Código abierto para uso no comercial.')}</p>
         <div>
           <a href={REPOSITORY_URL} target="_blank" rel="noreferrer">
-            GitHub
+            {tx('GitHub')}
           </a>
-          <Link to="/login">Iniciar sesión</Link>
+          <Link to="/login">{tx('Iniciar sesión')}</Link>
+          <LanguageSelect
+            className="landing-footer__language"
+            id="idioma-landing"
+            value={isLanguage(i18next.language) ? i18next.language : 'es'}
+            onChange={(language) => void setLanguage(language)}
+          />
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: reduced ? 'instant' : 'smooth' })}
           >
-            Volver arriba <Icon name="up" size={13} />
+            {tx('Volver arriba')} <Icon name="up" size={13} />
           </button>
         </div>
       </footer>

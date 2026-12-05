@@ -21,6 +21,7 @@ import type { BrowserKind, DownloadState, PackageInfo } from './extensionDownloa
 import './extension.css';
 import { isLocalEdition } from '../../lib/edition';
 import { DEFAULT_LOCAL_ORIGIN } from '../../lib/localUser';
+import { msg, tx } from '../../i18n/tx';
 
 type StepId =
   | 'download'
@@ -42,29 +43,29 @@ const step = (id: StepId, title: string, short: string, icon: IconName): Step =>
   icon,
 });
 const common = {
-  signin: step('signin', 'Fíjala e inicia sesión', 'Sesión', 'user'),
-  odoo: step('odoo', 'Conecta tu Odoo', 'Odoo', 'settings'),
-  done: step('done', '¡Todo listo!', 'Listo', 'verified'),
+  signin: step('signin', msg('Fíjala e inicia sesión'), msg('Sesión'), 'user'),
+  odoo: step('odoo', msg('Conecta tu Odoo'), msg('Odoo'), 'settings'),
+  done: step('done', msg('¡Todo listo!'), msg('Listo'), 'verified'),
 };
 
 /** Steps for each browser: Chrome and Edge load a folder; Firefox installs the .xpi. */
 function stepsFor(browser: BrowserKind, firefoxSigned: boolean): Step[] {
   if (browser === 'firefox')
     return [
-      step('download', 'Descarga la extensión', 'Descargar', 'download'),
+      step('download', tx('Descarga la extensión'), 'Descargar', 'download'),
       firefoxSigned
-        ? step('firefox-install', 'Acepta la instalación', 'Instalar', 'shield')
-        : step('firefox-temporary', 'Cárgala como complemento temporal', 'Cargar', 'up'),
+        ? step('firefox-install', tx('Acepta la instalación'), 'Instalar', 'shield')
+        : step('firefox-temporary', tx('Cárgala como complemento temporal'), 'Cargar', 'up'),
       common.signin,
       common.odoo,
       common.done,
     ];
   return [
-    step('download', 'Descarga la extensión', 'Descargar', 'download'),
-    step('unzip', 'Descomprímela en una carpeta fija', 'Descomprimir', 'folder'),
-    step('open', 'Abre la página de extensiones', 'Extensiones', 'globe'),
-    step('developer', 'Activa el modo de desarrollador', 'Modo dev', 'code'),
-    step('load', 'Carga la carpeta descomprimida', 'Cargar', 'up'),
+    step('download', tx('Descarga la extensión'), 'Descargar', 'download'),
+    step('unzip', tx('Descomprímela en una carpeta fija'), 'Descomprimir', 'folder'),
+    step('open', tx('Abre la página de extensiones'), 'Extensiones', 'globe'),
+    step('developer', tx('Activa el modo de desarrollador'), 'Modo dev', 'code'),
+    step('load', tx('Carga la carpeta descomprimida'), 'Cargar', 'up'),
     common.signin,
     common.odoo,
     common.done,
@@ -72,9 +73,9 @@ function stepsFor(browser: BrowserKind, firefoxSigned: boolean): Step[] {
 }
 
 const browserNames: Record<BrowserKind, string> = {
-  chrome: 'Google Chrome',
-  edge: 'Microsoft Edge',
-  firefox: 'Mozilla Firefox',
+  chrome: msg('Google Chrome'),
+  edge: msg('Microsoft Edge'),
+  firefox: msg('Mozilla Firefox'),
 };
 
 function Live({ ok, okText, waitText }: { ok: boolean; okText: string; waitText: string }) {
@@ -101,7 +102,7 @@ function Copy({ text }: { text: string }) {
           });
         }}
       >
-        {copied ? 'Copiado' : 'Copiar'}
+        {copied ? tx('Copiado') : tx('Copiar')}
       </Button>
     </span>
   );
@@ -129,16 +130,18 @@ function Detected({ onReload }: { onReload: () => void }) {
     <>
       <Live
         ok={extension.available}
-        okText={`¡Extensión detectada! Versión ${extension.version}.`}
-        waitText="Esperando a la extensión… Esta página la detecta sola en cuanto la instales."
+        okText={tx('¡Extensión detectada! Versión {{0}}.', { 0: extension.version })}
+        waitText={tx(
+          'Esperando a la extensión… Esta página la detecta sola en cuanto la instales.',
+        )}
       />
       {!extension.available ? (
         <p className="field__hint">
-          ¿Ya la instalaste y no aparece?{' '}
+          {tx('¿Ya la instalaste y no aparece?')}{' '}
           <button type="button" className="text-button" onClick={onReload}>
-            Recarga esta página
+            {tx('Recarga esta página')}
           </button>{' '}
-          (el tutorial seguirá en este paso).
+          {tx('(el tutorial seguirá en este paso).')}
         </p>
       ) : null}
     </>
@@ -171,30 +174,35 @@ function StepBody({
       return (
         <>
           <p>
-            La extensión para <strong>{browserNames[browser]}</strong> se descarga como{' '}
-            <code className="mono">{fileName}</code>.
+            {tx('La extensión para')} <strong>{tx(browserNames[browser])}</strong>{' '}
+            {tx('se descarga como')} <code className="mono">{fileName}</code>.
             {firefox && info?.firefoxSigned
-              ? ' Está firmada por Mozilla: Firefox te pedirá permiso para instalarla en cuanto pulses el botón.'
+              ? tx(
+                  ' Está firmada por Mozilla: Firefox te pedirá permiso para instalarla en cuanto pulses el botón.',
+                )
               : ''}
           </p>
           {firefox && info && !info.firefoxSigned ? (
             <p className="ext-live" role="note">
               <span className="ext-live__dot" aria-hidden="true" />
-              Esta versión aún no está firmada por Mozilla: solo se puede cargar como complemento
-              temporal, que Firefox quita al cerrarse.
+              {tx(
+                'Esta versión aún no está firmada por Mozilla: solo se puede cargar como complemento temporal, que Firefox quita al cerrarse.',
+              )}
             </p>
           ) : null}
           {download.status === 'started' ? (
             <p className="ext-live ext-live--ok" role="status">
               <span className="ext-live__dot" aria-hidden="true" />
               {firefox && info?.firefoxSigned
-                ? 'Descarga iniciada. Si Firefox muestra «Firefox impidió que este sitio instalara software», pulsa «Continuar con la instalación».'
-                : 'Descarga iniciada. Búscala en la carpeta Descargas.'}
+                ? tx(
+                    'Descarga iniciada. Si Firefox muestra «Firefox impidió que este sitio instalara software», pulsa «Continuar con la instalación».',
+                  )
+                : tx('Descarga iniciada. Búscala en la carpeta Descargas.')}
             </p>
           ) : download.status === 'starting' ? (
             <p className="ext-live" role="status">
               <span className="ext-live__dot" aria-hidden="true" />
-              Preparando la descarga…
+              {tx('Preparando la descarga…')}
             </p>
           ) : download.status === 'error' ? (
             <p className="form-error" role="alert">
@@ -209,14 +217,17 @@ function StepBody({
               onClick={onDownload}
             >
               {download.status === 'started'
-                ? 'Descargar otra vez'
-                : `Descargar para ${browserNames[browser]}`}
+                ? tx('Descargar otra vez')
+                : tx('Descargar para {{0}}', { 0: browserNames[browser] })}
             </Button>
           </div>
           {extension.available ? (
             <Live
               ok
-              okText={`Ya tienes la extensión instalada (v${extension.version}). Solo necesitas descargarla para actualizarla.`}
+              okText={tx(
+                'Ya tienes la extensión instalada (v{{0}}). Solo necesitas descargarla para actualizarla.',
+                { 0: extension.version },
+              )}
               waitText=""
             />
           ) : null}
@@ -226,29 +237,31 @@ function StepBody({
       return (
         <>
           <p>
-            Haz clic derecho sobre el archivo, elige <strong>Extraer todo…</strong> y guárdalo en
-            una carpeta que no vayas a borrar, por ejemplo <code className="mono">Documentos</code>.
-            El navegador carga la extensión desde ahí cada vez que se abre.
+            {tx('Haz clic derecho sobre el archivo, elige')} <strong>{tx('Extraer todo…')}</strong>{' '}
+            {tx('y guárdalo en una carpeta que no vayas a borrar, por ejemplo')}{' '}
+            <code className="mono">{tx('Documentos')}</code>
+            {tx('. El navegador carga la extensión desde ahí cada vez que se abre.')}
           </p>
-          <Mock label={`Carpeta ${EXTENSION_FOLDER} con manifest.json dentro`}>
+          <Mock label={tx('Carpeta {{0}} con manifest.json dentro', { 0: EXTENSION_FOLDER })}>
             <div className="ext-tree">
               <span>
-                <Icon name="folder" size={14} /> Documentos
+                <Icon name="folder" size={14} /> {tx('Documentos')}
               </span>
               <span className="ext-tree__item ext-tree__item--accent">
                 <Icon name="folder" size={14} /> {EXTENSION_FOLDER}
               </span>
               <span className="ext-tree__item ext-tree__item--deep">
-                <Icon name="file" size={14} /> manifest.json
+                <Icon name="file" size={14} /> {tx('manifest.json')}
               </span>
               <span className="ext-tree__item ext-tree__item--deep dim">
-                <Icon name="folder" size={14} /> assets · content · icons …
+                <Icon name="folder" size={14} /> {tx('assets · content · icons …')}
               </span>
             </div>
           </Mock>
           <p className="field__hint">
-            Si la mueves o la borras, la extensión dejará de funcionar y tendrás que cargarla de
-            nuevo.
+            {tx(
+              'Si la mueves o la borras, la extensión dejará de funcionar y tendrás que cargarla de nuevo.',
+            )}
           </p>
         </>
       );
@@ -256,12 +269,13 @@ function StepBody({
       return (
         <>
           <p>
-            Copia esta dirección, ábrela en una pestaña nueva y pulsa Intro. Por seguridad, el
-            navegador no deja abrir estas páginas desde un enlace.
+            {tx(
+              'Copia esta dirección, ábrela en una pestaña nueva y pulsa Intro. Por seguridad, el navegador no deja abrir estas páginas desde un enlace.',
+            )}
           </p>
           <Copy text={extensionsPage(browser)} />
           <p className="field__hint">
-            También llegas desde el menú{' '}
+            {tx('También llegas desde el menú')}{' '}
             <MenuPath
               parts={
                 edge
@@ -277,17 +291,17 @@ function StepBody({
       return (
         <>
           <p>
-            Activa <strong>Modo de desarrollador</strong>.{' '}
+            {tx('Activa')} <strong>{tx('Modo de desarrollador')}</strong>.{' '}
             {edge
-              ? 'En Edge está en el panel de la izquierda, abajo.'
-              : 'En Chrome está arriba a la derecha.'}{' '}
-            Así puedes instalar extensiones que no vienen de la tienda.
+              ? tx('En Edge está en el panel de la izquierda, abajo.')
+              : tx('En Chrome está arriba a la derecha.')}{' '}
+            {tx('Así puedes instalar extensiones que no vienen de la tienda.')}
           </p>
-          <Mock label="Interruptor de modo de desarrollador activado">
+          <Mock label={tx('Interruptor de modo de desarrollador activado')}>
             <div className={`ext-devmode ${edge ? 'ext-devmode--edge' : ''}`}>
-              <span>Extensiones</span>
+              <span>{tx('Extensiones')}</span>
               <span className="ext-toggle">
-                Modo de desarrollador <i />
+                {tx('Modo de desarrollador')} <i />
               </span>
             </div>
           </Mock>
@@ -297,20 +311,20 @@ function StepBody({
       return (
         <>
           <p>
-            Pulsa <strong>Cargar descomprimida</strong> y elige la carpeta{' '}
-            <code className="mono">{EXTENSION_FOLDER}</code> (la que contiene{' '}
-            <code className="mono">manifest.json</code>).
+            {tx('Pulsa')} <strong>{tx('Cargar descomprimida')}</strong> {tx('y elige la carpeta')}{' '}
+            <code className="mono">{EXTENSION_FOLDER}</code> {tx('(la que contiene')}{' '}
+            <code className="mono">{tx('manifest.json')}</code>).
           </p>
-          <Mock label="Botón Cargar descomprimida y la extensión Chambapp cargada">
+          <Mock label={tx('Botón Cargar descomprimida y la extensión Chambapp cargada')}>
             <div className="ext-load">
               <span className="ext-load__button">
-                <Icon name="up" size={13} /> Cargar descomprimida
+                <Icon name="up" size={13} /> {tx('Cargar descomprimida')}
               </span>
               <span className="ext-load__card">
                 <img src="/brand/favicon.svg" alt="" width={22} height={22} />
                 <span>
-                  <strong>Chambapp</strong>
-                  <small>Importa tareas de Odoo, envía partes y rellena contraseñas.</small>
+                  <strong>{tx('Chambapp')}</strong>
+                  <small>{tx('Importa tareas de Odoo, envía partes y rellena contraseñas.')}</small>
                 </span>
               </span>
             </div>
@@ -322,29 +336,33 @@ function StepBody({
       return (
         <>
           <p>
-            Firefox pregunta <strong>«¿Añadir Chambapp?»</strong> y muestra los permisos y los datos
-            que la extensión envía a tu cuenta de Chambapp (acceso, correo y contenido de las tareas
-            de Odoo). Pulsa <strong>Añadir</strong>.
+            {tx('Firefox pregunta')} <strong>{tx('«¿Añadir Chambapp?»')}</strong>{' '}
+            {tx(
+              'y muestra los permisos y los datos que la extensión envía a tu cuenta de Chambapp (acceso, correo y contenido de las tareas de Odoo). Pulsa',
+            )}{' '}
+            <strong>{tx('Añadir')}</strong>.
           </p>
-          <Mock label="Diálogo de Firefox para añadir la extensión Chambapp">
+          <Mock label={tx('Diálogo de Firefox para añadir la extensión Chambapp')}>
             <div className="ext-firefox-prompt">
               <span className="ext-firefox-prompt__title">
                 <img src="/brand/favicon.svg" alt="" width={18} height={18} />
-                ¿Añadir Chambapp?
+                {tx('¿Añadir Chambapp?')}
               </span>
               <span className="dim">
-                Necesita permiso para acceder a tus datos de algunos sitios…
+                {tx('Necesita permiso para acceder a tus datos de algunos sitios…')}
               </span>
               <span className="ext-firefox-prompt__actions">
-                <i>Cancelar</i>
-                <b>Añadir</b>
+                <i>{tx('Cancelar')}</i>
+                <b>{tx('Añadir')}</b>
               </span>
             </div>
           </Mock>
           <p className="field__hint">
-            ¿Se descargó el archivo en vez de preguntar? Arrástralo a una ventana de Firefox, o en{' '}
-            <code className="mono">about:addons</code> pulsa el engranaje y elige «Instalar
-            complemento desde archivo…».
+            {tx(
+              '¿Se descargó el archivo en vez de preguntar? Arrástralo a una ventana de Firefox, o en',
+            )}{' '}
+            <code className="mono">{tx('about:addons')}</code>{' '}
+            {tx('pulsa el engranaje y elige «Instalar complemento desde archivo…».')}
           </p>
           <Detected onReload={onReload} />
         </>
@@ -353,15 +371,16 @@ function StepBody({
       return (
         <>
           <p>
-            Abre esta dirección en una pestaña nueva, pulsa{' '}
-            <strong>Cargar complemento temporal…</strong> y elige{' '}
-            <code className="mono">chambapp-extension-firefox.xpi</code>.
+            {tx('Abre esta dirección en una pestaña nueva, pulsa')}{' '}
+            <strong>{tx('Cargar complemento temporal…')}</strong> {tx('y elige')}{' '}
+            <code className="mono">{tx('chambapp-extension-firefox.xpi')}</code>.
           </p>
           <Copy text={FIREFOX_DEBUGGING} />
           <p className="ext-live" role="note">
             <span className="ext-live__dot" aria-hidden="true" />
-            Un complemento temporal desaparece al cerrar Firefox. La versión firmada se instala de
-            forma permanente con un clic.
+            {tx(
+              'Un complemento temporal desaparece al cerrar Firefox. La versión firmada se instala de forma permanente con un clic.',
+            )}
           </p>
           <Detected onReload={onReload} />
         </>
@@ -371,22 +390,27 @@ function StepBody({
         <>
           <p>
             {firefox
-              ? 'Pulsa el icono de la pieza de puzle de la barra, abre el engranaje de Chambapp y elige «Fijar a la barra de herramientas».'
-              : 'Pulsa el icono de la pieza de puzle de la barra del navegador y fija Chambapp con la chincheta.'}{' '}
+              ? tx(
+                  'Pulsa el icono de la pieza de puzle de la barra, abre el engranaje de Chambapp y elige «Fijar a la barra de herramientas».',
+                )
+              : tx(
+                  'Pulsa el icono de la pieza de puzle de la barra del navegador y fija Chambapp con la chincheta.',
+                )}{' '}
             {isLocalEdition ? (
               <>
-                Después abre la extensión: se conecta sola con Chambapp local en{' '}
-                <code className="mono">{DEFAULT_LOCAL_ORIGIN}</code>. Si usas otro puerto, cámbialo
-                en <MenuPath parts={['⋯', 'Ajustes', 'Conexión']} />.
+                {tx('Después abre la extensión: se conecta sola con Chambapp local en')}{' '}
+                <code className="mono">{DEFAULT_LOCAL_ORIGIN}</code>
+                {tx('. Si usas otro puerto, cámbialo en')}{' '}
+                <MenuPath parts={['⋯', 'Ajustes', 'Conexión']} />.
               </>
             ) : (
               <>
-                Después abre la extensión e inicia sesión con <strong>la misma cuenta</strong> que
-                usas aquí.
+                {tx('Después abre la extensión e inicia sesión con')}{' '}
+                <strong>{tx('la misma cuenta')}</strong> {tx('que usas aquí.')}
               </>
             )}
           </p>
-          <Mock label="Icono de Chambapp fijado en la barra y pantalla de acceso">
+          <Mock label={tx('Icono de Chambapp fijado en la barra y pantalla de acceso')}>
             <div className="ext-pin">
               <span className="ext-pin__bar">
                 <Icon name="search" size={12} />
@@ -396,22 +420,26 @@ function StepBody({
                 </span>
               </span>
               <span className="ext-pin__popup">
-                <strong>Conecta tu cuenta</strong>
+                <strong>{tx('Conecta tu cuenta')}</strong>
                 <i />
                 <i />
-                <b>Iniciar sesión</b>
+                <b>{tx('Iniciar sesión')}</b>
               </span>
             </div>
           </Mock>
           <Live
             ok={extension.connected}
-            okText={isLocalEdition ? 'Conectada con Chambapp local.' : 'Conectada con tu cuenta.'}
+            okText={
+              isLocalEdition ? tx('Conectada con Chambapp local.') : tx('Conectada con tu cuenta.')
+            }
             waitText={
               extension.available
                 ? isLocalEdition
-                  ? 'Instalada. Abre la extensión y comprueba en sus ajustes, apartado Conexión, que apunta a esta dirección.'
-                  : 'Instalada. Falta iniciar sesión en la extensión con esta cuenta.'
-                : 'Primero instala la extensión (paso anterior).'
+                  ? tx(
+                      'Instalada. Abre la extensión y comprueba en sus ajustes, apartado Conexión, que apunta a esta dirección.',
+                    )
+                  : tx('Instalada. Falta iniciar sesión en la extensión con esta cuenta.')
+                : tx('Primero instala la extensión (paso anterior).')
             }
           />
         </>
@@ -420,61 +448,65 @@ function StepBody({
       return (
         <>
           <p>
-            Para importar tareas y enviar partes, en la extensión abre el menú{' '}
-            <MenuPath parts={['⋯', 'Ajustes']} />, escribe la dirección de tu Odoo (por ejemplo{' '}
-            <code className="mono">https://empresa.odoo.com</code>) y pulsa{' '}
-            <strong>Guardar y conceder permiso</strong>. Elige también el formato de fecha con el
-            que tu Odoo muestra los partes.
+            {tx('Para importar tareas y enviar partes, en la extensión abre el menú')}{' '}
+            <MenuPath parts={['⋯', 'Ajustes']} />
+            {tx(', escribe la dirección de tu Odoo (por ejemplo')}{' '}
+            <code className="mono">{tx('https://empresa.odoo.com')}</code>
+            {tx(') y pulsa')} <strong>{tx('Guardar y conceder permiso')}</strong>
+            {tx('. Elige también el formato de fecha con el que tu Odoo muestra los partes.')}
           </p>
           <Live
             ok={!!extension.odooOrigin}
             okText={`Odoo conectado: ${extension.odooOrigin ?? ''}`}
-            waitText="Odoo aún sin configurar. Si no usas Odoo puedes saltarte este paso."
+            waitText={tx('Odoo aún sin configurar. Si no usas Odoo puedes saltarte este paso.')}
           />
           <p className="field__hint">
-            La extensión solo pide permiso para esa dirección. Las contraseñas funcionan sin Odoo.
+            {tx(
+              'La extensión solo pide permiso para esa dirección. Las contraseñas funcionan sin Odoo.',
+            )}
           </p>
         </>
       );
     default:
       return (
         <>
-          <p>Ya puedes usar la extensión desde el icono de la barra:</p>
+          <p>{tx('Ya puedes usar la extensión desde el icono de la barra:')}</p>
           <div className="ext-summary">
             {[
               {
                 icon: 'tasks' as const,
-                title: 'Importa tareas',
-                text: 'Abre una tarea en Odoo: el icono muestra «+» y la añades con un clic.',
+                title: tx('Importa tareas'),
+                text: tx('Abre una tarea en Odoo: el icono muestra «+» y la añades con un clic.'),
               },
               {
                 icon: 'send' as const,
-                title: 'Envía partes',
-                text: 'En Semana, «Enviar a Odoo» crea la línea y la marca como imputada.',
+                title: tx('Envía partes'),
+                text: tx('En Semana, «Enviar a Odoo» crea la línea y la marca como imputada.'),
               },
               {
                 icon: 'key' as const,
-                title: 'Rellena contraseñas',
-                text: 'Desbloquea la bóveda con tu clave maestra y rellena los accesos.',
+                title: tx('Rellena contraseñas'),
+                text: tx('Desbloquea la bóveda con tu clave maestra y rellena los accesos.'),
               },
             ].map((item) => (
               <div key={item.title} className="ext-summary__item">
                 <Icon name={item.icon} size={18} />
-                <strong>{item.title}</strong>
-                <span className="dim">{item.text}</span>
+                <strong>{tx(item.title)}</strong>
+                <span className="dim">{tx(item.text)}</span>
               </div>
             ))}
           </div>
           <div className="actions">
             <Link className="button button--secondary" to={paths.weekOverview} onClick={onClose}>
-              <Icon name="grid" size={14} /> Ir a Semana
+              <Icon name="grid" size={14} /> {tx('Ir a Semana')}
             </Link>
             <Link className="button button--secondary" to={paths.passwords} onClick={onClose}>
-              <Icon name="key" size={14} /> Ir a Contraseñas
+              <Icon name="key" size={14} /> {tx('Ir a Contraseñas')}
             </Link>
           </div>
           <p className="field__hint">
-            Puedes volver a ver este tutorial en <MenuPath parts={['Ajustes', 'Extensión']} />.
+            {tx('Puedes volver a ver este tutorial en')}{' '}
+            <MenuPath parts={['Ajustes', 'Extensión']} />.
           </p>
         </>
       );
@@ -554,11 +586,11 @@ export function ExtensionTutorial({
     <Modal
       open
       onClose={close}
-      title="Instala la extensión de Chambapp"
-      description="Sigue los pasos; esta ventana detecta la extensión en cuanto la instalas."
+      title={tx('Instala la extensión de Chambapp')}
+      description={tx('Sigue los pasos; esta ventana detecta la extensión en cuanto la instalas.')}
       className="ext-tutorial"
     >
-      <div className="segmented ext-browser" role="group" aria-label="Tu navegador">
+      <div className="segmented ext-browser" role="group" aria-label={tx('Tu navegador')}>
         {(['chrome', 'edge', 'firefox'] as const).map((kind) => (
           <button
             key={kind}
@@ -571,14 +603,14 @@ export function ExtensionTutorial({
               setDownload({ status: 'idle' });
             }}
           >
-            {browserNames[kind]}
+            {tx(browserNames[kind])}
           </button>
         ))}
       </div>
       <ol
         className="ext-steps"
         style={{ '--ext-steps': steps.length } as CSSProperties}
-        aria-label="Pasos"
+        aria-label={tx('Pasos')}
       >
         {steps.map((item, at) => (
           <li key={item.id}>
@@ -586,13 +618,13 @@ export function ExtensionTutorial({
               type="button"
               className={`ext-steps__dot ${at === position ? 'ext-steps__dot--current' : ''} ${done[item.id] || at < position ? 'ext-steps__dot--done' : ''}`}
               aria-current={at === position ? 'step' : undefined}
-              aria-label={`Paso ${at + 1}: ${item.title}`}
-              title={item.title}
+              aria-label={tx('Paso {{0}}: {{1}}', { 0: at + 1, 1: item.title })}
+              title={tx(item.title)}
               onClick={() => go(at)}
             >
               {done[item.id] ? <Icon name="check" size={12} /> : at + 1}
             </button>
-            <span className="ext-steps__label">{item.short}</span>
+            <span className="ext-steps__label">{tx(item.short)}</span>
           </li>
         ))}
       </ol>
@@ -603,9 +635,9 @@ export function ExtensionTutorial({
           </span>
           <div>
             <p className="eyebrow">
-              Paso {position + 1} de {steps.length}
+              {tx('Paso {{0}} de {{1}}', { 0: position + 1, 1: steps.length })}
             </p>
-            <h3>{current.title}</h3>
+            <h3>{tx(current.title)}</h3>
           </div>
         </header>
         <div className="ext-step__body">
@@ -630,19 +662,19 @@ export function ExtensionTutorial({
           disabled={position === 0}
           onClick={() => go(position - 1)}
         >
-          Atrás
+          {tx('Atrás')}
         </Button>
         <span className="ext-tutorial__progress" aria-hidden="true">
           <span style={{ width: `${((position + 1) / steps.length) * 100}%` }} />
         </span>
         {position < steps.length - 1 ? (
           <Button variant="primary" onClick={() => go(position + 1)}>
-            {current.id === 'odoo' && !done.odoo ? 'Saltar' : 'Siguiente'}
+            {current.id === 'odoo' && !done.odoo ? tx('Saltar') : tx('Siguiente')}
             <Icon name="right" size={14} />
           </Button>
         ) : (
           <Button variant="primary" icon="check" onClick={close}>
-            Terminar
+            {tx('Terminar')}
           </Button>
         )}
       </footer>

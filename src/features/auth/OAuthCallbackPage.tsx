@@ -7,6 +7,7 @@ import { useAuth } from './useAuth';
 import { safeReturnTo } from './returnTo';
 import { oauthCallbackError } from './errors';
 import './auth.css';
+import { tx } from '../../i18n/tx';
 
 export default function OAuthCallbackPage() {
   const { user, loading, error, isPasswordRecovery } = useAuth();
@@ -19,7 +20,7 @@ export default function OAuthCallbackPage() {
   if (loading)
     return (
       <div className="route-loading" role="status">
-        Completando el inicio de sesión…
+        {tx('Completando el inicio de sesión…')}
       </div>
     );
   const unexchangedCode = new URLSearchParams(window.location.search).has('code');
@@ -29,11 +30,13 @@ export default function OAuthCallbackPage() {
   return (
     <main className="auth-callback">
       <Brand />
-      <Panel title="No se ha completado el acceso">
+      <Panel title={tx('No se ha completado el acceso')}>
         <div role="alert">
-          <Notice title="Vuelve a iniciar sesión">
+          <Notice title={tx('Vuelve a iniciar sesión')}>
             {callbackError ??
-              'El enlace ha caducado o se abrió en otro navegador. Inicia el acceso de nuevo desde este navegador.'}
+              tx(
+                'El enlace ha caducado o se abrió en otro navegador. Inicia el acceso de nuevo desde este navegador.',
+              )}
           </Notice>
         </div>
         <ButtonLink
@@ -41,7 +44,7 @@ export default function OAuthCallbackPage() {
           to={`${paths.login}?returnTo=${encodeURIComponent(returnTo)}`}
           icon="left"
         >
-          Volver al acceso
+          {tx('Volver al acceso')}
         </ButtonLink>
       </Panel>
     </main>

@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { DateTime } from 'luxon';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { TimeEntry } from '../../domain/models';
-import { formatDate, formatDuration, formatTime } from '../../domain/time';
-import { readableError } from '../../lib/supabase/errors';
+import { formatDuration, formatTime } from '../../domain/time';
+
 import { useFeedback } from '../../shared/feedback/FeedbackContext';
 import { Button, ButtonLink, IconButton } from '../../shared/ui/Button';
 import { Icon } from '../../shared/ui/Icon';
@@ -22,13 +22,15 @@ import { useTracker } from '../tracker/useTracker';
 import { useWorkspace } from '../workspace/useWorkspace';
 import {
   dashboardSummary,
-  formatDashboardDayTitle,
   formatDashboardPercent,
   isValidIsoDate,
   parseDashboardDate,
   shiftDashboardDate,
 } from './dashboardSelectors';
 import './dashboard.css';
+import { tx } from '../../i18n/tx';
+import { formatDate, formatDashboardDayTitle } from '../../i18n/format';
+import { translateError } from '../../i18n/errors';
 
 function hoursMinutes(seconds: number) {
   return formatHoursMinutes(Math.floor(seconds / 60));
@@ -100,7 +102,7 @@ export default function DashboardPage() {
       if (tracker.active?.tarea_id === id) await tracker.stop();
       else await tracker.start(id);
     } catch (cause) {
-      notify(readableError(cause));
+      notify(translateError(cause));
     }
   }
 
@@ -108,22 +110,26 @@ export default function DashboardPage() {
     <div className="page-stack">
       <header className="page-header dashboard-header">
         <div>
-          <p className="eyebrow">Tu jornada</p>
-          <h1>{isToday ? `Hola, ${profile.nombre.split(' ')[0] || 'de nuevo'}` : dayTitle}</h1>
+          <p className="eyebrow">{tx('Tu jornada')}</p>
+          <h1>
+            {isToday
+              ? tx('Hola, {{0}}', { 0: profile.nombre.split(' ')[0] || 'de nuevo' })
+              : dayTitle}
+          </h1>
           <div className="dashboard-header__meta">
             {isToday ? (
               <p className="page-description">{formatDate(selectedDate, profile.zona_horaria)}</p>
             ) : null}
-            <div className="dashboard-day-nav" role="group" aria-label="Cambiar de día">
-              <IconButton icon="left" label="Día anterior" onClick={() => moveDay(-1)} />
+            <div className="dashboard-day-nav" role="group" aria-label={tx('Cambiar de día')}>
+              <IconButton icon="left" label={tx('Día anterior')} onClick={() => moveDay(-1)} />
               <Button variant="ghost" disabled={isToday} onClick={() => selectDate(today)}>
-                Hoy
+                {tx('Hoy')}
               </Button>
-              <IconButton icon="right" label="Día siguiente" onClick={() => moveDay(1)} />
+              <IconButton icon="right" label={tx('Día siguiente')} onClick={() => moveDay(1)} />
               <input
                 type="date"
                 className="dashboard-day-nav__input mono"
-                aria-label="Ir a fecha"
+                aria-label={tx('Ir a fecha')}
                 value={selectedDate}
                 onChange={(event) => selectDate(event.target.value)}
               />
@@ -132,24 +138,24 @@ export default function DashboardPage() {
         </div>
         <div className="page-actions">
           <ButtonLink to="/semana" icon="calendarRange">
-            Ver semana
+            {tx('Ver semana')}
           </ButtonLink>
           <Button icon="coffee" onClick={() => setBreakOpen(true)}>
-            Descanso
+            {tx('Descanso')}
           </Button>
           <Button icon="plus" variant="primary" onClick={() => setEditor('new')}>
-            Nuevo registro
+            {tx('Nuevo registro')}
           </Button>
         </div>
       </header>
       <Panel
-        title="Entrada y salida de jornada"
+        title={tx('Entrada y salida de jornada')}
         icon="clock"
         className="dashboard-attendance"
         action={
           !isToday ? (
             <span className="dashboard-live-note muted">
-              Fichar y el cronómetro usan la hora actual
+              {tx('Fichar y el cronómetro usan la hora actual')}
             </span>
           ) : undefined
         }
@@ -159,27 +165,29 @@ export default function DashboardPage() {
       <StatGrid
         stats={[
           {
-            label: 'Fichado',
+            label: tx('Fichado'),
             value: hoursMinutes(daySummary.workedSeconds),
-            detail: daySummary.provisional ? 'Provisional: jornada abierta' : 'Entradas y salidas',
+            detail: daySummary.provisional
+              ? tx('Provisional: jornada abierta')
+              : tx('Entradas y salidas'),
             icon: 'clock',
           },
           {
-            label: 'Imputado',
+            label: tx('Imputado'),
             value: hoursMinutes(daySummary.imputedSeconds),
-            detail: 'Redondeado por tarea, como en Odoo',
+            detail: tx('Redondeado por tarea, como en Odoo'),
             icon: 'wallet',
             accent: true,
           },
           {
-            label: '% del día',
+            label: tx('% del día'),
             value: formatDashboardPercent(daySummary.imputedPercent),
-            detail: 'Imputado sobre fichado',
+            detail: tx('Imputado sobre fichado'),
             icon: 'gauge',
             tone: daySummary.tone,
           },
           {
-            label: 'Descansos',
+            label: tx('Descansos'),
             value: hoursMinutes(dayBreakSeconds),
             detail: dayBreaks.length
               ? dayBreaks
@@ -188,18 +196,18 @@ export default function DashboardPage() {
                       `${formatTime(item.inicio_en, zone)}–${formatTime(item.fin_en, zone)}`,
                   )
                   .join(' · ')
-              : 'Tienen prioridad sobre las tareas',
+              : tx('Tienen prioridad sobre las tareas'),
             icon: 'coffee',
           },
         ]}
       />
       {alerts.length ? (
-        <ul className="dashboard-alerts" aria-label="Avisos de la semana">
+        <ul className="dashboard-alerts" aria-label={tx('Avisos de la semana')}>
           {alerts.map((alert) => (
             <li key={alert.id}>
               <Link to="/semana" className="dashboard-alert" data-tone={alert.tone}>
                 <Icon name={alert.kind === 'odoo' ? 'send' : 'gauge'} size={15} />
-                <span>{alert.label}</span>
+                <span>{tx(alert.label)}</span>
                 <Icon name="arrow" size={14} className="dashboard-alert__arrow" />
               </Link>
             </li>
@@ -211,31 +219,33 @@ export default function DashboardPage() {
           <Badge tone={tracker.active ? 'accent' : 'neutral'}>
             {tracker.active ? (
               <>
-                <span className="status-dot" /> En curso
+                <span className="status-dot" /> {tx('En curso')}
               </>
             ) : tracker.pausedTaskId ? (
               'Pausado'
             ) : (
-              'Listo para empezar'
+              tx('Listo para empezar')
             )}
           </Badge>
-          <p className="eyebrow">{activeProject?.nombre ?? 'Tu espacio de trabajo'}</p>
-          <h2>{activeTask?.titulo ?? 'Selecciona una tarea y registra tu tiempo'}</h2>
+          <p className="eyebrow">{activeProject?.nombre ?? tx('Tu espacio de trabajo')}</p>
+          <h2>{activeTask?.titulo ?? tx('Selecciona una tarea y registra tu tiempo')}</h2>
           <OdooLink task={activeTask} />
           <p className="mono muted">
             <Icon name="clock" size={13} />{' '}
             {tracker.active
-              ? `Inicio exacto: ${formatTime(tracker.active.inicio_en, tracker.active.zona_horaria)}`
-              : 'Cada sesión conserva su inicio y fin exactos.'}
+              ? tx('Inicio exacto: {{0}}', {
+                  0: formatTime(tracker.active.inicio_en, tracker.active.zona_horaria),
+                })
+              : tx('Cada sesión conserva su inicio y fin exactos.')}
           </p>
         </div>
         <TimerDisplay />
       </section>
       <div className="two-columns">
         <Panel
-          title="Tareas pendientes"
+          title={tx('Tareas pendientes')}
           icon="tasks"
-          action={<span className="mono dim">{available.length} tareas</span>}
+          action={<span className="mono dim">{tx('{{0}} tareas', { 0: available.length })}</span>}
         >
           <div className="task-list">
             {priority.length ? (
@@ -254,7 +264,7 @@ export default function DashboardPage() {
                   />
                   <div className="task-row__text">
                     {task.id === activeTask?.id ? (
-                      <span className="eyebrow accent">En curso</span>
+                      <span className="eyebrow accent">{tx('En curso')}</span>
                     ) : null}
                     <Link to="/tareas">
                       <strong>{task.titulo}</strong>
@@ -270,20 +280,22 @@ export default function DashboardPage() {
             ) : (
               <div className="empty-state">
                 <Icon name="tasks" size={30} />
-                <p className="muted">Crea un proyecto y una tarea para empezar.</p>
-                <ButtonLink to="/tareas">Abrir tareas</ButtonLink>
+                <p className="muted">{tx('Crea un proyecto y una tarea para empezar.')}</p>
+                <ButtonLink to="/tareas">{tx('Abrir tareas')}</ButtonLink>
               </div>
             )}
           </div>
           <Link className="text-link" to="/tareas">
-            Ver todas las tareas <Icon name="arrow" size={14} />
+            {tx('Ver todas las tareas')} <Icon name="arrow" size={14} />
           </Link>
         </Panel>
         <Panel
-          title={isToday ? 'Partes registrados hoy' : 'Partes del día'}
+          title={isToday ? tx('Partes registrados hoy') : tx('Partes del día')}
           icon="clock"
           action={
-            <span className="mono accent">Total: {formatDuration(daySummary.imputedSeconds)}</span>
+            <span className="mono accent">
+              {tx('Total: {{0}}', { 0: formatDuration(daySummary.imputedSeconds) })}
+            </span>
           }
         >
           {dayEntries.length ? (
@@ -301,33 +313,41 @@ export default function DashboardPage() {
                   <OdooEntryStatus entry={entry} />
                   <OdooLink task={tasks.find((task) => task.id === entry.tarea_id)} />
                   <span className="mono dim entry-summary__duration">
-                    Real: {formatDuration(entry.duracion_real_segundos ?? 0)}{' '}
+                    {tx('Real: {{0}}', { 0: formatDuration(entry.duracion_real_segundos ?? 0) })}{' '}
                     <span className="accent">
-                      · Imputado: {formatDuration(entry.duracion_imputada_segundos ?? 0)}
+                      {tx('· Imputado: {{0}}', {
+                        0: formatDuration(entry.duracion_imputada_segundos ?? 0),
+                      })}
                     </span>
                   </span>
                 </div>
-                <IconButton icon="edit" label="Editar parte" onClick={() => setEditor(entry)} />
+                <IconButton
+                  icon="edit"
+                  label={tx('Editar parte')}
+                  onClick={() => setEditor(entry)}
+                />
               </div>
             ))
           ) : (
             <p className="muted section-intro">
-              {isToday ? 'Todavía no hay partes cerrados hoy.' : 'No hay partes cerrados este día.'}
+              {isToday
+                ? tx('Todavía no hay partes cerrados hoy.')
+                : tx('No hay partes cerrados este día.')}
             </p>
           )}
           {tracker.active && tracker.active.fecha === selectedDate ? (
             <div className="entry-summary entry-summary--live">
               <span className="status-dot" />
               <div>
-                <strong>Tramo en curso</strong>
+                <strong>{tx('Tramo en curso')}</strong>
                 <OdooEntryStatus entry={tracker.active} />
-                <p className="muted">Duración provisional; se consolida al detener.</p>
+                <p className="muted">{tx('Duración provisional; se consolida al detener.')}</p>
               </div>
               <Badge tone="accent">{formatDuration(tracker.elapsedSeconds)}</Badge>
             </div>
           ) : null}
           <Link className="text-link" to="/partes-de-horas">
-            Abrir partes de horas <Icon name="arrow" size={14} />
+            {tx('Abrir partes de horas')} <Icon name="arrow" size={14} />
           </Link>
         </Panel>
       </div>

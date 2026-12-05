@@ -2688,3 +2688,13 @@
     align-items: stretch;
   }
 }
+
+/* Landing footer: interface language. */
+.landing-footer__language {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.15rem 0.4rem;
+}

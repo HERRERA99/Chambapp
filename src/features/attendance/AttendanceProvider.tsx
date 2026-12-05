@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { estimateServerTime } from '../../domain/attendance';
 import { executeCommand } from '../../lib/supabase/workspace.repository';
-import { DataError, readableError } from '../../lib/supabase/errors';
+import { DataError } from '../../lib/supabase/errors';
 import { useAuth } from '../auth/useAuth';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { AttendanceContext } from './useAttendance';
@@ -17,6 +17,8 @@ import {
 } from './pendingAttendance';
 import type { PendingAttendance } from './pendingAttendance';
 import { storageScope } from '../../lib/localGeneration';
+import { tx } from '../../i18n/tx';
+import { translateError } from '../../i18n/errors';
 
 /** `scope` names where the pending intent is kept (see TrackerSession). */
 function AttendanceSession({
@@ -56,9 +58,9 @@ function AttendanceSession({
   }, [userId, scope, cache]);
 
   async function perform(intent: PendingAttendance, retry = false) {
-    if (!userId) throw new Error('Inicia sesión para fichar.');
-    if (!scope) throw new Error('Espera a que terminen de cargarse tus datos.');
-    if (inFlight.current) throw new Error('Espera a que termine el fichaje actual.');
+    if (!userId) throw new Error(tx('Inicia sesión para fichar.'));
+    if (!scope) throw new Error(tx('Espera a que terminen de cargarse tus datos.'));
+    if (inFlight.current) throw new Error(tx('Espera a que termine el fichaje actual.'));
     inFlight.current = true;
     setBusy(true);
     setError(null);
@@ -66,13 +68,15 @@ function AttendanceSession({
       await withAttendanceLock(userId, async () => {
         const stored = readPendingAttendance(scope);
         if (!retry && stored)
-          throw new Error('Reintenta el fichaje pendiente antes de guardar otro cambio.');
+          throw new Error(tx('Reintenta el fichaje pendiente antes de guardar otro cambio.'));
         if (retry && !sameAttendanceIntent(stored, intent)) return;
         try {
           savePendingAttendance(scope, intent);
         } catch {
           throw new Error(
-            'Activa el almacenamiento local del navegador para conservar el fichaje hasta confirmar su resultado.',
+            tx(
+              'Activa el almacenamiento local del navegador para conservar el fichaje hasta confirmar su resultado.',
+            ),
           );
         }
         setOperation(intent);
@@ -85,7 +89,7 @@ function AttendanceSession({
         }
       });
     } catch (cause) {
-      setError(readableError(cause));
+      setError(translateError(cause));
       throw cause;
     } finally {
       await cache.invalidateQueries({ queryKey: ['workspace', userId] }).catch(() => undefined);
@@ -96,7 +100,7 @@ function AttendanceSession({
   }
 
   async function stop() {
-    if (!active) throw new Error('No hay una entrada sin salida.');
+    if (!active) throw new Error(tx('No hay una entrada sin salida.'));
     await perform({ action: 'fichar_salida', payload: { id: active.id, version: active.version } });
   }
   async function retry() {

@@ -4,13 +4,15 @@ import type { Profile, WorkspaceData } from '../../domain/models';
 import { Button } from '../../shared/ui/Button';
 import { Icon } from '../../shared/ui/Icon';
 import { Modal } from '../../shared/ui/Modal';
-import { readableError } from '../../lib/supabase/errors';
+
 import { askPersistence } from '../../lib/local/runtime';
 import { LOCAL_EDITION_DOCS } from '../../lib/project';
 import { useCommand } from '../workspace/useCommand';
 import { useVault } from '../vault/useVault';
 import { VaultUnlockCard } from '../vault/VaultGate';
 import './local.css';
+import { tx } from '../../i18n/tx';
+import { translateError } from '../../i18n/errors';
 
 type Step = 'intro' | 'key' | 'saving' | 'done';
 
@@ -62,7 +64,7 @@ export function LocalModeDialog({
       setStep('done');
     } catch (cause) {
       started.current = false;
-      setError(readableError(cause));
+      setError(translateError(cause));
       setStep('intro');
     }
   }
@@ -76,38 +78,41 @@ export function LocalModeDialog({
   return createPortal(
     // Rendered outside any page form: its submit events must not reach it.
     <div onSubmit={(event) => event.stopPropagation()}>
-      <Modal open title="Guardar en este navegador" onClose={onClose}>
+      <Modal open title={tx('Guardar en este navegador')} onClose={onClose}>
         {step === 'intro' ? (
           <div className="page-stack local-mode">
             <p>
-              Tus <strong>proyectos, tareas y partes nuevos</strong> se guardarán solo en este
-              navegador, cifrados. Tu perfil, jornada, fichajes, notas y contraseñas siguen en tu
-              cuenta.
+              {tx('Tus')} <strong>{tx('proyectos, tareas y partes nuevos')}</strong>{' '}
+              {tx(
+                'se guardarán solo en este navegador, cifrados. Tu perfil, jornada, fichajes, notas y contraseñas siguen en tu cuenta.',
+              )}
             </p>
             <ul className="local-mode__list">
               <li>
                 <Icon name="shield" size={15} />
                 {vault.status === 'missing'
-                  ? 'Crearás una clave maestra (una sola vez). Sin ella nadie puede leerlos.'
+                  ? tx('Crearás una clave maestra (una sola vez). Sin ella nadie puede leerlos.')
                   : vault.status === 'unlocked'
-                    ? 'Se cifran con tu clave maestra, que ya está desbloqueada.'
-                    : 'Se cifran con tu clave maestra: la pediremos una vez.'}
+                    ? tx('Se cifran con tu clave maestra, que ya está desbloqueada.')
+                    : tx('Se cifran con tu clave maestra: la pediremos una vez.')}
               </li>
               <li>
                 <Icon name="refresh" size={15} />
-                Al abrir otra pestaña no hace falta volver a escribirla mientras tengas una abierta.
+                {tx(
+                  'Al abrir otra pestaña no hace falta volver a escribirla mientras tengas una abierta.',
+                )}
               </li>
               <li>
                 <Icon name="download" size={15} />
-                Te recordaremos descargar una copia de seguridad de vez en cuando.
+                {tx('Te recordaremos descargar una copia de seguridad de vez en cuando.')}
               </li>
             </ul>
             <p className="muted local-mode__docker">
-              ¿Prefieres que <strong>nada</strong> salga de tu PC? Usa{' '}
+              {tx('¿Prefieres que')} <strong>{tx('nada')}</strong> {tx('salga de tu PC? Usa')}{' '}
               <a href={LOCAL_EDITION_DOCS} target="_blank" rel="noreferrer noopener">
-                Chambapp local con Docker
+                {tx('Chambapp local con Docker')}
               </a>
-              : sin cuenta y sin nube.
+              {tx(': sin cuenta y sin nube.')}
             </p>
             {error ? (
               <p className="form-error" role="alert">
@@ -116,35 +121,35 @@ export function LocalModeDialog({
             ) : null}
             <div className="actions">
               <Button variant="primary" icon="hardDrive" onClick={next}>
-                {vault.status === 'unlocked' && localOpen ? 'Activar' : 'Continuar'}
+                {vault.status === 'unlocked' && localOpen ? tx('Activar') : tx('Continuar')}
               </Button>
               <Button variant="ghost" onClick={onClose}>
-                Cancelar
+                {tx('Cancelar')}
               </Button>
             </div>
           </div>
         ) : step === 'key' ? (
           <div className="page-stack">
-            <VaultUnlockCard purpose="Tus proyectos, tareas y partes locales" compact />
+            <VaultUnlockCard purpose={tx('Tus proyectos, tareas y partes locales')} compact />
             {vault.status === 'unlocked' && !localOpen ? (
               <p className="muted" role="status">
-                Preparando los datos de este navegador…
+                {tx('Preparando los datos de este navegador…')}
               </p>
             ) : null}
           </div>
         ) : step === 'saving' ? (
           <p className="muted" role="status">
-            Activando el modo local…
+            {tx('Activando el modo local…')}
           </p>
         ) : (
           <div className="page-stack">
             <p role="status">
-              <Icon name="check" size={16} /> Listo. Los proyectos nuevos se guardarán en este
-              navegador.
+              <Icon name="check" size={16} />{' '}
+              {tx('Listo. Los proyectos nuevos se guardarán en este navegador.')}
             </p>
             <div className="actions">
               <Button variant="primary" onClick={onClose}>
-                Entendido
+                {tx('Entendido')}
               </Button>
             </div>
           </div>

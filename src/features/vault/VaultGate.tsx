@@ -4,12 +4,14 @@ import { Button, ButtonLink } from '../../shared/ui/Button';
 import { InputField } from '../../shared/ui/FormField';
 import { Notice } from '../../shared/ui/Panel';
 import { Icon } from '../../shared/ui/Icon';
-import { readableError } from '../../lib/supabase/errors';
+
 import { MIN_MASTER_PASSWORD_LENGTH } from '../../lib/crypto/vault';
 import { paths } from '../../app/paths';
 import { isLocalEdition } from '../../lib/edition';
 import { useVault } from './useVault';
 import './vault.css';
+import { tx } from '../../i18n/tx';
+import { translateError } from '../../i18n/errors';
 
 /** PostgREST reports an unknown table when the migration has not been applied. */
 function missingMigration(error: unknown) {
@@ -27,18 +29,18 @@ export function VaultGate({ children, purpose }: { children: ReactNode; purpose:
   if (vault.status === 'loading')
     return (
       <div className="empty-state" role="status">
-        Comprobando el cifrado…
+        {tx('Comprobando el cifrado…')}
       </div>
     );
   if (vault.status === 'error')
     return (
-      <Notice title="No se pudo comprobar el cifrado">
+      <Notice title={tx('No se pudo comprobar el cifrado')}>
         <p>
           {missingMigration(vault.error)
-            ? 'Falta aplicar en Supabase la migración del cifrado (npm run db:migrate).'
-            : readableError(vault.error)}
+            ? tx('Falta aplicar en Supabase la migración del cifrado (npm run db:migrate).')
+            : translateError(vault.error)}
         </p>
-        <Button onClick={() => void vault.reload()}>Reintentar</Button>
+        <Button onClick={() => void vault.reload()}>{tx('Reintentar')}</Button>
       </Notice>
     );
   return <VaultUnlockCard purpose={purpose} />;
@@ -65,11 +67,15 @@ export function VaultUnlockCard({
     setError('');
     if (creating) {
       if ([...password].length < MIN_MASTER_PASSWORD_LENGTH) {
-        setError(`La clave maestra debe tener al menos ${MIN_MASTER_PASSWORD_LENGTH} caracteres.`);
+        setError(
+          tx('La clave maestra debe tener al menos {{0}} caracteres.', {
+            0: MIN_MASTER_PASSWORD_LENGTH,
+          }),
+        );
         return;
       }
       if (password !== confirmation) {
-        setError('Las dos claves no coinciden.');
+        setError(tx('Las dos claves no coinciden.'));
         return;
       }
     }
@@ -78,7 +84,7 @@ export function VaultUnlockCard({
       if (creating) await vault.create(password);
       else await vault.unlock(password);
     } catch (cause) {
-      setError(readableError(cause));
+      setError(translateError(cause));
     } finally {
       setBusy(false);
     }
@@ -90,26 +96,30 @@ export function VaultUnlockCard({
         <Icon name={creating ? 'shield' : 'lock'} size={compact ? 20 : 28} />
       </div>
       <div className="vault-card__body">
-        <p className="eyebrow">Cifrado de extremo a extremo</p>
-        <h2>{creating ? 'Crea tu clave maestra' : 'Desbloquea con tu clave maestra'}</h2>
+        <p className="eyebrow">{tx('Cifrado de extremo a extremo')}</p>
+        <h2>{creating ? tx('Crea tu clave maestra') : tx('Desbloquea con tu clave maestra')}</h2>
         <p className="muted">
           {creating
-            ? `${purpose} se cifran en este navegador antes de guardarse. ${
-                isLocalEdition
+            ? tx('{{0}} se cifran en este navegador antes de guardarse. {{1}}', {
+                0: purpose,
+                1: isLocalEdition
                   ? 'Solo tú puedes leer su contenido.'
-                  : 'Ni Chambapp ni Supabase pueden leer su contenido.'
-              }`
-            : `${purpose} se guardan cifrados. Introduce tu clave maestra para ver su contenido; se bloqueará tras 15 minutos sin actividad.`}
+                  : 'Ni Chambapp ni Supabase pueden leer su contenido.',
+              })
+            : tx(
+                '{{0}} se guardan cifrados. Introduce tu clave maestra para ver su contenido; se bloqueará tras 15 minutos sin actividad.',
+                { 0: purpose },
+              )}
         </p>
         {creating ? (
           <p className="vault-card__warning">
             <Icon name="info" size={15} />
-            Si olvidas la clave maestra no hay forma de recuperar los datos cifrados.
+            {tx('Si olvidas la clave maestra no hay forma de recuperar los datos cifrados.')}
           </p>
         ) : null}
         <form className="vault-card__form" onSubmit={submit}>
           <InputField
-            label="Clave maestra"
+            label={tx('Clave maestra')}
             type="password"
             autoComplete={creating ? 'new-password' : 'current-password'}
             value={password}
@@ -117,11 +127,15 @@ export function VaultUnlockCard({
             required
             disabled={busy}
             onChange={(event) => setPassword(event.target.value)}
-            hint={creating ? `Mínimo ${MIN_MASTER_PASSWORD_LENGTH} caracteres.` : undefined}
+            hint={
+              creating
+                ? tx('Mínimo {{0}} caracteres.', { 0: MIN_MASTER_PASSWORD_LENGTH })
+                : undefined
+            }
           />
           {creating ? (
             <InputField
-              label="Repite la clave maestra"
+              label={tx('Repite la clave maestra')}
               type="password"
               autoComplete="new-password"
               value={confirmation}
@@ -144,15 +158,15 @@ export function VaultUnlockCard({
             >
               {busy
                 ? creating
-                  ? 'Creando…'
-                  : 'Desbloqueando…'
+                  ? tx('Creando…')
+                  : tx('Desbloqueando…')
                 : creating
-                  ? 'Crear clave maestra'
-                  : 'Desbloquear'}
+                  ? tx('Crear clave maestra')
+                  : tx('Desbloquear')}
             </Button>
             {!creating && !compact ? (
               <ButtonLink to={`${paths.settings}#seguridad`} variant="ghost">
-                ¿La has olvidado?
+                {tx('¿La has olvidado?')}
               </ButtonLink>
             ) : null}
           </div>

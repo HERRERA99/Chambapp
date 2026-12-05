@@ -1,5 +1,5 @@
 import { getSupabase } from './client';
-import { DataError, readableError } from './errors';
+import { DataError } from './errors';
 import {
   assertAbsence,
   assertAttendance,
@@ -16,6 +16,7 @@ import { isLocalAction } from '../local/engine';
 import { mergeLocal, registerCloudCommand, routeCommand } from '../local/runtime';
 import { isLocalEdition } from '../edition';
 import { setDataGeneration } from '../localGeneration';
+import { translateError } from '../../i18n/errors';
 
 type PageResult<T> = {
   data: T[] | null;
@@ -30,7 +31,7 @@ async function readAll<T>(fetchPage: (from: number, to: number) => PromiseLike<P
     const { data, error, status } = await fetchPage(from, from + pageSize - 1);
     if (error)
       throw new DataError(
-        readableError(error),
+        translateError(error),
         isRetryableStatus(status),
         error.code,
         error.message,
@@ -77,7 +78,12 @@ export async function executeTransfer<T = unknown>(
   request.setHeader('Authorization', `Bearer ${auth.session.access_token}`);
   const { data, error, status } = await request;
   if (error)
-    throw new DataError(readableError(error), isRetryableStatus(status), error.code, error.message);
+    throw new DataError(
+      translateError(error),
+      isRetryableStatus(status),
+      error.code,
+      error.message,
+    );
   return data as T;
 }
 
@@ -107,7 +113,12 @@ export async function executeCloudCommand<T = unknown>(
   }
   const { data, error, status } = await request;
   if (error)
-    throw new DataError(readableError(error), isRetryableStatus(status), error.code, error.message);
+    throw new DataError(
+      translateError(error),
+      isRetryableStatus(status),
+      error.code,
+      error.message,
+    );
   if (!isValidCommandResponse(action, payload, data))
     throw new DataError(
       'Supabase no ha devuelto una confirmación completa. Reintenta para comprobar el resultado.',
@@ -116,7 +127,7 @@ export async function executeCloudCommand<T = unknown>(
     );
   if (data && typeof data === 'object' && !Array.isArray(data) && data.ok === false) {
     throw new DataError(
-      readableError(data.codigo ?? 'Operación rechazada.'),
+      translateError(data.codigo ?? 'Operación rechazada.'),
       false,
       String(data.codigo),
     );
@@ -137,7 +148,7 @@ export async function loadWorkspace(
     const { data, error, status } = await db.rpc('chambapp_copia_estado').abortSignal(signal);
     if (error)
       throw new DataError(
-        readableError(error),
+        translateError(error),
         isRetryableStatus(status),
         error.code,
         error.message,
@@ -256,7 +267,7 @@ export async function loadWorkspace(
     notes,
     breaks,
   ] = results;
-  if (profile.error) throw new DataError(readableError(profile.error));
+  if (profile.error) throw new DataError(translateError(profile.error));
   assertProfile(profile.data);
   if (
     profile.data.id !== userId ||

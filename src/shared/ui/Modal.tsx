@@ -1,6 +1,7 @@
 import { useEffect, useRef, useId } from 'react';
 import type { ReactNode } from 'react';
 import { IconButton } from './Button';
+import { tx } from '../../i18n/tx';
 
 export function Modal({
   open,
@@ -47,10 +48,10 @@ export function Modal({
     >
       <div className="modal__header">
         <div>
-          <p className="eyebrow">Chambapp</p>
+          <p className="eyebrow">{tx('Chambapp')}</p>
           <h2 id={id}>{title}</h2>
         </div>
-        <IconButton icon="close" label="Cerrar diálogo" onClick={onClose} />
+        <IconButton icon="close" label={tx('Cerrar diálogo')} onClick={onClose} />
       </div>
       {description ? (
         <p className="muted" id={`${id}-description`}>

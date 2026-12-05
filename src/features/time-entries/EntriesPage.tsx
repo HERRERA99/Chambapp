@@ -17,6 +17,7 @@ import { EntryModal } from './components/EntryModal';
 import { EntriesTable } from './components/EntriesTable';
 import { useExtension } from '../extension/useExtension';
 import { entryTotals } from './entryTotals';
+import { tx } from '../../i18n/tx';
 
 type StatusFilter = 'all' | 'live' | 'finished';
 type OdooFilter = 'all' | 'pending' | 'imputed';
@@ -110,7 +111,9 @@ export default function EntriesPage() {
     try {
       await tracker.stop();
     } catch (cause) {
-      setActionError(cause instanceof Error ? cause.message : 'No se pudo detener el cronómetro.');
+      setActionError(
+        cause instanceof Error ? cause.message : tx('No se pudo detener el cronómetro.'),
+      );
     }
   }
 
@@ -119,7 +122,7 @@ export default function EntriesPage() {
     const locked = extension.lockReason({ entryIds: [deleting.id] });
     if (locked) throw new Error(locked);
     await run('eliminar_parte', { id: deleting.id, version: deleting.version });
-    notify('Parte eliminado de los informes.');
+    notify(tx('Parte eliminado de los informes.'));
     setDeleting(null);
   }
 
@@ -138,11 +141,13 @@ export default function EntriesPage() {
         imputado_en_odoo: checked,
       });
       notify(
-        checked ? 'Parte marcado como imputado en Odoo.' : 'Parte marcado como pendiente en Odoo.',
+        checked
+          ? tx('Parte marcado como imputado en Odoo.')
+          : tx('Parte marcado como pendiente en Odoo.'),
       );
     } catch (cause) {
       setActionError(
-        cause instanceof Error ? cause.message : 'No se pudo guardar la marca de Odoo.',
+        cause instanceof Error ? cause.message : tx('No se pudo guardar la marca de Odoo.'),
       );
     }
   }
@@ -155,13 +160,13 @@ export default function EntriesPage() {
         'Zona horaria',
         'Proyecto',
         'Tarea',
-        'ID de Odoo',
-        'Enlace de Odoo',
-        'Imputado en Odoo',
+        tx('ID de Odoo'),
+        tx('Enlace de Odoo'),
+        tx('Imputado en Odoo'),
         'Inicio exacto (ISO)',
         'Fin exacto (ISO)',
-        'Duración real (s)',
-        'Duración imputada (s)',
+        tx('Duración real (s)'),
+        tx('Duración imputada (s)'),
         'Redondeo (min)',
         'Descripción',
       ],
@@ -186,13 +191,15 @@ export default function EntriesPage() {
   return (
     <div className="page-stack">
       <PageHeader
-        eyebrow="Operaciones / Registro temporal / Partes de horas"
-        title="Registro & Partes de Horas"
-        description="Consulta instantes exactos y compara el tiempo real con la duración imputada de cada parte."
+        eyebrow={tx('Operaciones / Registro temporal / Partes de horas')}
+        title={tx('Registro & Partes de Horas')}
+        description={tx(
+          'Consulta instantes exactos y compara el tiempo real con la duración imputada de cada parte.',
+        )}
         actions={
           <>
             <Button icon="download" onClick={exportEntries} disabled={!visible.length}>
-              Exportar CSV
+              {tx('Exportar CSV')}
             </Button>
             <Button
               variant="primary"
@@ -200,15 +207,15 @@ export default function EntriesPage() {
               disabled={!canCreate || busy}
               onClick={() => setModal('new')}
             >
-              Nuevo parte manual
+              {tx('Nuevo parte manual')}
             </Button>
           </>
         }
       />
       {error ? (
-        <Notice title="No se pudieron cargar los partes">
+        <Notice title={tx('No se pudieron cargar los partes')}>
           <p role="alert">{error.message}</p>
-          <Button onClick={() => void reload()}>Reintentar</Button>
+          <Button onClick={() => void reload()}>{tx('Reintentar')}</Button>
         </Notice>
       ) : null}
       {actionError ? (
@@ -219,28 +226,28 @@ export default function EntriesPage() {
       <StatGrid
         stats={[
           {
-            label: 'Tiempo real',
+            label: tx('Tiempo real'),
             value: formatDuration(totals.real),
-            detail: 'Partes finalizados con los filtros actuales',
+            detail: tx('Partes finalizados con los filtros actuales'),
             icon: 'timer',
           },
           {
-            label: 'Tiempo imputado',
+            label: tx('Tiempo imputado'),
             value: formatDuration(totals.logged),
-            detail: 'Redondeo histórico de cada sesión',
+            detail: tx('Redondeo histórico de cada sesión'),
             icon: 'wallet',
             accent: true,
           },
           {
-            label: 'Partes registrados',
+            label: tx('Partes registrados'),
             value: String(visible.length),
-            detail: `${liveCount} en curso · ${totals.count} finalizados`,
+            detail: tx('{{0}} en curso · {{1}} finalizados', { 0: liveCount, 1: totals.count }),
             icon: 'tasks',
           },
           {
-            label: 'Diferencial de cómputo',
+            label: tx('Diferencial de cómputo'),
             value: `+${formatDuration(totals.logged - totals.real)}`,
-            detail: 'Diferencia entre duración real e imputada',
+            detail: tx('Diferencia entre duración real e imputada'),
             icon: 'activity',
           },
         ]}
@@ -253,20 +260,20 @@ export default function EntriesPage() {
           aria-controls="entries-filters"
           onClick={toggleFilters}
         >
-          {filtersHidden ? 'Mostrar filtros' : 'Ocultar filtros'}
+          {filtersHidden ? tx('Mostrar filtros') : tx('Ocultar filtros')}
           {activeFilters ? <span className="filters-bar__count">{activeFilters}</span> : null}
         </Button>
         {activeFilters ? (
           <Button variant="ghost" icon="close" onClick={clearFilters}>
-            Limpiar filtros
+            {tx('Limpiar filtros')}
           </Button>
         ) : null}
       </div>
       <Panel className="filters-panel" id="entries-filters" hidden={filtersHidden}>
         <div className="form-grid">
           <InputField
-            label="Buscar en partes"
-            placeholder="Buscar tarea, ID de Odoo, proyecto o nota…"
+            label={tx('Buscar en partes')}
+            placeholder={tx('Buscar tarea, ID de Odoo, proyecto o nota…')}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -274,36 +281,36 @@ export default function EntriesPage() {
             }}
           />
           <SelectField
-            label="Proyecto / Cliente"
+            label={tx('Proyecto / Cliente')}
             value={project}
             onChange={(event) => {
               setProject(event.target.value);
               setPageIndex(1);
             }}
           >
-            <option value="all">Todos los proyectos</option>
+            <option value="all">{tx('Todos los proyectos')}</option>
             {projects.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.nombre}
-                {item.archivado_en ? ' (archivado)' : ''}
-                {item.origen === 'local' ? ' · Local' : ''}
+                {item.archivado_en ? tx(' (archivado)') : ''}
+                {item.origen === 'local' ? tx(' · Local') : ''}
               </option>
             ))}
           </SelectField>
           <SelectField
-            label="Imputación en Odoo"
+            label={tx('Imputación en Odoo')}
             value={odooStatus}
             onChange={(event) => {
               setOdooStatus(event.target.value as OdooFilter);
               setPageIndex(1);
             }}
           >
-            <option value="all">Todos los partes</option>
-            <option value="pending">Pendientes en Odoo</option>
-            <option value="imputed">Imputados en Odoo</option>
+            <option value="all">{tx('Todos los partes')}</option>
+            <option value="pending">{tx('Pendientes en Odoo')}</option>
+            <option value="imputed">{tx('Imputados en Odoo')}</option>
           </SelectField>
           <InputField
-            label="Desde"
+            label={tx('Desde')}
             type="date"
             value={from}
             onChange={(event) => {
@@ -312,7 +319,7 @@ export default function EntriesPage() {
             }}
           />
           <InputField
-            label="Hasta"
+            label={tx('Hasta')}
             type="date"
             min={from || undefined}
             value={to}
@@ -324,26 +331,26 @@ export default function EntriesPage() {
         </div>
         <div className="toolbar toolbar--flat">
           <SegmentedControl<StatusFilter>
-            label="Estado del parte"
+            label={tx('Estado del parte')}
             value={status}
             onChange={(value) => {
               setStatus(value);
               setPageIndex(1);
             }}
             options={[
-              { value: 'all', label: 'Todos' },
-              { value: 'live', label: 'En curso' },
-              { value: 'finished', label: 'Finalizados' },
+              { value: 'all', label: tx('Todos') },
+              { value: 'live', label: tx('En curso') },
+              { value: 'finished', label: tx('Finalizados') },
             ]}
           />
           <span className="field__hint">
-            Las fechas siguen la jornada y la zona histórica de cada parte.
+            {tx('Las fechas siguen la jornada y la zona histórica de cada parte.')}
           </span>
         </div>
       </Panel>
       <Panel className="table-panel">
         {isLoading && !data ? (
-          <p role="status">Cargando partes…</p>
+          <p role="status">{tx('Cargando partes…')}</p>
         ) : (
           <EntriesTable
             entries={pageEntries}
@@ -362,11 +369,15 @@ export default function EntriesPage() {
           <div className="empty-state">
             <h3>
               {entries.length
-                ? 'No hay partes con estos filtros'
-                : 'Todavía no has registrado horas'}
+                ? tx('No hay partes con estos filtros')
+                : tx('Todavía no has registrado horas')}
             </h3>
-            <p className="muted">Inicia una tarea o añade un intervalo de trabajo manual.</p>
-            {entries.length ? <Button onClick={clearFilters}>Limpiar filtros</Button> : null}
+            <p className="muted">
+              {tx('Inicia una tarea o añade un intervalo de trabajo manual.')}
+            </p>
+            {entries.length ? (
+              <Button onClick={clearFilters}>{tx('Limpiar filtros')}</Button>
+            ) : null}
           </div>
         ) : null}
         <div className="table-footer">
@@ -374,17 +385,18 @@ export default function EntriesPage() {
             {visible.length
               ? `${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, visible.length)}`
               : '0'}{' '}
-            de {visible.length} partes filtrados · {entries.length} en total
+            {tx('de {{0}} partes filtrados · {{1}} en total', {
+              0: visible.length,
+              1: entries.length,
+            })}
           </span>
           <div className="actions">
             <Button disabled={page <= 1} onClick={() => setPageIndex(page - 1)}>
-              Anterior
+              {tx('Anterior')}
             </Button>
-            <span className="mono dim">
-              Página {page} de {pages}
-            </span>
+            <span className="mono dim">{tx('Página {{0}} de {{1}}', { 0: page, 1: pages })}</span>
             <Button disabled={page >= pages} onClick={() => setPageIndex(page + 1)}>
-              Siguiente
+              {tx('Siguiente')}
             </Button>
           </div>
         </div>
@@ -399,15 +411,22 @@ export default function EntriesPage() {
       <ConfirmDialog
         key={deleting?.id ?? 'closed'}
         open={deleting !== null}
-        title="Eliminar parte de horas"
+        title={tx('Eliminar parte de horas')}
         description={
           deleting
-            ? `Se eliminará la sesión del ${deleting.fecha}, de ${formatTime(deleting.inicio_en, deleting.zona_horaria)} a ${formatTime(deleting.fin_en ?? deleting.inicio_en, deleting.zona_horaria)}. Sus horas dejarán de aparecer en los informes.`
+            ? tx(
+                'Se eliminará la sesión del {{0}}, de {{1}} a {{2}}. Sus horas dejarán de aparecer en los informes.',
+                {
+                  0: deleting.fecha,
+                  1: formatTime(deleting.inicio_en, deleting.zona_horaria),
+                  2: formatTime(deleting.fin_en ?? deleting.inicio_en, deleting.zona_horaria),
+                },
+              )
             : ''
         }
         danger
         busy={pending}
-        confirmLabel="Eliminar parte"
+        confirmLabel={tx('Eliminar parte')}
         onClose={() => {
           if (!pending) setDeleting(null);
         }}

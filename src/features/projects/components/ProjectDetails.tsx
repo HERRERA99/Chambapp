@@ -4,6 +4,7 @@ import { Button } from '../../../shared/ui/Button';
 import { Modal } from '../../../shared/ui/Modal';
 import { OriginBadge } from '../../local/OriginBadge';
 import { isLocalEdition } from '../../../lib/edition';
+import { tx } from '../../../i18n/tx';
 
 export function ProjectDetails({
   project,
@@ -32,34 +33,34 @@ export function ProjectDetails({
   return (
     <Modal open onClose={onClose} title={project.nombre}>
       <div className="page-stack">
-        <p className="muted">{project.descripcion || 'Sin descripción'}</p>
+        <p className="muted">{project.descripcion || tx('Sin descripción')}</p>
         <div className="summary-pairs">
           {isLocalEdition ? null : (
             <span>
-              Guardado en <OriginBadge origin={project.origen} />
+              {tx('Guardado en')} <OriginBadge origin={project.origen} />
             </span>
           )}
           <span>
-            Cliente <strong>{project.cliente || 'Sin cliente'}</strong>
+            {tx('Cliente')} <strong>{project.cliente || tx('Sin cliente')}</strong>
           </span>
           <span>
-            Horas imputadas <strong>{formatDuration(totalSeconds)}</strong>
+            {tx('Horas imputadas')} <strong>{formatDuration(totalSeconds)}</strong>
           </span>
           <span>
-            Presupuesto{' '}
+            {tx('Presupuesto')}{' '}
             <strong>
               {project.presupuesto_minutos !== null
                 ? formatDuration(project.presupuesto_minutos * 60)
-                : 'Sin presupuesto'}
+                : tx('Sin presupuesto')}
             </strong>
           </span>
         </div>
         <div className="actions">
           <Button icon="edit" disabled={busy} onClick={onEdit}>
-            Editar
+            {tx('Editar')}
           </Button>
           <Button icon="folder" disabled={busy || hasActive} onClick={onArchive}>
-            {project.archivado_en ? 'Desarchivar' : 'Archivar'}
+            {project.archivado_en ? tx('Desarchivar') : tx('Archivar')}
           </Button>
           {onMove ? (
             <Button
@@ -67,16 +68,16 @@ export function ProjectDetails({
               disabled={busy || hasActive || !canMove}
               onClick={onMove}
             >
-              {project.origen === 'local' ? 'Mover a la nube' : 'Mover a este navegador'}
+              {project.origen === 'local' ? tx('Mover a la nube') : tx('Mover a este navegador')}
             </Button>
           ) : null}
           <Button variant="danger" icon="trash" disabled={busy || hasActive} onClick={onDelete}>
-            Eliminar
+            {tx('Eliminar')}
           </Button>
         </div>
         {hasActive ? (
           <p className="field__hint">
-            Detén el cronómetro de este proyecto antes de archivarlo, moverlo o eliminarlo.
+            {tx('Detén el cronómetro de este proyecto antes de archivarlo, moverlo o eliminarlo.')}
           </p>
         ) : null}
       </div>

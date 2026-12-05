@@ -16,6 +16,7 @@ import {
   reconcileSelection,
 } from '../timesheet.model';
 import type { TimesheetDay, TimesheetGroup } from '../timesheet.model';
+import { msg, tx } from '../../../i18n/tx';
 
 type Actions = {
   busy: boolean;
@@ -28,18 +29,18 @@ type Actions = {
 };
 
 const queueText: Record<QueueSummaryItem['status'], string> = {
-  pending: 'En cola para Odoo',
-  processing: 'Enviando a Odoo…',
-  success: 'Imputado en Odoo',
-  error: 'No se pudo enviar a Odoo',
-  uncertain: 'Revisa Odoo',
-  'sent-unmarked': 'Enviado a Odoo, sin marcar aquí',
+  pending: msg('En cola para Odoo'),
+  processing: msg('Enviando a Odoo…'),
+  success: msg('Imputado en Odoo'),
+  error: msg('No se pudo enviar a Odoo'),
+  uncertain: msg('Revisa Odoo'),
+  'sent-unmarked': msg('Enviado a Odoo, sin marcar aquí'),
 };
 
 const status: Record<TimesheetGroup['status'], { label: string; icon: IconName }> = {
-  pending: { label: 'Pendiente de imputar', icon: 'clock' },
-  partial: { label: 'Imputado en parte', icon: 'minus' },
-  imputed: { label: 'Imputado', icon: 'check' },
+  pending: { label: msg('Pendiente de imputar'), icon: 'clock' },
+  partial: { label: msg('Imputado en parte'), icon: 'minus' },
+  imputed: { label: msg('Imputado'), icon: 'check' },
 };
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
@@ -148,7 +149,9 @@ function GroupCard({
   const tooMany = (entries: TimeEntry[]) => entries.length > maxImputationEntries;
   const count = group.entries.length;
   const state = status[group.status];
-  const stateLabel = group.running.length ? `${state.label} · parte en curso` : state.label;
+  const stateLabel = group.running.length
+    ? tx('{{0}} · parte en curso', { 0: state.label })
+    : state.label;
 
   function toggle(entry: TimeEntry, checked: boolean) {
     setSelected((current) => {
@@ -171,17 +174,20 @@ function GroupCard({
 
   /** Why these entries cannot be sent now; null when they can. */
   function sendProblem(entries: TimeEntry[]): string | null {
-    if (!extension.available) return 'Instala la extensión de Chambapp para enviar a Odoo.';
-    if (!extension.connected) return 'Conecta la extensión con esta cuenta para enviar a Odoo.';
-    if (!extension.odooOrigin) return 'Configura tu Odoo en los ajustes de la extensión.';
+    if (!extension.available) return tx('Instala la extensión de Chambapp para enviar a Odoo.');
+    if (!extension.connected) return tx('Conecta la extensión con esta cuenta para enviar a Odoo.');
+    if (!extension.odooOrigin) return tx('Configura tu Odoo en los ajustes de la extensión.');
     if (!group.odooUrl || !sameOrigin(group.odooUrl, extension.odooOrigin))
-      return `La tarea no es del Odoo configurado (${extension.odooOrigin}).`;
-    if (locked) return 'Estos partes ya se están enviando a Odoo.';
-    if (busy) return 'Espera a que terminen los cambios actuales.';
-    if (!entries.length) return 'Selecciona los partes que quieres enviar.';
+      return tx('La tarea no es del Odoo configurado ({{0}}).', { 0: extension.odooOrigin });
+    if (locked) return tx('Estos partes ya se están enviando a Odoo.');
+    if (busy) return tx('Espera a que terminen los cambios actuales.');
+    if (!entries.length) return tx('Selecciona los partes que quieres enviar.');
     if (tooMany(entries))
-      return `Demasiados partes para imputarlos juntos (máx. ${maxImputationEntries}).`;
-    if (odooMinutes(groupRounding(entries).loggedSeconds) < 1) return 'El tiempo a imputar es 0.';
+      return tx('Demasiados partes para imputarlos juntos (máx. {{0}}).', {
+        0: maxImputationEntries,
+      });
+    if (odooMinutes(groupRounding(entries).loggedSeconds) < 1)
+      return tx('El tiempo a imputar es 0.');
     return null;
   }
   const sendTitle = (entries: TimeEntry[]) =>
@@ -206,7 +212,7 @@ function GroupCard({
         onClick={toggleExpanded}
       >
         <span className="timesheet__item-head">
-          <span className="timesheet__item-title">{group.title}</span>
+          <span className="timesheet__item-title">{tx(group.title)}</span>
           {group.odooId ? (
             <span className="timesheet__odoo-id mono" title={group.odooId}>
               {group.odooId}
@@ -215,12 +221,12 @@ function GroupCard({
         </span>
         <span className="timesheet-group__count dim">{plural(count, 'parte', 'partes')}</span>
         <span className="timesheet-group__times">
-          <span className="mono dim" title="Tiempo real">
-            Real {fmt(group.realSeconds)}
+          <span className="mono dim" title={tx('Tiempo real')}>
+            {tx('Real {{0}}', { 0: fmt(group.realSeconds) })}
           </span>
           <span className="timesheet-group__logged">
-            <strong className="mono" title="Tiempo imputable (redondeado sobre la suma)">
-              <span className="dim">Imputable </span>
+            <strong className="mono" title={tx('Tiempo imputable (redondeado sobre la suma)')}>
+              <span className="dim">{tx('Imputable')} </span>
               {fmt(group.loggedSeconds)}
             </strong>
           </span>
@@ -248,11 +254,11 @@ function GroupCard({
               rel="noopener noreferrer"
             >
               <Icon name="external" size={12} />
-              Abrir en Odoo
+              {tx('Abrir en Odoo')}
             </a>
           ) : null}
           {open.length ? (
-            <ul className="timesheet-group__entries" aria-label="Partes pendientes">
+            <ul className="timesheet-group__entries" aria-label={tx('Partes pendientes')}>
               {open.map((entry) => {
                 const range = formatRange(entry);
                 const running = !entry.fin_en;
@@ -260,18 +266,18 @@ function GroupCard({
                   <li key={entry.id}>
                     <label
                       className={`timesheet-group__entry ${running ? 'timesheet-group__entry--running' : ''}`}
-                      title={running ? 'Detén el parte para imputarlo.' : undefined}
+                      title={running ? tx('Detén el parte para imputarlo.') : undefined}
                     >
                       <input
                         type="checkbox"
                         checked={!running && selected.has(entry.id)}
                         disabled={running || busy || markLocked}
-                        aria-label={`Seleccionar ${group.title}, ${range}`}
+                        aria-label={tx('Seleccionar {{0}}, {{1}}', { 0: group.title, 1: range })}
                         onChange={(event) => toggle(entry, event.target.checked)}
                       />
                       <span className="mono">{range}</span>
                       <span className="mono dim">
-                        {running ? 'en curso' : fmt(entry.duracion_real_segundos ?? 0)}
+                        {running ? tx('en curso') : fmt(entry.duracion_real_segundos ?? 0)}
                       </span>
                     </label>
                     {entry.descripcion ? (
@@ -288,15 +294,19 @@ function GroupCard({
             <div key={imputation.id} className="timesheet-group__imputation">
               <span className="timesheet-group__imputation-title">
                 <Icon name="check" size={12} />
-                Imputado · {plural(imputation.entries.length, 'parte', 'partes')}
+                {tx('Imputado · {{0}}', {
+                  0: plural(imputation.entries.length, 'parte', 'partes'),
+                })}
               </span>
               <span className="mono dim timesheet-group__ranges">
                 {imputation.entries.map((entry) => formatRange(entry)).join(' · ')}
               </span>
               <span className="timesheet-group__imputation-row">
                 <span className="mono timesheet-group__pair">
-                  <span className="dim">Real {fmt(imputation.realSeconds)} ·</span>{' '}
-                  <strong>Imputado {fmt(imputation.loggedSeconds)}</strong>
+                  <span className="dim">
+                    {tx('Real {{0}} ·', { 0: fmt(imputation.realSeconds) })}
+                  </span>{' '}
+                  <strong>{tx('Imputado {{0}}', { 0: fmt(imputation.loggedSeconds) })}</strong>
                 </span>
                 <Button
                   variant="ghost"
@@ -304,7 +314,7 @@ function GroupCard({
                   disabled={busy || locked}
                   onClick={() => void onUndo(group, imputation.id)}
                 >
-                  Deshacer
+                  {tx('Deshacer')}
                 </Button>
               </span>
             </div>
@@ -317,7 +327,7 @@ function GroupCard({
             >
               <span className="timesheet-group__queue-title">
                 <Icon name={item.status === 'processing' ? 'refresh' : 'send'} size={12} />
-                {queueText[item.status]} · {plural(item.entryIds.length, 'parte', 'partes')}
+                {tx(queueText[item.status])} · {plural(item.entryIds.length, 'parte', 'partes')}
               </span>
               {item.error ? <p>{item.error}</p> : null}
               {item.status === 'error' ? (
@@ -326,14 +336,14 @@ function GroupCard({
                     disabled={acting !== null}
                     onClick={() => void act(item.requestId, 'retry')}
                   >
-                    Reintentar
+                    {tx('Reintentar')}
                   </Button>
                   <Button
                     variant="ghost"
                     disabled={acting !== null}
                     onClick={() => void act(item.requestId, 'discard')}
                   >
-                    Descartar
+                    {tx('Descartar')}
                   </Button>
                 </span>
               ) : null}
@@ -343,13 +353,13 @@ function GroupCard({
                     disabled={acting !== null}
                     onClick={() => void act(item.requestId, 'confirm-not-created')}
                   >
-                    No se creó en Odoo: reintentar
+                    {tx('No se creó en Odoo: reintentar')}
                   </Button>
                   <Button
                     disabled={acting !== null}
                     onClick={() => void act(item.requestId, 'confirm-created')}
                   >
-                    Sí se creó: marcar como imputado
+                    {tx('Sí se creó: marcar como imputado')}
                   </Button>
                 </span>
               ) : null}
@@ -360,7 +370,7 @@ function GroupCard({
                     disabled={acting !== null}
                     onClick={() => void act(item.requestId, 'discard')}
                   >
-                    Descartar aviso
+                    {tx('Descartar aviso')}
                   </Button>
                 </span>
               ) : null}
@@ -372,20 +382,26 @@ function GroupCard({
                 {selection.length ? (
                   <>
                     {plural(selection.length, 'seleccionado', 'seleccionados')}:{' '}
-                    <span className="mono">real {fmt(selectionRounding.realSeconds)}</span> ·{' '}
+                    <span className="mono">
+                      {tx('real {{0}}', { 0: fmt(selectionRounding.realSeconds) })}
+                    </span>{' '}
+                    ·{' '}
                     <strong className="mono">
-                      imputable {fmt(selectionRounding.loggedSeconds)}
+                      {tx('imputable {{0}}', { 0: fmt(selectionRounding.loggedSeconds) })}
                     </strong>
                   </>
                 ) : (
                   <>
-                    Pendiente: <strong className="mono">{fmt(group.pendingLoggedSeconds)}</strong>
+                    {tx('Pendiente:')}{' '}
+                    <strong className="mono">{fmt(group.pendingLoggedSeconds)}</strong>
                   </>
                 )}
               </p>
               {tooMany(group.pending) || tooMany(selection) ? (
                 <p className="form-error">
-                  Demasiados partes para imputarlos juntos (máx. {maxImputationEntries}).
+                  {tx('Demasiados partes para imputarlos juntos (máx. {{0}}).', {
+                    0: maxImputationEntries,
+                  })}
                 </p>
               ) : null}
               <div className="timesheet-group__actions">
@@ -394,7 +410,7 @@ function GroupCard({
                   disabled={busy || markLocked || !selection.length || tooMany(selection)}
                   onClick={() => void impute(selection)}
                 >
-                  Marcar seleccionados
+                  {tx('Marcar seleccionados')}
                 </Button>
                 <Button
                   variant="secondary"
@@ -402,25 +418,27 @@ function GroupCard({
                   disabled={busy || markLocked || tooMany(group.pending)}
                   onClick={() => void impute(group.pending)}
                 >
-                  Marcar todos
+                  {tx('Marcar todos')}
                 </Button>
                 {group.odooUrl ? (
                   <>
                     <OdooSendButton
-                      label={`partes seleccionados de ${group.title}`}
+                      label={tx('partes seleccionados de {{0}}', { 0: group.title })}
                       disabledReason={sendProblem(selection)}
                       title={sendTitle(selection)}
                       onClick={() => void send(selection)}
                     >
-                      Enviar seleccionados
+                      {tx('Enviar seleccionados')}
                     </OdooSendButton>
                     <OdooSendButton
-                      label={`todos los partes pendientes de ${group.title}`}
+                      label={tx('todos los partes pendientes de {{0}}', { 0: group.title })}
                       disabledReason={sendProblem(group.pending)}
                       title={sendTitle(group.pending)}
                       onClick={() => void send(group.pending)}
                     >
-                      Enviar todos ({formatHoursMinutes(odooMinutes(group.pendingLoggedSeconds))})
+                      {tx('Enviar todos ({{0}})', {
+                        0: formatHoursMinutes(odooMinutes(group.pendingLoggedSeconds)),
+                      })}
                     </OdooSendButton>
                   </>
                 ) : null}

@@ -6,6 +6,7 @@ import { InputField } from '../../../shared/ui/FormField';
 import { Modal } from '../../../shared/ui/Modal';
 import { useFeedback } from '../../../shared/feedback/FeedbackContext';
 import { useCommand } from '../../workspace/useCommand';
+import { tx } from '../../../i18n/tx';
 
 export function ProjectForm({ project, onClose }: { project?: Project; onClose: () => void }) {
   const { run, pending } = useCommand();
@@ -22,12 +23,12 @@ export function ProjectForm({ project, onClose }: { project?: Project; onClose: 
     event.preventDefault();
     setError('');
     if (!name.trim()) {
-      setError('Escribe un nombre para el proyecto.');
+      setError(tx('Escribe un nombre para el proyecto.'));
       return;
     }
     const budgetMinutes = budget === '' ? null : Math.round(Number(budget) * 60);
     if (budgetMinutes !== null && (!Number.isFinite(budgetMinutes) || budgetMinutes < 0)) {
-      setError('El presupuesto debe ser un número de horas igual o mayor que cero.');
+      setError(tx('El presupuesto debe ser un número de horas igual o mayor que cero.'));
       return;
     }
     try {
@@ -38,10 +39,10 @@ export function ProjectForm({ project, onClose }: { project?: Project; onClose: 
         descripcion: description.trim() || null,
         presupuesto_minutos: budgetMinutes,
       });
-      notify(project ? 'Proyecto actualizado.' : 'Proyecto creado.');
+      notify(project ? tx('Proyecto actualizado.') : tx('Proyecto creado.'));
       onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No se pudo guardar el proyecto.');
+      setError(cause instanceof Error ? cause.message : tx('No se pudo guardar el proyecto.'));
     }
   }
 
@@ -51,11 +52,11 @@ export function ProjectForm({ project, onClose }: { project?: Project; onClose: 
       onClose={() => {
         if (!pending) onClose();
       }}
-      title={project ? 'Editar proyecto' : 'Nuevo proyecto'}
+      title={project ? tx('Editar proyecto') : tx('Nuevo proyecto')}
     >
       <form className="page-stack" onSubmit={submit}>
         <InputField
-          label="Nombre del proyecto"
+          label={tx('Nombre del proyecto')}
           value={name}
           onChange={(event) => setName(event.target.value)}
           maxLength={200}
@@ -63,26 +64,26 @@ export function ProjectForm({ project, onClose }: { project?: Project; onClose: 
           disabled={pending}
         />
         <InputField
-          label="Cliente"
+          label={tx('Cliente')}
           value={client}
           onChange={(event) => setClient(event.target.value)}
           maxLength={200}
           disabled={pending}
         />
         <InputField
-          label="Descripción"
+          label={tx('Descripción')}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           disabled={pending}
         />
         <InputField
-          label="Presupuesto de horas"
+          label={tx('Presupuesto de horas')}
           type="number"
           min="0"
           step="any"
           value={budget}
           onChange={(event) => setBudget(event.target.value)}
-          hint="Opcional. Compara el tiempo imputado con la estimación del proyecto."
+          hint={tx('Opcional. Compara el tiempo imputado con la estimación del proyecto.')}
           disabled={pending}
         />
         {error ? (
@@ -92,10 +93,10 @@ export function ProjectForm({ project, onClose }: { project?: Project; onClose: 
         ) : null}
         <div className="actions">
           <Button onClick={onClose} disabled={pending}>
-            Cancelar
+            {tx('Cancelar')}
           </Button>
           <Button type="submit" variant="primary" disabled={pending}>
-            {pending ? 'Guardando…' : 'Guardar proyecto'}
+            {pending ? tx('Guardando…') : tx('Guardar proyecto')}
           </Button>
         </div>
       </form>

@@ -27,6 +27,8 @@ import { buildWeekOverview } from './weekOverview.model';
 import '../timesheet/timesheet.css';
 import './week.css';
 import './weekOverview.css';
+import { tx } from '../../i18n/tx';
+import { currentLocale } from '../../i18n';
 
 const percentFormat = new Intl.NumberFormat('es', { maximumFractionDigits: 1 });
 
@@ -43,12 +45,12 @@ function formatClockShort(iso: string, zone: string) {
 }
 
 function weekLabel(monday: string) {
-  const start = DateTime.fromISO(monday, { zone: 'UTC' }).setLocale('es');
+  const start = DateTime.fromISO(monday, { zone: 'UTC' }).setLocale(currentLocale());
   const end = start.plus({ days: 6 });
   const first = start.toFormat(
     start.year !== end.year ? 'd LLL yyyy' : start.month === end.month ? 'd' : 'd LLL',
   );
-  return `Semana del ${first} al ${end.toFormat('d LLL')}`;
+  return tx('Semana del {{0}} al {{1}}', { 0: first, 1: end.toFormat('d LLL') });
 }
 
 function useGenerateWeek(monday: string, missingDays: number) {
@@ -64,7 +66,7 @@ function useGenerateWeek(monday: string, missingDays: number) {
     } catch (cause) {
       setError({
         monday,
-        message: cause instanceof Error ? cause.message : 'No se pudo generar la semana.',
+        message: cause instanceof Error ? cause.message : tx('No se pudo generar la semana.'),
       });
     }
   }
@@ -135,12 +137,12 @@ export default function WeekOverviewPage() {
     }
   }
 
-  if (isLoading && !week) return <p role="status">Cargando tu semana…</p>;
+  if (isLoading && !week) return <p role="status">{tx('Cargando tu semana…')}</p>;
   if (!week)
     return (
-      <Notice title="No se pudo cargar la semana">
+      <Notice title={tx('No se pudo cargar la semana')}>
         {error?.message}
-        <Button onClick={() => void reload()}>Reintentar</Button>
+        <Button onClick={() => void reload()}>{tx('Reintentar')}</Button>
       </Notice>
     );
 
@@ -151,34 +153,39 @@ export default function WeekOverviewPage() {
   const hasSendable = odoo.sendableMinutes > 0;
   const sendDisabledReason =
     odoo.weekSendDisabledReason ??
-    (!hasSendable ? 'No hay partes pendientes para enviar a Odoo.' : null);
+    (!hasSendable ? tx('No hay partes pendientes para enviar a Odoo.') : null);
   const totalEmpty = week.total.imputedPercent === null;
   const summaryDetail =
     week.total.workedSeconds > 0
       ? `Imputado ${hoursMinutes(week.total.imputedSeconds)} · Fichado ${hoursMinutes(week.total.workedSeconds)}${week.targetSeconds > 0 ? ` de ${hoursMinutes(week.targetSeconds)}` : ''}`
       : week.total.imputedSeconds > 0
-        ? `Imputado ${hoursMinutes(week.total.imputedSeconds)} · Sin fichajes${week.targetSeconds > 0 ? ` · Objetivo ${hoursMinutes(week.targetSeconds)}` : ''}`
-        : `Sin fichajes ni partes esta semana${week.targetSeconds > 0 ? ` · Objetivo ${hoursMinutes(week.targetSeconds)}` : ''}`;
+        ? tx('Imputado {{0}} · Sin fichajes{{1}}', {
+            0: hoursMinutes(week.total.imputedSeconds),
+            1: week.targetSeconds > 0 ? ` · Objetivo ${hoursMinutes(week.targetSeconds)}` : '',
+          })
+        : tx('Sin fichajes ni partes esta semana{{0}}', {
+            0: week.targetSeconds > 0 ? ` · Objetivo ${hoursMinutes(week.targetSeconds)}` : '',
+          });
 
   return (
     <div className="page-stack week-page week-overview">
       {odoo.dialogs}
       <header className="page-header week-overview__header">
         <div>
-          <p className="eyebrow">Operaciones / Semana</p>
+          <p className="eyebrow">{tx('Operaciones / Semana')}</p>
           <h1>{title}</h1>
           <div className="dashboard-header__meta">
             <p className="page-description">{summaryDetail}</p>
-            <div className="dashboard-day-nav" role="group" aria-label="Cambiar de semana">
-              <IconButton icon="left" label="Semana anterior" onClick={() => moveWeek(-1)} />
+            <div className="dashboard-day-nav" role="group" aria-label={tx('Cambiar de semana')}>
+              <IconButton icon="left" label={tx('Semana anterior')} onClick={() => moveWeek(-1)} />
               <Button
                 variant="ghost"
                 disabled={monday === currentMonday}
                 onClick={() => navigateWeek(null)}
               >
-                Hoy
+                {tx('Hoy')}
               </Button>
-              <IconButton icon="right" label="Semana siguiente" onClick={() => moveWeek(1)} />
+              <IconButton icon="right" label={tx('Semana siguiente')} onClick={() => moveWeek(1)} />
             </div>
           </div>
         </div>
@@ -187,19 +194,19 @@ export default function WeekOverviewPage() {
             icon="coffee"
             onClick={() => setBreakDate(openDay ?? (monday === currentMonday ? today : monday))}
           >
-            Descanso
+            {tx('Descanso')}
           </Button>
           <Button
             id="timesheet-send-week"
             icon="send"
             variant="primary"
             disabled={sendDisabledReason !== null}
-            title={sendDisabledReason ?? 'Revisar los partes pendientes de la semana'}
+            title={sendDisabledReason ?? tx('Revisar los partes pendientes de la semana')}
             onClick={odoo.openWeekSend}
           >
             {hasSendable
-              ? `Enviar a Odoo (${formatHoursMinutes(odoo.sendableMinutes)})`
-              : 'Enviar a Odoo'}
+              ? tx('Enviar a Odoo ({{0}})', { 0: formatHoursMinutes(odoo.sendableMinutes) })
+              : tx('Enviar a Odoo')}
           </Button>
           <details
             className="week-overview__menu"
@@ -212,7 +219,11 @@ export default function WeekOverviewPage() {
               if (event.key === 'Escape') closeMenu();
             }}
           >
-            <summary className="icon-button" aria-label="Más acciones" title="Más acciones">
+            <summary
+              className="icon-button"
+              aria-label={tx('Más acciones')}
+              title={tx('Más acciones')}
+            >
               <Icon name="more" />
             </summary>
             <div className="week-overview__menu-items">
@@ -225,7 +236,7 @@ export default function WeekOverviewPage() {
                   setEntryDate(openDay ?? (monday === currentMonday ? today : monday));
                 }}
               >
-                Nuevo parte
+                {tx('Nuevo parte')}
               </Button>
               <Button
                 variant="ghost"
@@ -235,7 +246,7 @@ export default function WeekOverviewPage() {
                   window.print();
                 }}
               >
-                Imprimir / PDF
+                {tx('Imprimir / PDF')}
               </Button>
               <Button
                 variant="ghost"
@@ -246,7 +257,7 @@ export default function WeekOverviewPage() {
                   exportWeekCsv(monday, week.entries);
                 }}
               >
-                Descargar CSV
+                {tx('Descargar CSV')}
               </Button>
             </div>
           </details>
@@ -255,20 +266,23 @@ export default function WeekOverviewPage() {
       {odoo.batchProgress ? (
         <span className="timesheet__batch-progress" role="status">
           <Icon name="refresh" size={13} />
-          Enviando a Odoo {odoo.batchProgress.done}/{odoo.batchProgress.total}…
+          {tx('Enviando a Odoo {{0}}/{{1}}…', {
+            0: odoo.batchProgress.done,
+            1: odoo.batchProgress.total,
+          })}
         </span>
       ) : null}
       {error ? (
-        <Notice title="No se pudieron actualizar los datos">
+        <Notice title={tx('No se pudieron actualizar los datos')}>
           {error.message}
-          <Button onClick={() => void reload()}>Reintentar</Button>
+          <Button onClick={() => void reload()}>{tx('Reintentar')}</Button>
         </Notice>
       ) : null}
       {generation.error ? (
-        <Notice title="No se pudieron generar las jornadas">
+        <Notice title={tx('No se pudieron generar las jornadas')}>
           {generation.error}
           <Button variant="ghost" onClick={() => void generation.retry()}>
-            Reintentar
+            {tx('Reintentar')}
           </Button>
         </Notice>
       ) : null}
@@ -282,21 +296,23 @@ export default function WeekOverviewPage() {
           {
             label: '% imputado',
             value: percentLabel(week.total.imputedPercent),
-            detail: totalEmpty ? 'Sin fichajes esta semana' : 'Imputado sobre fichado',
+            detail: totalEmpty ? tx('Sin fichajes esta semana') : tx('Imputado sobre fichado'),
             icon: 'gauge',
             tone: week.total.tone,
           },
           {
-            label: 'Fichado',
+            label: tx('Fichado'),
             value: hoursMinutes(week.total.workedSeconds),
             detail:
               week.targetSeconds > 0
-                ? `de ${hoursMinutes(week.targetSeconds)} de jornada${
-                    week.personalSeconds > 0
-                      ? ` (−${hoursMinutes(week.personalSeconds)} asuntos propios)`
-                      : ''
-                  }`
-                : 'Sin objetivo semanal',
+                ? tx('de {{0}} de jornada{{1}}', {
+                    0: hoursMinutes(week.targetSeconds),
+                    1:
+                      week.personalSeconds > 0
+                        ? ` (−${hoursMinutes(week.personalSeconds)} asuntos propios)`
+                        : '',
+                  })
+                : tx('Sin objetivo semanal'),
             icon: 'clock',
             ...(week.targetSeconds > 0
               ? {
@@ -305,18 +321,20 @@ export default function WeekOverviewPage() {
               : {}),
           },
           {
-            label: 'Imputado',
+            label: tx('Imputado'),
             value: hoursMinutes(week.total.imputedSeconds),
-            detail: 'Redondeado por tarea y día, como en Odoo',
+            detail: tx('Redondeado por tarea y día, como en Odoo'),
             icon: 'wallet',
             accent: true,
           },
           {
-            label: 'Descansos',
+            label: tx('Descansos'),
             value: hoursMinutes(week.breakSeconds),
             detail: hasSendable
-              ? `${formatHoursMinutes(odoo.sendableMinutes)} pendientes de enviar a Odoo`
-              : 'Nada pendiente de enviar a Odoo',
+              ? tx('{{0}} pendientes de enviar a Odoo', {
+                  0: formatHoursMinutes(odoo.sendableMinutes),
+                })
+              : tx('Nada pendiente de enviar a Odoo'),
             icon: 'coffee',
           },
         ]}
@@ -339,7 +357,7 @@ export default function WeekOverviewPage() {
       </Panel>
       <Panel className="table-panel week-overview__days">
         <DataTable
-          caption="Balance de la semana por día"
+          caption={tx('Balance de la semana por día')}
           headers={['Día', 'Fichado', 'Imputado', '%', 'Odoo']}
         >
           {week.days.map((day) => {
@@ -404,11 +422,11 @@ export default function WeekOverviewPage() {
                       <HeraDayBadge items={requests} />
                     </div>
                   </td>
-                  <td className="week-overview__cell-worked mono" data-label="Fichado">
+                  <td className="week-overview__cell-worked mono" data-label={tx('Fichado')}>
                     <span>{hoursMinutes(day.workedSeconds)}</span>
-                    {day.provisional ? <small className="muted">Provisional</small> : null}
+                    {day.provisional ? <small className="muted">{tx('Provisional')}</small> : null}
                   </td>
-                  <td className="week-overview__cell-imputed mono" data-label="Imputado">
+                  <td className="week-overview__cell-imputed mono" data-label={tx('Imputado')}>
                     {hoursMinutes(day.imputedSeconds)}
                   </td>
                   <td className="week-overview__cell-percent" data-label="%">
@@ -423,7 +441,7 @@ export default function WeekOverviewPage() {
                       </span>
                     )}
                   </td>
-                  <td className="week-overview__cell-odoo" data-label="Odoo">
+                  <td className="week-overview__cell-odoo" data-label={tx('Odoo')}>
                     <div className="week-overview__odoo">
                       <span className={day.odoo === '—' ? 'dim' : undefined}>{day.odoo}</span>
                       <Icon name="chevron" size={14} className="week-overview__chevron" />
@@ -456,14 +474,14 @@ export default function WeekOverviewPage() {
                             aria-labelledby={`week-jornada-${day.date}`}
                           >
                             <div className="week-overview__detail-header">
-                              <h2 id={`week-jornada-${day.date}`}>Jornada</h2>
+                              <h2 id={`week-jornada-${day.date}`}>{tx('Jornada')}</h2>
                               <ButtonLink
                                 to={`/fichajes?fecha=${day.date}`}
                                 variant="ghost"
                                 icon="edit"
                                 className="week-overview__detail-action"
                               >
-                                Corregir
+                                {tx('Corregir')}
                               </ButtonLink>
                             </div>
                             {day.attendance.length ? (
@@ -472,20 +490,20 @@ export default function WeekOverviewPage() {
                                   {day.attendance.map((record) => (
                                     <li key={record.id}>
                                       <span>
-                                        Entrada{' '}
+                                        {tx('Entrada')}{' '}
                                         <span className="mono">
                                           {formatClockShort(record.start, zone)}
                                         </span>
                                         {' · '}
                                         {record.end ? (
                                           <>
-                                            Salida{' '}
+                                            {tx('Salida')}{' '}
                                             <span className="mono">
                                               {formatClockShort(record.end, zone)}
                                             </span>
                                           </>
                                         ) : (
-                                          <span className="muted">Salida pendiente</span>
+                                          <span className="muted">{tx('Salida pendiente')}</span>
                                         )}
                                       </span>
                                     </li>
@@ -493,21 +511,21 @@ export default function WeekOverviewPage() {
                                 </ul>
                                 <p className="week-overview__attendance-total">
                                   <strong>{formatReadableDuration(day.workedSeconds)}</strong>{' '}
-                                  fichadas
+                                  {tx('fichadas')}
                                   {day.provisional ? (
-                                    <span className="muted"> · provisional</span>
+                                    <span className="muted"> {tx('· provisional')}</span>
                                   ) : null}
                                 </p>
                               </>
                             ) : (
-                              <p className="muted">Sin fichajes</p>
+                              <p className="muted">{tx('Sin fichajes')}</p>
                             )}
-                            <ul className="week-overview__breaks" aria-label="Descansos">
+                            <ul className="week-overview__breaks" aria-label={tx('Descansos')}>
                               {day.breaks.map((item) => (
                                 <li key={item.id}>
                                   <Icon name="coffee" size={13} />
                                   <span>
-                                    Descanso{' '}
+                                    {tx('Descanso')}{' '}
                                     <span className="mono">
                                       {formatClockShort(item.inicio_en, zone)}–
                                       {formatClockShort(item.fin_en, zone)}
@@ -516,7 +534,7 @@ export default function WeekOverviewPage() {
                                   </span>
                                   <IconButton
                                     icon="edit"
-                                    label="Editar descanso"
+                                    label={tx('Editar descanso')}
                                     onClick={() => setBreakItem({ date: day.date, item })}
                                   />
                                 </li>
@@ -528,7 +546,7 @@ export default function WeekOverviewPage() {
                               className="week-overview__detail-action"
                               onClick={() => setBreakDate(day.date)}
                             >
-                              Añadir descanso
+                              {tx('Añadir descanso')}
                             </Button>
                           </section>
                           <section
@@ -536,7 +554,7 @@ export default function WeekOverviewPage() {
                             aria-labelledby={`week-partes-${day.date}`}
                           >
                             <div className="week-overview__detail-header">
-                              <h2 id={`week-partes-${day.date}`}>Partes</h2>
+                              <h2 id={`week-partes-${day.date}`}>{tx('Partes')}</h2>
                               {hasGroups ? (
                                 <Button
                                   variant="ghost"
@@ -545,12 +563,14 @@ export default function WeekOverviewPage() {
                                   disabled={!week.canAdd}
                                   title={
                                     !week.canAdd
-                                      ? 'Crea un proyecto y una tarea activos para registrar horas.'
+                                      ? tx(
+                                          'Crea un proyecto y una tarea activos para registrar horas.',
+                                        )
                                       : undefined
                                   }
                                   onClick={() => setEntryDate(day.date)}
                                 >
-                                  Nuevo parte
+                                  {tx('Nuevo parte')}
                                 </Button>
                               ) : null}
                             </div>
@@ -566,7 +586,7 @@ export default function WeekOverviewPage() {
                                 />
                                 {unimputedSeconds >= 60 ? (
                                   <p className="week-overview__unimputed">
-                                    Fichado sin parte:{' '}
+                                    {tx('Fichado sin parte:')}{' '}
                                     <strong>{formatReadableDuration(unimputedSeconds)}</strong>
                                   </p>
                                 ) : null}
@@ -576,10 +596,10 @@ export default function WeekOverviewPage() {
                                 {unimputedSeconds >= 60 ? (
                                   <p className="week-overview__unimputed">
                                     <strong>{formatReadableDuration(unimputedSeconds)}</strong>{' '}
-                                    fichadas sin parte
+                                    {tx('fichadas sin parte')}
                                   </p>
                                 ) : (
-                                  <p className="muted">Sin partes</p>
+                                  <p className="muted">{tx('Sin partes')}</p>
                                 )}
                                 <Button
                                   variant="secondary"
@@ -588,12 +608,14 @@ export default function WeekOverviewPage() {
                                   disabled={!week.canAdd}
                                   title={
                                     !week.canAdd
-                                      ? 'Crea un proyecto y una tarea activos para registrar horas.'
+                                      ? tx(
+                                          'Crea un proyecto y una tarea activos para registrar horas.',
+                                        )
                                       : undefined
                                   }
                                   onClick={() => setEntryDate(day.date)}
                                 >
-                                  Nuevo parte
+                                  {tx('Nuevo parte')}
                                 </Button>
                               </div>
                             )}

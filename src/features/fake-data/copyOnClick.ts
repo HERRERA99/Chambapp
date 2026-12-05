@@ -1,4 +1,5 @@
 import type { MouseEvent } from 'react';
+import { tx } from '../../i18n/tx.ts';
 
 /** Pointer movement (px) between press and release that counts as a drag. */
 const DRAG_DISTANCE = 4;
@@ -10,7 +11,7 @@ const DRAG_DISTANCE = 4;
 export function copyOnClick(copy: () => void) {
   return {
     className: 'fake-copyable',
-    title: 'Clic para copiar',
+    title: tx('Clic para copiar'),
     onMouseDown: (event: MouseEvent<HTMLElement>) => {
       event.currentTarget.dataset.downX = String(event.clientX);
       event.currentTarget.dataset.downY = String(event.clientY);

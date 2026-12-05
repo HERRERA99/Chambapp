@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { DateTime } from 'luxon';
 import type { Attendance, WorkspaceData } from '../../domain/models';
 import { localDateTimeToIso } from '../../domain/time';
-import { DataError, readableError } from '../../lib/supabase/errors';
+import { DataError } from '../../lib/supabase/errors';
 import { useFeedback } from '../../shared/feedback/FeedbackContext';
 import { Modal } from '../../shared/ui/Modal';
 import { Button } from '../../shared/ui/Button';
@@ -11,6 +11,8 @@ import { InputField } from '../../shared/ui/FormField';
 import { Notice } from '../../shared/ui/Panel';
 import { useAttendance } from './useAttendance';
 import { formatAttendanceDuration } from './attendanceLabels';
+import { tx } from '../../i18n/tx';
+import { translateError } from '../../i18n/errors';
 
 export function AttendanceEditor({
   data,
@@ -70,16 +72,19 @@ export function AttendanceEditor({
       const start = exactStart();
       const end = exactEnd();
       if (!end && anotherEntryOpen)
-        throw new Error('Ya hay una jornada en curso. Introduce la salida del fichaje anterior.');
+        throw new Error(
+          tx('Ya hay una jornada en curso. Introduce la salida del fichaje anterior.'),
+        );
       if (Date.parse(start) > Date.parse(attendance.now))
-        throw new Error('La entrada no puede estar en el futuro.');
+        throw new Error(tx('La entrada no puede estar en el futuro.'));
       const unchangedInterval = record && start === record.inicio_en && end === record.fin_en;
       // An existing valid interval may contain microseconds beyond Date.parse precision.
       if (end && !unchangedInterval && Date.parse(end) <= Date.parse(start))
-        throw new Error('La salida debe ser posterior a la entrada.');
+        throw new Error(tx('La salida debe ser posterior a la entrada.'));
       if (end && Date.parse(end) > Date.parse(attendance.now))
-        throw new Error('La salida no puede estar en el futuro.');
-      if (targetZone && !acceptZone) throw new Error('Confirma la zona de la jornada de destino.');
+        throw new Error(tx('La salida no puede estar en el futuro.'));
+      if (targetZone && !acceptZone)
+        throw new Error(tx('Confirma la zona de la jornada de destino.'));
       await attendance.perform({
         action: record ? 'editar_fichaje' : 'crear_fichaje',
         payload: {
@@ -92,12 +97,12 @@ export function AttendanceEditor({
       });
       notify(
         mode === 'entry'
-          ? 'Entrada guardada. Puedes fichar la salida más tarde.'
+          ? tx('Entrada guardada. Puedes fichar la salida más tarde.')
           : mode === 'exit'
-            ? 'Salida guardada.'
+            ? tx('Salida guardada.')
             : record
-              ? 'Fichaje actualizado.'
-              : 'Fichaje creado.',
+              ? tx('Fichaje actualizado.')
+              : tx('Fichaje creado.'),
       );
       onClose();
     } catch (cause) {
@@ -107,7 +112,7 @@ export function AttendanceEditor({
         setTargetZone(nextZone);
         setAcceptZone(false);
       }
-      setError(readableError(cause));
+      setError(translateError(cause));
     }
   }
 
@@ -124,19 +129,27 @@ export function AttendanceEditor({
       open
       title={
         mode === 'entry'
-          ? 'Entrada manual'
+          ? tx('Entrada manual')
           : mode === 'exit'
-            ? 'Salida manual'
+            ? tx('Salida manual')
             : record
-              ? 'Editar entrada y salida'
-              : 'Registrar tramo completo'
+              ? tx('Editar entrada y salida')
+              : tx('Registrar tramo completo')
       }
       description={
         mode === 'entry'
-          ? `Introduce tu hora de entrada en ${zone}. La salida queda pendiente hasta que la fiches.`
+          ? tx(
+              'Introduce tu hora de entrada en {{0}}. La salida queda pendiente hasta que la fiches.',
+              { 0: zone },
+            )
           : mode === 'exit'
-            ? `Introduce tu hora de salida en ${zone} para cerrar la entrada guardada.`
-            : `Introduce los instantes exactos en ${zone}. Puedes registrar varias sesiones al día.`
+            ? tx('Introduce tu hora de salida en {{0}} para cerrar la entrada guardada.', {
+                0: zone,
+              })
+            : tx(
+                'Introduce los instantes exactos en {{0}}. Puedes registrar varias sesiones al día.',
+                { 0: zone },
+              )
       }
       onClose={() => {
         if (!attendance.busy) onClose();
@@ -144,7 +157,7 @@ export function AttendanceEditor({
     >
       <form className="page-stack" onSubmit={submit}>
         {mode === 'exit' ? (
-          <Notice title="Entrada guardada">
+          <Notice title={tx('Entrada guardada')}>
             <span className="mono">{initialStart?.toFormat('dd/MM/yyyy · HH:mm:ss')}</span>
             {' · '}
             {zone}
@@ -152,7 +165,7 @@ export function AttendanceEditor({
         ) : (
           <div className="form-grid">
             <InputField
-              label="Fecha de entrada"
+              label={tx('Fecha de entrada')}
               type="date"
               required
               max={today.toISODate()!}
@@ -165,7 +178,7 @@ export function AttendanceEditor({
               }}
             />
             <InputField
-              label="Hora de entrada"
+              label={tx('Hora de entrada')}
               type="time"
               step="1"
               required
@@ -183,18 +196,20 @@ export function AttendanceEditor({
               disabled={blocked || anotherEntryOpen}
               onChange={(event) => setOpenEntry(event.target.checked)}
             />
-            Salida pendiente: seguir dentro hasta fichar la salida
+            {tx('Salida pendiente: seguir dentro hasta fichar la salida')}
           </label>
         ) : null}
         {anotherEntryOpen && mode === 'interval' ? (
-          <Notice title="Jornada en curso">
-            Registra la entrada y la salida del día anterior. Tu jornada actual seguirá en curso.
+          <Notice title={tx('Jornada en curso')}>
+            {tx(
+              'Registra la entrada y la salida del día anterior. Tu jornada actual seguirá en curso.',
+            )}
           </Notice>
         ) : null}
         {!openEntry ? (
           <div className="form-grid">
             <InputField
-              label="Fecha de salida"
+              label={tx('Fecha de salida')}
               type="date"
               required
               max={today.toISODate()!}
@@ -203,7 +218,7 @@ export function AttendanceEditor({
               onChange={(event) => setEndDate(event.target.value)}
             />
             <InputField
-              label="Hora de salida"
+              label={tx('Hora de salida')}
               type="time"
               step="1"
               required
@@ -213,16 +228,20 @@ export function AttendanceEditor({
             />
           </div>
         ) : (
-          <Notice title="Entrada abierta">
-            La duración será provisional hasta guardar una salida, manualmente o con Fichar salida.
+          <Notice title={tx('Entrada abierta')}>
+            {tx(
+              'La duración será provisional hasta guardar una salida, manualmente o con Fichar salida.',
+            )}
           </Notice>
         )}
-        <Notice title={openEntry ? 'Duración provisional' : 'Duración exacta, sin redondeo'}>
+        <Notice
+          title={openEntry ? tx('Duración provisional') : tx('Duración exacta, sin redondeo')}
+        >
           {duration === null ? (
             openEntry ? (
-              'Completa la hora de entrada.'
+              tx('Completa la hora de entrada.')
             ) : (
-              'Completa la entrada y la salida.'
+              tx('Completa la entrada y la salida.')
             )
           ) : (
             <span className="mono">{formatAttendanceDuration(duration)}</span>
@@ -236,8 +255,10 @@ export function AttendanceEditor({
               disabled={blocked}
               onChange={(event) => setAcceptZone(event.target.checked)}
             />{' '}
-            Confirmo que el fichaje se trasladará a una jornada con zona {targetZone}, conservando
-            los instantes exactos.
+            {tx(
+              'Confirmo que el fichaje se trasladará a una jornada con zona {{0}}, conservando los instantes exactos.',
+              { 0: targetZone },
+            )}
           </label>
         ) : null}
         {error ? (
@@ -246,25 +267,26 @@ export function AttendanceEditor({
           </p>
         ) : null}
         {attendance.pending ? (
-          <Notice title="Fichaje pendiente de confirmar">
-            El intento se conserva con sus horas originales. Reintenta para comprobar el resultado
-            antes de hacer cambios.
+          <Notice title={tx('Fichaje pendiente de confirmar')}>
+            {tx(
+              'El intento se conserva con sus horas originales. Reintenta para comprobar el resultado antes de hacer cambios.',
+            )}
             <Button
               disabled={attendance.busy}
               onClick={() =>
                 void attendance
                   .retry()
                   .then(onClose)
-                  .catch((cause: unknown) => setError(readableError(cause)))
+                  .catch((cause: unknown) => setError(translateError(cause)))
               }
             >
-              {attendance.busy ? 'Confirmando…' : 'Reintentar fichaje'}
+              {attendance.busy ? tx('Confirmando…') : tx('Reintentar fichaje')}
             </Button>
           </Notice>
         ) : null}
         <div className="actions">
           <Button disabled={attendance.busy} onClick={onClose}>
-            Cerrar
+            {tx('Cerrar')}
           </Button>
           <Button
             type="submit"
@@ -272,12 +294,12 @@ export function AttendanceEditor({
             disabled={blocked || (!!targetZone && !acceptZone)}
           >
             {attendance.busy
-              ? 'Guardando…'
+              ? tx('Guardando…')
               : mode === 'entry'
-                ? 'Guardar entrada'
+                ? tx('Guardar entrada')
                 : mode === 'exit'
-                  ? 'Guardar salida'
-                  : 'Guardar fichaje'}
+                  ? tx('Guardar salida')
+                  : tx('Guardar fichaje')}
           </Button>
         </div>
       </form>

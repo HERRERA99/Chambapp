@@ -6,6 +6,7 @@ import { InputField, SelectField } from '../../shared/ui/FormField';
 import { Modal } from '../../shared/ui/Modal';
 import { Button } from '../../shared/ui/Button';
 import { useCommand } from '../workspace/useCommand';
+import { tx } from '../../i18n/tx';
 
 function hoursText(minutes: number) {
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
@@ -37,12 +38,12 @@ export function AbsenceForm({
     event.preventDefault();
     const finish = personal ? start : end;
     if (!title.trim() || !validDateRange(start, finish)) {
-      setError('Escribe un nombre y un intervalo de fechas válido.');
+      setError(tx('Escribe un nombre y un intervalo de fechas válido.'));
       return;
     }
     const minutes = personal ? parseHours(hours) : null;
     if (personal && minutes === null) {
-      setError('Indica las horas de asuntos propios (por ejemplo 2:30 o 2,5), hasta 24.');
+      setError(tx('Indica las horas de asuntos propios (por ejemplo 2:30 o 2,5), hasta 24.'));
       return;
     }
     setError('');
@@ -58,7 +59,7 @@ export function AbsenceForm({
       });
       onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No se pudo guardar.');
+      setError(cause instanceof Error ? cause.message : tx('No se pudo guardar.'));
     }
   }
   return (
@@ -66,52 +67,52 @@ export function AbsenceForm({
       open
       title={
         absence
-          ? 'Editar día libre'
+          ? tx('Editar día libre')
           : personal
-            ? 'Aplicar horas de asuntos propios'
-            : 'Añadir festivo o vacaciones'
+            ? tx('Aplicar horas de asuntos propios')
+            : tx('Añadir festivo o vacaciones')
       }
       onClose={() => {
         if (!pending) onClose();
       }}
       description={
         personal
-          ? 'Elige el día y las horas: se restan del objetivo de ese día y de la semana.'
-          : 'Los días incluidos tendrán objetivo cero. Las horas registradas se conservan.'
+          ? tx('Elige el día y las horas: se restan del objetivo de ese día y de la semana.')
+          : tx('Los días incluidos tendrán objetivo cero. Las horas registradas se conservan.')
       }
     >
       <form className="form-stack" onSubmit={(event) => void submit(event)}>
         <InputField
-          label="Nombre"
+          label={tx('Nombre')}
           required
           maxLength={200}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
         />
         <SelectField
-          label="Tipo"
+          label={tx('Tipo')}
           value={type}
           onChange={(e) => setType(e.target.value as CalendarAbsence['tipo'])}
         >
-          <option value="festivo">Festivo</option>
-          <option value="vacaciones">Vacaciones</option>
-          <option value="asuntos_propios">Asuntos propios (horas)</option>
+          <option value="festivo">{tx('Festivo')}</option>
+          <option value="vacaciones">{tx('Vacaciones')}</option>
+          <option value="asuntos_propios">{tx('Asuntos propios (horas)')}</option>
         </SelectField>
         {personal ? (
           <div className="form-grid">
             <InputField
-              label="Día"
+              label={tx('Día')}
               type="date"
               required
               value={start}
               onChange={(e) => setStart(e.target.value)}
             />
             <InputField
-              label="Horas"
+              label={tx('Horas')}
               required
               inputMode="decimal"
               placeholder="2:30"
-              hint="Formato h:mm o decimal (2,5)."
+              hint={tx('Formato h:mm o decimal (2,5).')}
               value={hours}
               onChange={(e) => setHours(e.target.value)}
             />
@@ -119,14 +120,14 @@ export function AbsenceForm({
         ) : (
           <div className="form-grid">
             <InputField
-              label="Desde (incluido)"
+              label={tx('Desde (incluido)')}
               type="date"
               required
               value={start}
               onChange={(e) => setStart(e.target.value)}
             />
             <InputField
-              label="Hasta (incluido)"
+              label={tx('Hasta (incluido)')}
               type="date"
               required
               min={start}
@@ -136,7 +137,7 @@ export function AbsenceForm({
           </div>
         )}
         {absence?.fuente === 'nager' ? (
-          <p className="muted">Al editarlo se guardará como registro manual.</p>
+          <p className="muted">{tx('Al editarlo se guardará como registro manual.')}</p>
         ) : null}
         {error ? (
           <p role="alert" className="form-error">
@@ -145,10 +146,10 @@ export function AbsenceForm({
         ) : null}
         <div className="form-actions">
           <Button disabled={pending} onClick={onClose}>
-            Cancelar
+            {tx('Cancelar')}
           </Button>
           <Button type="submit" variant="primary" disabled={pending}>
-            {pending ? 'Guardando…' : 'Guardar'}
+            {pending ? tx('Guardando…') : tx('Guardar')}
           </Button>
         </div>
       </form>

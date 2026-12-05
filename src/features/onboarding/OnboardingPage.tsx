@@ -20,6 +20,7 @@ import { safeReturnTo } from '../auth/returnTo';
 import './onboarding.css';
 import { isLocalEdition } from '../../lib/edition';
 import { LOCAL_EDITION_DOCS } from '../../lib/project';
+import { msg, tx } from '../../i18n/tx';
 
 /** "Dónde guardar": the local edition keeps everything in its own database. */
 const STORAGE_STEP = 3;
@@ -29,40 +30,40 @@ const shownStep = (index: number) => (isLocalEdition && index > STORAGE_STEP ? i
 const shownTotal = isLocalEdition ? 4 : 5;
 
 const steps = [
-  'Perfil & Workspace',
-  'Jornada semanal',
-  'Motor de Redondeo',
-  'Dónde guardar',
-  'Zona Horaria & Proyecto',
+  msg('Perfil & Workspace'),
+  msg('Jornada semanal'),
+  msg('Motor de Redondeo'),
+  msg('Dónde guardar'),
+  msg('Zona Horaria & Proyecto'),
 ] as const;
 const titles = [
-  'Dale un lugar a tu trabajo',
-  'Define tu jornada semanal',
-  'Cada minuto, con total transparencia',
-  '¿Dónde guardamos tus proyectos?',
-  'Tu consola, a tu medida',
+  msg('Dale un lugar a tu trabajo'),
+  msg('Define tu jornada semanal'),
+  msg('Cada minuto, con total transparencia'),
+  msg('¿Dónde guardamos tus proyectos?'),
+  msg('Tu consola, a tu medida'),
 ] as const;
 const workdayChoices = [
   {
     value: '37.5',
-    title: '37,5h / semana',
-    name: 'Convenio flexible',
-    text: 'Lunes a jueves 8h + viernes 5h30m. Un reparto con fin de semana anticipado.',
-    detail: 'L–J: 32h · Viernes: 05h 30m',
+    title: msg('37,5h / semana'),
+    name: msg('Convenio flexible'),
+    text: msg('Lunes a jueves 8h + viernes 5h30m. Un reparto con fin de semana anticipado.'),
+    detail: msg('L–J: 32h · Viernes: 05h 30m'),
   },
   {
     value: '40',
-    title: '40h / semana',
-    name: 'Estándar',
-    text: '8 horas de lunes a viernes. La misma dedicación cada día.',
-    detail: 'L–V: 40h · Diario: 08h 00m',
+    title: msg('40h / semana'),
+    name: msg('Estándar'),
+    text: msg('8 horas de lunes a viernes. La misma dedicación cada día.'),
+    detail: msg('L–V: 40h · Diario: 08h 00m'),
   },
   {
     value: 'partial',
-    title: 'Jornada personalizada',
-    name: 'A tu medida',
-    text: 'Introduce tus horas semanales. Las repartiremos de lunes a viernes.',
-    detail: 'Reparto uniforme en minutos',
+    title: msg('Jornada personalizada'),
+    name: msg('A tu medida'),
+    text: msg('Introduce tus horas semanales. Las repartiremos de lunes a viernes.'),
+    detail: msg('Reparto uniforme en minutos'),
   },
 ] as const;
 
@@ -117,13 +118,13 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
     }
     if (storage === 'local' && !localOpen) {
       setStep(3);
-      setError('Crea o desbloquea tu clave maestra para guardar los datos en este navegador.');
+      setError(tx('Crea o desbloquea tu clave maestra para guardar los datos en este navegador.'));
       return;
     }
     setError(null);
     if (!name.trim() || !workspace.trim()) {
       setStep(0);
-      setError('Completa tu nombre y el nombre del Workspace.');
+      setError(tx('Completa tu nombre y el nombre del Workspace.'));
       return;
     }
     const weeklyMinutes =
@@ -135,7 +136,7 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
       (!Number.isFinite(weeklyMinutes) || weeklyMinutes < 60 || weeklyMinutes > 7200)
     ) {
       setStep(1);
-      setError('Introduce una jornada entre 1 y 120 horas semanales.');
+      setError(tx('Introduce una jornada entre 1 y 120 horas semanales.'));
       return;
     }
     setSaving(true);
@@ -191,7 +192,7 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
       setError(
         cause instanceof Error
           ? cause.message
-          : 'No se pudo guardar la configuración. Puedes volver a intentarlo.',
+          : tx('No se pudo guardar la configuración. Puedes volver a intentarlo.'),
       );
     } finally {
       setSaving(false);
@@ -206,7 +207,7 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
       if (authError) throw authError;
       navigate(paths.login, { replace: true });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No se pudo cerrar la sesión.');
+      setError(cause instanceof Error ? cause.message : tx('No se pudo cerrar la sesión.'));
       setSaving(false);
     }
   }
@@ -214,7 +215,7 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
   function continueStep() {
     setError(null);
     if (step === 0 && (!name.trim() || !workspace.trim())) {
-      setError('Completa tu nombre y el nombre del Workspace.');
+      setError(tx('Completa tu nombre y el nombre del Workspace.'));
       return;
     }
     if (
@@ -225,7 +226,7 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
         Number(customHours) < 1 ||
         Number(customHours) > 120)
     ) {
-      setError('Introduce una jornada entre 1 y 120 horas semanales.');
+      setError(tx('Introduce una jornada entre 1 y 120 horas semanales.'));
       return;
     }
     if (step === 3 && storage === 'local' && !localOpen) {
@@ -242,28 +243,28 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
     <div className="onboarding-page">
       <header className="onboarding-header">
         <Brand />
-        <Badge>Configuración inicial</Badge>
+        <Badge>{tx('Configuración inicial')}</Badge>
         {isLocalEdition ? null : (
           <Button variant="ghost" disabled={saving} onClick={() => void signOut()}>
-            Cerrar sesión
+            {tx('Cerrar sesión')}
           </Button>
         )}
       </header>
       <main className="onboarding-container">
         <div className="onboarding-status">
           <div>
-            <p className="eyebrow">Configuración de tu espacio de trabajo</p>
-            <h2>Tu espacio. Tus reglas.</h2>
+            <p className="eyebrow">{tx('Configuración de tu espacio de trabajo')}</p>
+            <h2>{tx('Tu espacio. Tus reglas.')}</h2>
           </div>
           <span className="mono accent">
-            {Math.round((shownStep(step) / shownTotal) * 100)}% del recorrido
+            {tx('{{0}}% del recorrido', { 0: Math.round((shownStep(step) / shownTotal) * 100) })}
           </span>
         </div>
         <Progress
           value={Math.round((shownStep(step) / shownTotal) * 100)}
-          label="Progreso de configuración"
+          label={tx('Progreso de configuración')}
         />
-        <nav className="onboarding-steps" aria-label="Pasos de configuración">
+        <nav className="onboarding-steps" aria-label={tx('Pasos de configuración')}>
           {steps.map((label, index) =>
             skipped(index) ? null : (
               <button
@@ -283,7 +284,11 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
                 </span>
                 <div>
                   <small>
-                    {step === index ? 'En curso' : step > index ? 'Revisado' : 'Pendiente'}
+                    {step === index
+                      ? tx('En curso')
+                      : step > index
+                        ? tx('Revisado')
+                        : tx('Pendiente')}
                   </small>
                   <strong>{label}</strong>
                 </div>
@@ -293,10 +298,14 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
         </nav>
         <header className="onboarding-title">
           <p className="eyebrow">
-            Configuración inicial / Paso {String(shownStep(step)).padStart(2, '0')}
+            {tx('Configuración inicial / Paso {{0}}', {
+              0: String(shownStep(step)).padStart(2, '0'),
+            })}
           </p>
           <h1>{titles[step]}</h1>
-          <p className="muted">Define los parámetros de tus jornadas. Se guardarán al finalizar.</p>
+          <p className="muted">
+            {tx('Define los parámetros de tus jornadas. Se guardarán al finalizar.')}
+          </p>
         </header>
         {error ? (
           <p className="accent" role="alert">
@@ -306,10 +315,10 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
         <form onSubmit={finish} aria-busy={saving}>
           <div className="page-stack">
             {step === 0 ? (
-              <Panel title="Perfil & Workspace" eyebrow="Bloque 01">
+              <Panel title={tx('Perfil & Workspace')} eyebrow={tx('Bloque 01')}>
                 <div className="form-grid">
                   <InputField
-                    label="Tu nombre"
+                    label={tx('Tu nombre')}
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                     maxLength={200}
@@ -318,7 +327,7 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
                     autoComplete="name"
                   />
                   <InputField
-                    label="Nombre del Workspace"
+                    label={tx('Nombre del Workspace')}
                     value={workspace}
                     onChange={(event) => setWorkspace(event.target.value)}
                     maxLength={200}
@@ -326,41 +335,43 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
                     disabled={saving}
                   />
                   <InputField
-                    label="Especialidad"
-                    placeholder="Product Engineering"
+                    label={tx('Especialidad')}
+                    placeholder={tx('Product Engineering')}
                     value={specialty}
                     onChange={(event) => setSpecialty(event.target.value)}
                     maxLength={200}
                     disabled={saving}
                   />
                   <SelectField
-                    label="Tipo de organización"
+                    label={tx('Tipo de organización')}
                     value={organization}
                     onChange={(event) => setOrganization(event.target.value)}
                     disabled={saving}
                   >
-                    <option value="independiente">Profesional independiente</option>
-                    <option value="empresa">Equipo / Empresa</option>
-                    <option value="estudio">Estudio / Agencia</option>
+                    <option value="independiente">{tx('Profesional independiente')}</option>
+                    <option value="empresa">{tx('Equipo / Empresa')}</option>
+                    <option value="estudio">{tx('Estudio / Agencia')}</option>
                   </SelectField>
                 </div>
-                <Notice title="Un espacio preparado para crecer">
-                  Organiza tus proyectos, tareas y registros desde un único lugar.
+                <Notice title={tx('Un espacio preparado para crecer')}>
+                  {tx('Organiza tus proyectos, tareas y registros desde un único lugar.')}
                 </Notice>
               </Panel>
             ) : null}
             {step === 1 ? (
-              <Panel eyebrow="Bloque 02" title="Meta semanal de dedicación">
+              <Panel eyebrow={tx('Bloque 02')} title={tx('Meta semanal de dedicación')}>
                 {existingConfiguration ? (
-                  <Notice title="Jornada inicial guardada">
-                    Ya existe una configuración para esta semana:{' '}
-                    {existingConfiguration.minutos_semanales / 60} horas. La conservaremos al
-                    terminar. Puedes configurar semanas futuras desde Ajustes.
+                  <Notice title={tx('Jornada inicial guardada')}>
+                    {tx('Ya existe una configuración para esta semana:')}{' '}
+                    {existingConfiguration.minutos_semanales / 60}{' '}
+                    {tx(
+                      'horas. La conservaremos al terminar. Puedes configurar semanas futuras desde Ajustes.',
+                    )}
                   </Notice>
                 ) : (
                   <>
                     <fieldset className="choice-fieldset">
-                      <legend>Selecciona tu jornada</legend>
+                      <legend>{tx('Selecciona tu jornada')}</legend>
                       <div className="choice-grid choice-grid--three">
                         {workdayChoices.map((option) => (
                           <label
@@ -374,17 +385,17 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
                               disabled={saving}
                               onChange={() => setWorkday(option.value)}
                             />
-                            <strong>{option.title}</strong>
+                            <strong>{tx(option.title)}</strong>
                             <span className="eyebrow">{option.name}</span>
-                            <p className="muted">{option.text}</p>
-                            <span className="mono accent">{option.detail}</span>
+                            <p className="muted">{tx(option.text)}</p>
+                            <span className="mono accent">{tx(option.detail)}</span>
                           </label>
                         ))}
                       </div>
                     </fieldset>
                     {workday === 'partial' ? (
                       <InputField
-                        label="Horas semanales"
+                        label={tx('Horas semanales')}
                         type="number"
                         value={customHours}
                         onChange={(event) => setCustomHours(event.target.value)}
@@ -393,7 +404,7 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
                         step={0.25}
                         disabled={saving}
                         required
-                        hint="Se distribuirán de lunes a viernes."
+                        hint={tx('Se distribuirán de lunes a viernes.')}
                       />
                     ) : null}
                   </>
@@ -401,37 +412,39 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
               </Panel>
             ) : null}
             {step === 2 ? (
-              <Panel eyebrow="Bloque 03" title="Redondeo de la duración">
+              <Panel eyebrow={tx('Bloque 03')} title={tx('Redondeo de la duración')}>
                 <div className="form-grid">
                   <SelectField
-                    label="Intervalo"
+                    label={tx('Intervalo')}
                     value={rounding}
                     onChange={(event) => setRounding(event.target.value)}
                     disabled={saving}
                   >
-                    <option value="0">Sin redondeo</option>
-                    <option value="5">5 minutos</option>
-                    <option value="10">10 minutos</option>
-                    <option value="15">15 minutos</option>
-                    <option value="30">30 minutos</option>
-                    <option value="60">60 minutos</option>
+                    <option value="0">{tx('Sin redondeo')}</option>
+                    <option value="5">{tx('5 minutos')}</option>
+                    <option value="10">{tx('10 minutos')}</option>
+                    <option value="15">{tx('15 minutos')}</option>
+                    <option value="30">{tx('30 minutos')}</option>
+                    <option value="60">{tx('60 minutos')}</option>
                   </SelectField>
                 </div>
                 <RoundingPreview interval={rounding} />
-                <Notice title="Inicio y fin exactos">
-                  Redondeamos hacia arriba únicamente el tiempo total. Por ejemplo, 4h 8min se
-                  imputan como 4h 15min, 4h 30min o 5h según el intervalo.
+                <Notice title={tx('Inicio y fin exactos')}>
+                  {tx(
+                    'Redondeamos hacia arriba únicamente el tiempo total. Por ejemplo, 4h 8min se imputan como 4h 15min, 4h 30min o 5h según el intervalo.',
+                  )}
                 </Notice>
               </Panel>
             ) : null}
             {step === 3 ? (
-              <Panel eyebrow="Bloque 04" title="Proyectos, tareas y partes de horas">
+              <Panel eyebrow={tx('Bloque 04')} title={tx('Proyectos, tareas y partes de horas')}>
                 <p className="muted">
-                  Elige dónde se guardan. Si no estás seguro, deja «En la nube»: podrás cambiarlo en
-                  Ajustes, apartado Datos, con un clic.
+                  {tx(
+                    'Elige dónde se guardan. Si no estás seguro, deja «En la nube»: podrás cambiarlo en Ajustes, apartado Datos, con un clic.',
+                  )}
                 </p>
                 <fieldset className="choice-fieldset" disabled={saving}>
-                  <legend>Guardar los proyectos nuevos</legend>
+                  <legend>{tx('Guardar los proyectos nuevos')}</legend>
                   <div className="choice-grid">
                     <label
                       className={`choice-card ${storage === 'nube' ? 'choice-card--selected' : ''}`}
@@ -442,9 +455,9 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
                         checked={storage === 'nube'}
                         onChange={() => setStorage('nube')}
                       />
-                      <strong>En la nube</strong>
+                      <strong>{tx('En la nube')}</strong>
                       <span className="muted">
-                        Disponibles en cualquier dispositivo con tu cuenta.
+                        {tx('Disponibles en cualquier dispositivo con tu cuenta.')}
                       </span>
                     </label>
                     <label
@@ -460,38 +473,39 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
                           if (!localOpen) setKeyDialog(true);
                         }}
                       />
-                      <strong>En este navegador</strong>
+                      <strong>{tx('En este navegador')}</strong>
                       <span className="muted">
-                        Solo aquí, cifrados con una clave maestra que crearás ahora. El resto
-                        (perfil, fichajes, notas…) sigue en tu cuenta.
+                        {tx(
+                          'Solo aquí, cifrados con una clave maestra que crearás ahora. El resto (perfil, fichajes, notas…) sigue en tu cuenta.',
+                        )}
                       </span>
                     </label>
                   </div>
                 </fieldset>
                 {storage === 'local' ? (
                   localOpen ? (
-                    <Notice title="Clave maestra lista" icon="verified">
-                      Tus proyectos se cifrarán con tu clave maestra en este navegador.
+                    <Notice title={tx('Clave maestra lista')} icon="verified">
+                      {tx('Tus proyectos se cifrarán con tu clave maestra en este navegador.')}
                     </Notice>
                   ) : (
-                    <Notice title="Necesitas una clave maestra" icon="shield">
-                      Los datos de este navegador se cifran con ella.{' '}
+                    <Notice title={tx('Necesitas una clave maestra')} icon="shield">
+                      {tx('Los datos de este navegador se cifran con ella.')}{' '}
                       <Button variant="ghost" icon="shield" onClick={() => setKeyDialog(true)}>
-                        {vault.status === 'missing' ? 'Crear clave maestra' : 'Desbloquear'}
+                        {vault.status === 'missing' ? tx('Crear clave maestra') : tx('Desbloquear')}
                       </Button>
                     </Notice>
                   )
                 ) : null}
-                <Notice title="¿Quieres que nada salga de tu PC?" icon="hardDrive">
-                  Existe <strong>Chambapp local</strong>, una versión 100% en Docker, sin cuenta y
-                  sin nube.{' '}
+                <Notice title={tx('¿Quieres que nada salga de tu PC?')} icon="hardDrive">
+                  {tx('Existe')} <strong>{tx('Chambapp local')}</strong>
+                  {tx(', una versión 100% en Docker, sin cuenta y sin nube.')}{' '}
                   <a href={LOCAL_EDITION_DOCS} target="_blank" rel="noreferrer noopener">
-                    Cómo instalarla
+                    {tx('Cómo instalarla')}
                   </a>
                 </Notice>
                 {data.local?.estado === 'no-disponible' ? (
-                  <Notice title="Este navegador no permite guardar datos locales">
-                    Puede ocurrir en ventanas privadas.
+                  <Notice title={tx('Este navegador no permite guardar datos locales')}>
+                    {tx('Puede ocurrir en ventanas privadas.')}
                   </Notice>
                 ) : null}
                 <VaultKeyDialog
@@ -503,10 +517,10 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
             ) : null}
             {step === 4 ? (
               <>
-                <Panel eyebrow="Bloque 05" title="Zona Horaria & Primer Proyecto">
+                <Panel eyebrow={tx('Bloque 05')} title={tx('Zona Horaria & Primer Proyecto')}>
                   <div className="form-grid">
                     <SelectField
-                      label="Zona horaria"
+                      label={tx('Zona horaria')}
                       value={zone}
                       onChange={(event) => setZone(event.target.value)}
                       disabled={saving}
@@ -521,44 +535,47 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
                       ].includes(zone) ? (
                         <option value={zone}>{zone}</option>
                       ) : null}
-                      <option value="Europe/Madrid">Europe / Madrid</option>
-                      <option value="Europe/London">Europe / London</option>
-                      <option value="America/Mexico_City">America / Mexico City</option>
-                      <option value="America/Bogota">America / Bogotá</option>
-                      <option value="America/Argentina/Buenos_Aires">America / Buenos Aires</option>
-                      <option value="UTC">UTC</option>
+                      <option value="Europe/Madrid">{tx('Europe / Madrid')}</option>
+                      <option value="Europe/London">{tx('Europe / London')}</option>
+                      <option value="America/Mexico_City">{tx('America / Mexico City')}</option>
+                      <option value="America/Bogota">{tx('America / Bogotá')}</option>
+                      <option value="America/Argentina/Buenos_Aires">
+                        {tx('America / Buenos Aires')}
+                      </option>
+                      <option value="UTC">{tx('UTC')}</option>
                     </SelectField>
                     <SelectField
-                      label="Moneda de referencia"
+                      label={tx('Moneda de referencia')}
                       value={currency}
                       onChange={(event) => setCurrency(event.target.value)}
                       disabled={saving}
                     >
-                      <option value="EUR">EUR (€)</option>
-                      <option value="USD">USD ($)</option>
-                      <option value="GBP">GBP (£)</option>
+                      <option value="EUR">{tx('EUR (€)')}</option>
+                      <option value="USD">{tx('USD ($)')}</option>
+                      <option value="GBP">{tx('GBP (£)')}</option>
                     </SelectField>
                     <InputField
-                      label="Primer proyecto (opcional)"
+                      label={tx('Primer proyecto (opcional)')}
                       value={project}
                       onChange={(event) => setProject(event.target.value)}
                       maxLength={200}
-                      placeholder="Mi primer proyecto"
+                      placeholder={tx('Mi primer proyecto')}
                       disabled={saving}
                     />
                     <InputField
-                      label="Cliente (opcional)"
+                      label={tx('Cliente (opcional)')}
                       value={client}
                       onChange={(event) => setClient(event.target.value)}
                       maxLength={200}
-                      placeholder="Nombre del cliente"
+                      placeholder={tx('Nombre del cliente')}
                       disabled={saving}
                     />
                   </div>
                 </Panel>
-                <Notice title="Todo preparado" icon="verified">
-                  Al finalizar guardaremos tu perfil, la jornada semanal y el proyecto que hayas
-                  indicado.
+                <Notice title={tx('Todo preparado')} icon="verified">
+                  {tx(
+                    'Al finalizar guardaremos tu perfil, la jornada semanal y el proyecto que hayas indicado.',
+                  )}
                 </Notice>
               </>
             ) : null}
@@ -575,14 +592,14 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
                 })
               }
             >
-              Volver al paso anterior
+              {tx('Volver al paso anterior')}
             </Button>
             <span className="mono dim">
-              {saving ? 'Guardando configuración…' : 'Se guarda al finalizar'}
+              {saving ? tx('Guardando configuración…') : tx('Se guarda al finalizar')}
             </span>
             {step === lastStep ? (
               <Button key="finish" type="submit" variant="primary" icon="arrow" disabled={saving}>
-                {saving ? 'Guardando…' : 'Guardar y abrir Workspace'}
+                {saving ? tx('Guardando…') : tx('Guardar y abrir Workspace')}
               </Button>
             ) : (
               <Button
@@ -596,7 +613,7 @@ function OnboardingForm({ data }: { data: WorkspaceData }) {
                   continueStep();
                 }}
               >
-                Continuar
+                {tx('Continuar')}
               </Button>
             )}
           </footer>
@@ -611,7 +628,7 @@ export default function OnboardingPage() {
   if (!data)
     return (
       <div className="route-loading" role="status">
-        Cargando tu perfil…
+        {tx('Cargando tu perfil…')}
       </div>
     );
   return <OnboardingForm data={data} />;

@@ -6,6 +6,7 @@ import { useWorkspace } from '../../workspace/useWorkspace';
 import { useNotes } from '../../notes/useNotes';
 import { useVault } from '../../vault/useVault';
 import { VaultUnlockCard } from '../../vault/VaultGate';
+import { tx } from '../../../i18n/tx';
 
 /** Notes linked to a task; each opens in Notes (`/notas?nota=<id>`). */
 export function TaskNotes({ taskId }: { taskId: string }) {
@@ -22,17 +23,17 @@ export function TaskNotes({ taskId }: { taskId: string }) {
   return (
     <section className="task-notes" aria-labelledby={`task-notes-${taskId}`}>
       <h3 id={`task-notes-${taskId}`}>
-        Notas asociadas <span className="dim">· {count}</span>
+        {tx('Notas asociadas')} <span className="dim">· {count}</span>
       </h3>
       {locked && count ? (
         unlocking && (vault.status === 'locked' || vault.status === 'missing') ? (
-          <VaultUnlockCard purpose="Tus notas" compact />
+          <VaultUnlockCard purpose={tx('Tus notas')} compact />
         ) : (
           <p className="dim task-notes__locked">
             <Icon name="lock" size={15} />
-            {count === 1 ? 'Una nota cifrada.' : `${count} notas cifradas.`}
+            {count === 1 ? tx('Una nota cifrada.') : tx('{{0}} notas cifradas.', { 0: count })}
             <Button variant="ghost" icon="unlock" onClick={() => setUnlocking(true)}>
-              Desbloquear
+              {tx('Desbloquear')}
             </Button>
           </p>
         )
@@ -43,9 +44,9 @@ export function TaskNotes({ taskId }: { taskId: string }) {
               <Link className="task-notes__note" to={`/notas?nota=${encodeURIComponent(note.id)}`}>
                 <Icon name="file" size={15} />
                 <span className="task-notes__text">
-                  <strong>{note.titulo || 'Sin título'}</strong>
+                  <strong>{note.titulo || tx('Sin título')}</strong>
                   <span className="dim">
-                    {note.contenido_md.trim().split('\n')[0]?.slice(0, 120) || 'Sin contenido'}
+                    {note.contenido_md.trim().split('\n')[0]?.slice(0, 120) || tx('Sin contenido')}
                   </span>
                 </span>
                 <time className="mono dim" dateTime={note.actualizado_en}>
@@ -59,9 +60,9 @@ export function TaskNotes({ taskId }: { taskId: string }) {
           ))}
         </ul>
       ) : count && !locked ? (
-        <p className="dim">Descifrando notas…</p>
+        <p className="dim">{tx('Descifrando notas…')}</p>
       ) : (
-        <p className="dim">Esta tarea no tiene notas asociadas.</p>
+        <p className="dim">{tx('Esta tarea no tiene notas asociadas.')}</p>
       )}
     </section>
   );

@@ -16,6 +16,7 @@ import { ArchivedTaskCards } from './components/ArchivedTaskCards';
 import { TaskNotes } from './components/TaskNotes';
 import { taskStatusLabels } from './taskLabels';
 import { archivePageSize, paginate, pickFocus, taskQueue } from './taskQueue';
+import { tx } from '../../i18n/tx';
 
 export default function TasksPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -68,11 +69,11 @@ export default function TasksPage() {
       [
         'Tarea',
         'Proyecto',
-        'ID de Odoo',
-        'Enlace de Odoo',
+        tx('ID de Odoo'),
+        tx('Enlace de Odoo'),
         'Estado',
         'Archivada',
-        'Estimación (min)',
+        tx('Estimación (min)'),
         'Real (s)',
         'Imputado (s)',
       ],
@@ -93,12 +94,12 @@ export default function TasksPage() {
   return (
     <div className="page-stack">
       <PageHeader
-        eyebrow="Trabajo / Tareas"
-        title="Tareas"
+        eyebrow={tx('Trabajo / Tareas')}
+        title={tx('Tareas')}
         actions={
           <>
             <Button icon="download" disabled={!listed.length} onClick={exportTasks}>
-              Exportar CSV
+              {tx('Exportar CSV')}
             </Button>
             <Button
               variant="primary"
@@ -106,28 +107,28 @@ export default function TasksPage() {
               disabled={!canCreate}
               onClick={() => setCreateOpen(true)}
             >
-              Nueva tarea
+              {tx('Nueva tarea')}
             </Button>
           </>
         }
       />
       {error ? (
-        <Notice title="No se pudieron cargar las tareas">
+        <Notice title={tx('No se pudieron cargar las tareas')}>
           <p role="alert">{error.message}</p>
-          <Button onClick={() => void reload()}>Reintentar</Button>
+          <Button onClick={() => void reload()}>{tx('Reintentar')}</Button>
         </Notice>
       ) : null}
       {isLoading && !data ? (
-        <p role="status">Cargando tareas…</p>
+        <p role="status">{tx('Cargando tareas…')}</p>
       ) : (
         <div className="task-workspace">
           <div className="task-main">
             {/* Tabs (not a switch): they change which set of tasks is shown, with counts. */}
-            <div className="task-tabs" role="tablist" aria-label="Estado de las tareas">
+            <div className="task-tabs" role="tablist" aria-label={tx('Estado de las tareas')}>
               {(
                 [
                   [false, 'Activas', queue.active.length],
-                  [true, 'Finalizadas y archivadas', queue.hidden.length],
+                  [true, tx('Finalizadas y archivadas'), queue.hidden.length],
                 ] as const
               ).map(([hiddenTab, label, count]) => (
                 <button
@@ -160,7 +161,7 @@ export default function TasksPage() {
               aria-labelledby={`task-tab-${archiveMode ? 'hidden' : 'active'}`}
             >
               {archiveMode ? (
-                <section className="archived-view" aria-label="Finalizadas y archivadas">
+                <section className="archived-view" aria-label={tx('Finalizadas y archivadas')}>
                   {queue.hidden.length ? (
                     <>
                       <ArchivedTaskCards
@@ -180,7 +181,7 @@ export default function TasksPage() {
                       ) : null}
                     </>
                   ) : (
-                    <p className="muted">Ninguna tarea finalizada o archivada coincide.</p>
+                    <p className="muted">{tx('Ninguna tarea finalizada o archivada coincide.')}</p>
                   )}
                 </section>
               ) : focus ? (
@@ -197,18 +198,18 @@ export default function TasksPage() {
                 <div className="empty-state">
                   <h2>
                     {tasks.length
-                      ? 'No hay tareas activas con estos filtros'
-                      : 'Crea tu primera tarea'}
+                      ? tx('No hay tareas activas con estos filtros')
+                      : tx('Crea tu primera tarea')}
                   </h2>
                   <p className="muted">
                     {canCreate
-                      ? 'Organiza el trabajo de un proyecto y empieza a registrar tus horas.'
-                      : 'Crea un proyecto activo para añadir tareas.'}
+                      ? tx('Organiza el trabajo de un proyecto y empieza a registrar tus horas.')
+                      : tx('Crea un proyecto activo para añadir tareas.')}
                   </p>
                   {canCreate ? (
-                    <Button onClick={() => setCreateOpen(true)}>Nueva tarea</Button>
+                    <Button onClick={() => setCreateOpen(true)}>{tx('Nueva tarea')}</Button>
                   ) : (
-                    <ButtonLink to="/proyectos">Ir a proyectos</ButtonLink>
+                    <ButtonLink to="/proyectos">{tx('Ir a proyectos')}</ButtonLink>
                   )}
                   {query || projectId ? (
                     <Button
@@ -217,7 +218,7 @@ export default function TasksPage() {
                         setProject(null);
                       }}
                     >
-                      Limpiar filtros
+                      {tx('Limpiar filtros')}
                     </Button>
                   ) : null}
                 </div>
@@ -247,7 +248,7 @@ export default function TasksPage() {
         </div>
       )}
       {popupTask ? (
-        <Modal open size="wide" title="Detalle de tarea" onClose={() => setPopupId(null)}>
+        <Modal open size="wide" title={tx('Detalle de tarea')} onClose={() => setPopupId(null)}>
           <TaskDetail
             key={popupTask.id}
             task={popupTask}
