@@ -146,6 +146,10 @@ MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 node tools/ext-smoke/run-firefox.mjs
 
 Con proyectos locales (ver [datos-locales.md](datos-locales.md)) la extensión pide los datos a una pestaña abierta de Chambapp de la misma cuenta, con la clave maestra desbloqueada: para listar proyectos al importar una tarea de Odoo, crearla en un proyecto local y revalidar y marcar los partes locales que envía. Sin esa pestaña lo avisa y no toca Odoo.
 
+### Recordatorios
+
+Desde la 0.9.0 la extensión muestra los recordatorios (ver la [guía de uso](guia-de-uso.md)) como notificaciones del sistema (permiso `notifications`). Si hay una pestaña de Chambapp abierta, la app calcula los avisos con todos sus datos y se los pasa cada minuto; si no, la extensión los calcula cada minuto con los datos de la nube o de Chambapp local de los últimos 14 días. Con proyectos guardados solo en el navegador no puede leer los partes, así que sin pestaña abierta solo avisa de la jornada abierta. «Posponer» y «Hecho» se sincronizan con la app; el estado se guarda por cuenta, servidor y copia de datos, y se olvida al cambiar de cuenta.
+
 ## Seguridad
 
 - Permisos de host: solo Chambapp (`chambapp-tracker.vercel.app`, `127.0.0.1:5173`), Supabase y el Odoo configurado. Rellenar contraseñas usa `activeTab` (solo tras pulsar en el popup) y solo en el marco principal.

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { RemindersProvider } from '../../features/reminders/RemindersProvider';
 import type { ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { Brand } from '../../shared/brand/Brand';
@@ -108,148 +109,154 @@ export function WorkspaceLayout() {
   return (
     // Keyed by account: the extension status and its queue belong to one user.
     <ExtensionProvider key={user?.id}>
-      <div className={`workspace ${collapsed ? 'workspace--collapsed' : ''}`}>
-        <a href="#workspace-content" className="skip-link">
-          Saltar al contenido
-        </a>
-        {menuOpen ? (
-          <button
-            className="sidebar-backdrop"
-            aria-label="Cerrar navegación"
-            onClick={() => setMenuOpen(false)}
-          />
-        ) : null}
-        <aside
-          id="workspace-navigation"
-          className={`sidebar ${menuOpen ? 'sidebar--open' : ''}`}
-          aria-label="Panel de navegación"
-        >
-          <div className="sidebar__brand">
-            <Brand compact to={paths.dashboard} label="Chambapp · Hoy" />
-            <Link to={paths.dashboard} className="sidebar__mark" aria-label="Chambapp · Hoy">
-              <img src="/brand/favicon.svg" alt="" width="34" height="34" />
-            </Link>
-            <IconButton
-              className="sidebar__close"
-              icon="close"
-              label="Cerrar menú"
+      <RemindersProvider>
+        <div className={`workspace ${collapsed ? 'workspace--collapsed' : ''}`}>
+          <a href="#workspace-content" className="skip-link">
+            Saltar al contenido
+          </a>
+          {menuOpen ? (
+            <button
+              className="sidebar-backdrop"
+              aria-label="Cerrar navegación"
               onClick={() => setMenuOpen(false)}
             />
-            <IconButton
-              className="sidebar__collapse"
-              icon={collapsed ? 'sidebarOpen' : 'sidebarClose'}
-              label={collapsed ? 'Mostrar menú' : 'Ocultar menú'}
-              aria-expanded={!collapsed}
-              onClick={toggleCollapsed}
-            />
-            <div className="sidebar__metadata">
-              <Badge tone="accent">
-                <span className="status-dot" /> Mi espacio
-              </Badge>
-              <span className="mono dim">0.1</span>
+          ) : null}
+          <aside
+            id="workspace-navigation"
+            className={`sidebar ${menuOpen ? 'sidebar--open' : ''}`}
+            aria-label="Panel de navegación"
+          >
+            <div className="sidebar__brand">
+              <Brand compact to={paths.dashboard} label="Chambapp · Hoy" />
+              <Link to={paths.dashboard} className="sidebar__mark" aria-label="Chambapp · Hoy">
+                <img src="/brand/favicon.svg" alt="" width="34" height="34" />
+              </Link>
+              <IconButton
+                className="sidebar__close"
+                icon="close"
+                label="Cerrar menú"
+                onClick={() => setMenuOpen(false)}
+              />
+              <IconButton
+                className="sidebar__collapse"
+                icon={collapsed ? 'sidebarOpen' : 'sidebarClose'}
+                label={collapsed ? 'Mostrar menú' : 'Ocultar menú'}
+                aria-expanded={!collapsed}
+                onClick={toggleCollapsed}
+              />
+              <div className="sidebar__metadata">
+                <Badge tone="accent">
+                  <span className="status-dot" /> Mi espacio
+                </Badge>
+                <span className="mono dim">0.1</span>
+              </div>
             </div>
-          </div>
-          <nav aria-label="Navegación principal">{navigationItems.map(renderItem)}</nav>
-          <div className="sidebar__bottom">
-            <div className="sidebar__settings">{renderItem(settingsItem)}</div>
-            <div className="preview-note">
-              <Icon name="globe" size={15} />
-              <span>
-                Zona horaria
-                <br />
-                <span className="dim">{profile?.zona_horaria}</span>
-              </span>
-            </div>
-            <ExtensionDownloadButton onClick={() => setMenuOpen(false)} />
-            <div className="sidebar__profile">
-              <span className="avatar">{initials}</span>
-              <div>
-                <strong>{profile?.nombre}</strong>
-                <span className="dim" title={isLocalEdition ? undefined : user?.email}>
-                  {isLocalEdition ? 'Chambapp local · datos en este PC' : user?.email}
+            <nav aria-label="Navegación principal">{navigationItems.map(renderItem)}</nav>
+            <div className="sidebar__bottom">
+              <div className="sidebar__settings">{renderItem(settingsItem)}</div>
+              <div className="preview-note">
+                <Icon name="globe" size={15} />
+                <span>
+                  Zona horaria
+                  <br />
+                  <span className="dim">{profile?.zona_horaria}</span>
                 </span>
               </div>
-              {isLocalEdition ? null : (
+              <ExtensionDownloadButton onClick={() => setMenuOpen(false)} />
+              <div className="sidebar__profile">
+                <span className="avatar">{initials}</span>
+                <div>
+                  <strong>{profile?.nombre}</strong>
+                  <span className="dim" title={isLocalEdition ? undefined : user?.email}>
+                    {isLocalEdition ? 'Chambapp local · datos en este PC' : user?.email}
+                  </span>
+                </div>
+                {isLocalEdition ? null : (
+                  <IconButton
+                    icon="logout"
+                    label="Cerrar sesión"
+                    disabled={signingOut}
+                    onClick={() => void signOut()}
+                  />
+                )}
+              </div>
+            </div>
+          </aside>
+          <div className="workspace__body">
+            <header className="workspace-header">
+              <div className="workspace-header__breadcrumb">
                 <IconButton
-                  icon="logout"
-                  label="Cerrar sesión"
-                  disabled={signingOut}
-                  onClick={() => void signOut()}
+                  className="mobile-menu"
+                  icon="menu"
+                  label="Abrir navegación"
+                  aria-expanded={menuOpen}
+                  aria-controls="workspace-navigation"
+                  onClick={() => setMenuOpen(true)}
                 />
-              )}
-            </div>
-          </div>
-        </aside>
-        <div className="workspace__body">
-          <header className="workspace-header">
-            <div className="workspace-header__breadcrumb">
-              <IconButton
-                className="mobile-menu"
-                icon="menu"
-                label="Abrir navegación"
-                aria-expanded={menuOpen}
-                aria-controls="workspace-navigation"
-                onClick={() => setMenuOpen(true)}
-              />
-              <span className="eyebrow">Mi espacio</span>
-              <span className="dim">/</span>
-              <strong>{title}</strong>
-            </div>
-            <div className="workspace-header__actions">
-              <AttendanceControls compact />
-              <div className="header-tracker">
-                <TimerDisplay compact />
+                <span className="eyebrow">Mi espacio</span>
+                <span className="dim">/</span>
+                <strong>{title}</strong>
               </div>
-              <ExtensionStatusChip />
-              <NavLink to={paths.settings} className="avatar avatar--accent" aria-label="Mi perfil">
-                {initials}
-              </NavLink>
-            </div>
-          </header>
-          <main id="workspace-content" tabIndex={-1} className="workspace-content">
-            {error ? (
-              <div className="page-stack">
-                <Notice title="No se pudieron actualizar los datos">
-                  {readableError(error)} Se muestran los últimos datos cargados.
+              <div className="workspace-header__actions">
+                <AttendanceControls compact />
+                <div className="header-tracker">
+                  <TimerDisplay compact />
+                </div>
+                <ExtensionStatusChip />
+                <NavLink
+                  to={paths.settings}
+                  className="avatar avatar--accent"
+                  aria-label="Mi perfil"
+                >
+                  {initials}
+                </NavLink>
+              </div>
+            </header>
+            <main id="workspace-content" tabIndex={-1} className="workspace-content">
+              {error ? (
+                <div className="page-stack">
+                  <Notice title="No se pudieron actualizar los datos">
+                    {readableError(error)} Se muestran los últimos datos cargados.
+                  </Notice>
+                  <Button onClick={() => void reload()}>Actualizar</Button>
+                </div>
+              ) : null}
+              {tracker.error ? (
+                <div role="alert" className="form-error">
+                  {tracker.error}
+                  {tracker.pending
+                    ? ' Usa Reintentar en el cronómetro para confirmar la operación.'
+                    : ''}
+                </div>
+              ) : null}
+              {attendance.error ? (
+                <div role="alert" className="form-error">
+                  {attendance.error}
+                  {attendance.pending
+                    ? ' Reintenta el fichaje pendiente para confirmar el resultado.'
+                    : ''}
+                </div>
+              ) : null}
+              {attendance.pending && !attendance.error ? (
+                <Notice title="Fichaje pendiente de confirmar">
+                  Usa Reintentar fichaje para comprobar el resultado. Se conservan los instantes del
+                  intento original.
                 </Notice>
-                <Button onClick={() => void reload()}>Actualizar</Button>
-              </div>
-            ) : null}
-            {tracker.error ? (
-              <div role="alert" className="form-error">
-                {tracker.error}
-                {tracker.pending
-                  ? ' Usa Reintentar en el cronómetro para confirmar la operación.'
-                  : ''}
-              </div>
-            ) : null}
-            {attendance.error ? (
-              <div role="alert" className="form-error">
-                {attendance.error}
-                {attendance.pending
-                  ? ' Reintenta el fichaje pendiente para confirmar el resultado.'
-                  : ''}
-              </div>
-            ) : null}
-            {attendance.pending && !attendance.error ? (
-              <Notice title="Fichaje pendiente de confirmar">
-                Usa Reintentar fichaje para comprobar el resultado. Se conservan los instantes del
-                intento original.
-              </Notice>
-            ) : null}
-            {/* Keyed by account: switching users drops any key held in memory. */}
-            <VaultProvider key={user?.id}>
-              {isLocalEdition ? null : <LocalBanners />}
-              {entry && tabs.length > 0 ? <SectionTabs label={entry.label} tabs={tabs} /> : null}
-              <Outlet />
-            </VaultProvider>
-          </main>
-          <footer className="workspace-footer">
-            <span>Chambapp</span>
-            <span>Tiempos exactos · Duración imputada configurable</span>
-          </footer>
+              ) : null}
+              {/* Keyed by account: switching users drops any key held in memory. */}
+              <VaultProvider key={user?.id}>
+                {isLocalEdition ? null : <LocalBanners />}
+                {entry && tabs.length > 0 ? <SectionTabs label={entry.label} tabs={tabs} /> : null}
+                <Outlet />
+              </VaultProvider>
+            </main>
+            <footer className="workspace-footer">
+              <span>Chambapp</span>
+              <span>Tiempos exactos · Duración imputada configurable</span>
+            </footer>
+          </div>
         </div>
-      </div>
+      </RemindersProvider>
     </ExtensionProvider>
   );
 }

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/useAuth';
-import { APP_SOURCE, isExtensionMessage, lockedIds } from './protocol';
+import { APP_SOURCE, REMINDERS_CAPABILITY, isExtensionMessage, lockedIds } from './protocol';
 import type {
   AppMessage,
   ExtensionHello,
@@ -13,7 +13,9 @@ import type {
   OdooRequest,
   QueueAction,
   QueueSummaryItem,
+  ReminderAction,
 } from './protocol';
+import type { LedgerState, Reminder, ReminderScope } from '../../domain/reminders';
 import { ExtensionContext, SENDING_TO_ODOO } from './useExtension';
 import { ExtensionTutorial } from './ExtensionTutorial';
 import { readTutorialStep } from './extensionDownload';
@@ -47,6 +49,7 @@ export function ExtensionProvider({ children }: { children: ReactNode }) {
     { type: 'hera-requests' }
   > | null>(null);
   const pending = useRef<Pending>(new Map());
+  const [reminderStates, setReminderStates] = useState<Record<string, LedgerState>>({});
 
   useEffect(() => {
     function askHeraRequests() {
@@ -68,10 +71,13 @@ export function ExtensionProvider({ children }: { children: ReactNode }) {
           version: message.version,
           userId: message.userId,
           odooOrigin: message.odooOrigin,
+          capabilities: message.capabilities,
+          notifications: message.notifications,
         });
         if (user && message.userId === user.id) askHeraRequests();
         else setHeraRequests(null);
       } else if (message.type === 'queue') setQueue(message.items);
+      else if (message.type === 'reminders-state') setReminderStates(message.states);
       else if (message.type === 'hera-requests-changed') askHeraRequests();
       else if (message.type === 'hera-requests') {
         if (!user || message.userId !== user.id || message.generation !== dataGeneration()) return;
@@ -175,12 +181,19 @@ export function ExtensionProvider({ children }: { children: ReactNode }) {
         }),
       act: (requestId: string, action: QueueAction) =>
         request(requestId, { source: APP_SOURCE, type: 'queue-action', requestId, action }),
+      reminders:
+        connected && !!hello.notifications && !!hello.capabilities?.includes(REMINDERS_CAPABILITY),
+      reminderStates,
+      postReminders: (scope: ReminderScope, reminders: Reminder[]) =>
+        post({ source: APP_SOURCE, type: 'reminders-due', scope, reminders }),
+      reminderAction: (scope: ReminderScope, reminderId: string, action: ReminderAction) =>
+        post({ source: APP_SOURCE, type: 'reminder-action', scope, reminderId, action }),
       lockReason: ({ entryIds = [], taskIds = [] }) =>
         entryIds.some((id) => locked.entries.has(id)) || taskIds.some((id) => locked.tasks.has(id))
           ? SENDING_TO_ODOO
           : null,
     };
-  }, [hello, heraRequests, queue, request, user]);
+  }, [hello, heraRequests, queue, reminderStates, request, user]);
 
   return (
     <ExtensionContext.Provider value={value}>
