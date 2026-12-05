@@ -1,0 +1,5 @@
+# Falsos positivos revisados de gitleaks (una huella por línea: commit:archivo:regla:línea).
+#
+# extension/manifest.json "key": clave PÚBLICA RSA (SubjectPublicKeyInfo) que fija el ID de la
+# extensión en Chrome/Edge. No es un secreto: Chrome la publica dentro de cada .crx.
+4bdaf35ec4f9e0f952f0fcfebe2bd7dd494719c5:extension/manifest.json:generic-api-key:6

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { WorkspaceData, Workday, WeeklyConfiguration } from '../src/domain/models.ts';
 import { readHolidayPreference, validHolidayPreference } from '../src/domain/holidayPreference.ts';
+import { DEFAULT_REMINDER_SETTINGS } from '../src/domain/reminders.ts';
 import {
   initialSchedule,
   minimumScheduleMonday,
@@ -149,6 +150,7 @@ test('profile drafts retain valid saved preferences and safely default incompati
     holidays: { pais: '', region: '' },
     personalAllowance: '',
     idioma: '',
+    reminders: DEFAULT_REMINDER_SETTINGS,
   });
   data.profile.preferencias = { workspace: { nested: true }, especialidad: 42 };
   assert.equal(profileDraft(data).workspace, 'Mi Workspace');

@@ -1,4 +1,5 @@
-import { tx } from '../../../i18n/tx'; // Vídeo promocional generado con Remotion (carpeta video/ del repositorio).
+import { tx } from '../../../i18n/tx';
+// Vídeo promocional (generado con Remotion fuera de este repositorio).
 // Los subtítulos van incrustados en la imagen.
 export function PromoVideo() {
   return (

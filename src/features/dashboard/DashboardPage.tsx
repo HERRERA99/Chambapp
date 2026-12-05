@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { RemindersBanner } from '../reminders/RemindersBanner';
 import { DateTime } from 'luxon';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { TimeEntry } from '../../domain/models';
@@ -148,6 +149,7 @@ export default function DashboardPage() {
           </Button>
         </div>
       </header>
+      {isToday ? <RemindersBanner /> : null}
       <Panel
         title={tx('Entrada y salida de jornada')}
         icon="clock"

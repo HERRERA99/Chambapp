@@ -2698,3 +2698,43 @@
   border-radius: 6px;
   padding: 0.15rem 0.4rem;
 }
+
+/* Reminders (banner on "Hoy" and their settings). */
+.reminders {
+  display: grid;
+  gap: 8px;
+}
+.reminders__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--accent-deep);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--accent-deep) 12%, transparent);
+}
+.reminders__text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+}
+.reminders__actions {
+  display: flex;
+  gap: 8px;
+}
+.reminder-settings {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+.reminder-settings legend {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .reminders__item {
+    flex-wrap: wrap;
+  }
+}

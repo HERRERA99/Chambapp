@@ -15,6 +15,7 @@ import { useWorkspace } from '../workspace/useWorkspace';
 import { useCommand } from '../workspace/useCommand';
 import { WorkdaySettings } from './components/WorkdaySettings';
 import { RoundingSettings } from './components/RoundingSettings';
+import { ReminderSettings } from './components/ReminderSettings';
 import { RegionalSettings } from './components/RegionalSettings';
 import { SecuritySettings } from './components/SecuritySettings';
 import { VaultSettings } from './components/VaultSettings';
@@ -23,6 +24,7 @@ import { CopilotSettings } from './components/CopilotSettings';
 import { StorageSettings } from './components/StorageSettings';
 import { ServerBackupSettings } from './components/ServerBackupSettings';
 import { isLocalEdition } from '../../lib/edition';
+import { APP_VERSION } from '../../lib/appVersion';
 import { useExtension } from '../extension/useExtension';
 import '../vault/vault.css';
 import {
@@ -36,11 +38,19 @@ import { tx } from '../../i18n/tx';
 import { setLanguage } from '../../i18n';
 
 type SectionId =
-  'perfil' | 'jornada' | 'redondeo' | 'datos' | 'extension' | 'copilot' | 'seguridad';
+  | 'perfil'
+  | 'jornada'
+  | 'redondeo'
+  | 'recordatorios'
+  | 'datos'
+  | 'extension'
+  | 'copilot'
+  | 'seguridad';
 const SECTION_IDS: readonly SectionId[] = [
   'perfil',
   'jornada',
   'redondeo',
+  'recordatorios',
   'datos',
   'extension',
   'copilot',
@@ -81,6 +91,7 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
   const navigate = useNavigate();
   const active = sectionFromHash(hash);
   const roundingDirty = profile.intervaloRedondeo !== baseline.intervaloRedondeo;
+  const remindersDirty = JSON.stringify(profile.reminders) !== JSON.stringify(baseline.reminders);
   const profileFieldsDirty =
     profile.nombre !== baseline.nombre ||
     profile.workspace !== baseline.workspace ||
@@ -123,6 +134,13 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
           ? tx('Tiempo exacto')
           : tx('Bloques de {{0}} min', { 0: profile.intervaloRedondeo }),
       dirty: roundingDirty,
+    },
+    {
+      id: 'recordatorios',
+      label: tx('Recordatorios'),
+      icon: 'bell',
+      summary: profile.reminders.activos ? tx('Avisos activados') : tx('Desactivados'),
+      dirty: remindersDirty,
     },
     {
       id: 'datos',
@@ -265,6 +283,7 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
             festivos: holidays,
             asuntos_propios_minutos_anuales: allowance,
             ...(profile.idioma ? { idioma: profile.idioma } : {}),
+            recordatorios: profile.reminders,
           },
         });
         const saved = {
@@ -322,7 +341,7 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
       aria-busy={saving}
     >
       <PageHeader
-        eyebrow={tx('Sistema & cuenta')}
+        eyebrow={tx('{{0}} · Chambapp {{1}}', { 0: tx('Sistema & cuenta'), 1: APP_VERSION })}
         title={tx('Ajustes')}
         description={tx('Elige una sección para ver y cambiar sus preferencias.')}
       />
@@ -418,6 +437,16 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
               interval={profile.intervaloRedondeo}
               onChange={(intervaloRedondeo) => {
                 setProfile((current) => ({ ...current, intervaloRedondeo }));
+                setMessage(null);
+              }}
+              disabled={saving}
+            />
+          </div>
+          <div hidden={active !== 'recordatorios'}>
+            <ReminderSettings
+              value={profile.reminders}
+              onChange={(reminders) => {
+                setProfile((current) => ({ ...current, reminders }));
                 setMessage(null);
               }}
               disabled={saving}
