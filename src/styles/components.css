@@ -2763,3 +2763,127 @@
     flex-wrap: wrap;
   }
 }
+
+/* Command palette (Ctrl/⌘ + K) */
+.command-palette-trigger {
+  color: var(--muted);
+}
+.command-palette-trigger kbd,
+.command-palette kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-raised);
+  color: var(--muted);
+  font: inherit;
+  font-size: 11px;
+}
+.command-palette {
+  width: min(640px, calc(100% - 32px));
+  max-height: min(560px, calc(100dvh - 96px));
+  margin: 12vh auto auto;
+  padding: 0;
+  overflow: hidden;
+  color: var(--text);
+  background: #1b1b20;
+  border: 1px solid #66525d;
+  border-radius: 8px;
+  box-shadow: 0 30px 100px #0008;
+}
+.command-palette[open] {
+  display: flex;
+  flex-direction: column;
+}
+.command-palette::backdrop {
+  background: #050507c9;
+  backdrop-filter: blur(6px);
+}
+.command-palette__search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+}
+.command-palette__search input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+}
+.command-palette__list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+.command-palette__group {
+  display: block;
+  padding: 10px 10px 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.command-palette__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.command-palette__item--active {
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: inset 2px 0 0 var(--accent-soft);
+}
+.command-palette__text {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  color: var(--text);
+}
+.command-palette__text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.command-palette__text .dim {
+  font-size: 12px;
+}
+.command-palette__kind {
+  flex-shrink: 0;
+  font-size: 11px;
+}
+.command-palette__empty {
+  margin: 0;
+  padding: 28px 16px;
+  text-align: center;
+}
+.command-palette__hint {
+  margin: 0;
+  padding: 8px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+}
+@media (max-width: 900px) {
+  .command-palette-trigger__label,
+  .command-palette-trigger kbd {
+    display: none;
+  }
+  .command-palette {
+    margin-top: 16px;
+  }
+}

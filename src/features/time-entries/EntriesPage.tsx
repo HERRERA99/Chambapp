@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { paletteState } from '../command-palette/paletteState';
 import type { TimeEntry } from '../../domain/models';
 import { formatDuration, formatTime } from '../../domain/time';
 import { downloadCsv } from '../../lib/export';
@@ -46,6 +48,13 @@ export default function EntriesPage() {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [modal, setModal] = useState<TimeEntry | 'new' | null>(null);
+  // Arriving from the command palette («Nuevo parte de horas»): open the form once.
+  const location = useLocation();
+  const [arrival, setArrival] = useState<string | null>(null);
+  if (arrival !== location.key) {
+    setArrival(location.key);
+    if (paletteState(location.state).nuevoParte) setModal('new');
+  }
   const [deleting, setDeleting] = useState<TimeEntry | null>(null);
   const [actionError, setActionError] = useState('');
   const [pageIndex, setPageIndex] = useState(1);

@@ -144,3 +144,34 @@ test('copia de seguridad: descargar y volver a importar', async ({ page }) => {
   await page.goto('/partes-de-horas');
   await expect(page.getByText('Parte solapado E2E').first()).toBeVisible();
 });
+
+test('paleta de comandos: Ctrl+K abre tareas y el formulario de partes', async ({ page }) => {
+  await page.goto('/resumen');
+  const palette = page.getByRole('dialog', { name: 'Paleta de comandos' });
+  const search = palette.getByRole('combobox');
+  const trigger = page.getByRole('button', { name: 'Buscar acciones, páginas y tareas' });
+
+  // The shortcut is listened for once the workspace has loaded.
+  await expect(trigger).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await expect(search).toBeFocused();
+  // Local edition: there is no session to close.
+  await search.fill('cerrar sesion');
+  await expect(palette.getByText('Nada coincide con «cerrar sesion».')).toBeVisible();
+
+  await search.fill('tarea e2e');
+  await expect(palette.getByRole('option').first()).toContainText('Tarea E2E');
+  await search.press('Enter');
+  await expect(palette).toBeHidden();
+  await expect(page).toHaveURL(/\/tareas/);
+  await expect(page.getByRole('dialog').getByText('Tarea E2E').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await trigger.click();
+  await search.fill('nuevo parte');
+  await search.press('Enter');
+  await expect(page).toHaveURL(/\/partes-de-horas/);
+  await expect(
+    page.getByRole('dialog').getByRole('button', { name: 'Guardar parte' }),
+  ).toBeVisible();
+});
