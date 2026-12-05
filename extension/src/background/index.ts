@@ -1,10 +1,22 @@
-import { EXTENSION_SOURCE, isAppMessage } from '../../../src/features/extension/protocol';
+import {
+  EXTENSION_SOURCE,
+  REMINDERS_CAPABILITY,
+  isAppMessage,
+} from '../../../src/features/extension/protocol';
 import type { AppMessage, ExtensionMessage } from '../../../src/features/extension/protocol';
 import { ATTEMPT_PORT_PREFIX } from '../shared/automation';
 import { isHeraMonday } from '../shared/hera';
 import type { ExtensionState, PopupRequest, PopupResponse } from '../shared/messages';
 import { accountChange, signInWithPassword, signInWithProvider, signOut } from './auth';
 import { autofill } from './autofill';
+import {
+  forgetReminderData,
+  listenToNotifications,
+  notificationsAllowed,
+  reminderActionFromApp,
+  remindersFromApp,
+  remindersTick,
+} from './reminders';
 import {
   applyHeraWeek,
   cachedHeraRequests,
@@ -143,6 +155,8 @@ async function hello(): Promise<ExtensionMessage> {
     version: chrome.runtime.getManifest().version,
     userId: session?.user.id ?? null,
     odooOrigin: (await hasOdooPermission(odooOrigin)) ? odooOrigin : null,
+    capabilities: [REMINDERS_CAPABILITY],
+    notifications: await notificationsAllowed(),
   };
 }
 
@@ -152,7 +166,12 @@ async function broadcastQueue() {
 }
 
 onQueueChange(() => void broadcastQueue());
-onWorkspaceChanged(() => void toApp({ source: EXTENSION_SOURCE, type: 'workspace-changed' }));
+onWorkspaceChanged(() => {
+  forgetReminderData();
+  void toApp({ source: EXTENSION_SOURCE, type: 'workspace-changed' });
+});
+// Registered at the top level so a click wakes the worker up.
+listenToNotifications();
 
 async function handleApp(
   message: AppMessage,
@@ -187,6 +206,14 @@ async function handleApp(
       readAt: snapshot.readAt,
       items: snapshot.items,
     };
+  }
+  if (message.type === 'reminders-due') {
+    const states = await remindersFromApp(message.scope, message.reminders);
+    return states ? { source: EXTENSION_SOURCE, type: 'reminders-state', states } : null;
+  }
+  if (message.type === 'reminder-action') {
+    await reminderActionFromApp(message.scope, message.reminderId, message.action);
+    return null;
   }
   if (message.type === 'send-odoo') {
     try {
@@ -409,6 +436,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name !== TICK) return;
   void lockIfExpired();
   void resolveOrphans().then(() => processQueue());
+  void remindersTick().catch(() => undefined);
 });
 
 async function startup() {

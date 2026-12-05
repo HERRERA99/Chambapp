@@ -30,6 +30,7 @@ import type {
 } from './fakeData.model';
 import './fake-data.css';
 import { DeveloperGenerators } from './DeveloperGenerators';
+import { msg, tx } from '../../i18n/tx';
 
 const categoryIcons: Record<FakeDataCategoryId, IconName> = {
   personal: 'user',
@@ -51,26 +52,26 @@ const categoryGroups: readonly {
   icon: IconName;
   categories: readonly FakeDataCategoryId[];
 }[] = [
-  { id: 'users', label: 'Usuarios', icon: 'user', categories: ['personal'] },
+  { id: 'users', label: msg('Usuarios'), icon: 'user', categories: ['personal'] },
   {
     id: 'documents',
-    label: 'Documentos personales',
+    label: msg('Documentos personales'),
     icon: 'file',
     categories: ['documents', 'passport', 'socialSecurity', 'europeanTaxIds'],
   },
   {
     id: 'business',
-    label: 'Bancos y empresas',
+    label: msg('Bancos y empresas'),
     icon: 'bank',
     categories: ['banking', 'companies', 'lei', 'isin'],
   },
-  { id: 'properties', label: 'Inmuebles', icon: 'home', categories: ['properties', 'cups'] },
+  { id: 'properties', label: msg('Inmuebles'), icon: 'home', categories: ['properties', 'cups'] },
 ];
 const textCases: readonly { value: FakeDataTextCase; label: string }[] = [
-  { value: 'original', label: 'Original' },
-  { value: 'upper', label: 'MAYÚSCULAS' },
-  { value: 'lower', label: 'minúsculas' },
-  { value: 'camel', label: 'Camel Case' },
+  { value: 'original', label: msg('Original') },
+  { value: 'upper', label: msg('MAYÚSCULAS') },
+  { value: 'lower', label: msg('minúsculas') },
+  { value: 'camel', label: msg('Camel Case') },
 ];
 
 type GeneratedBatch = { category: FakeDataCategoryId; records: FakeDataRecord[] };
@@ -146,7 +147,7 @@ export default function FakeDataPage() {
       await navigator.clipboard.writeText(value);
       notify(message);
     } catch {
-      notify('No se pudo copiar. Puedes seleccionar el texto y copiarlo manualmente.');
+      notify(tx('No se pudo copiar. Puedes seleccionar el texto y copiarlo manualmente.'));
     }
   }
 
@@ -174,18 +175,20 @@ export default function FakeDataPage() {
   return (
     <div className="page-stack fake-data-page">
       <PageHeader
-        eyebrow="Herramientas / Datos ficticios"
-        title="Datos de prueba, en un clic."
-        description="Perfiles completos, documentos e identificadores para tus formularios, prototipos y pruebas."
+        eyebrow={tx('Herramientas / Datos ficticios')}
+        title={tx('Datos de prueba, en un clic.')}
+        description={tx(
+          'Perfiles completos, documentos e identificadores para tus formularios, prototipos y pruebas.',
+        )}
         actions={
           <Badge>
-            <Icon name="globe" size={13} /> España y Europa
+            <Icon name="globe" size={13} /> {tx('España y Europa')}
           </Badge>
         }
       />
 
       <div className="fake-data-picker">
-        <div className="fake-data-groups" role="group" aria-label="Familia de generadores">
+        <div className="fake-data-groups" role="group" aria-label={tx('Familia de generadores')}>
           {categoryGroups.map((item) => (
             <button
               key={item.id}
@@ -197,16 +200,20 @@ export default function FakeDataPage() {
               }}
             >
               <Icon name={item.icon} size={16} />
-              <span>{item.label}</span>
+              <span>{tx(item.label)}</span>
             </button>
           ))}
           <button type="button" aria-pressed={development} onClick={() => setDevelopment(true)}>
             <Icon name="code" size={16} />
-            <span>Desarrollo</span>
+            <span>{tx('Desarrollo')}</span>
           </button>
         </div>
         {!development && group.categories.length > 1 ? (
-          <div className="fake-data-categories" role="group" aria-label="Tipo de datos ficticios">
+          <div
+            className="fake-data-categories"
+            role="group"
+            aria-label={tx('Tipo de datos ficticios')}
+          >
             {FAKE_DATA_CATEGORIES.filter((category) => group.categories.includes(category.id)).map(
               (category) => (
                 <button
@@ -214,7 +221,7 @@ export default function FakeDataPage() {
                   type="button"
                   className="fake-data-category"
                   aria-pressed={batch.category === category.id}
-                  title={category.description}
+                  title={tx(category.description)}
                   onClick={() => {
                     generate(category.id);
                   }}
@@ -222,7 +229,7 @@ export default function FakeDataPage() {
                   <span className="fake-data-category__icon">
                     <Icon name={categoryIcons[category.id]} size={18} />
                   </span>
-                  <strong>{category.label}</strong>
+                  <strong>{tx(category.label)}</strong>
                 </button>
               ),
             )}
@@ -234,10 +241,10 @@ export default function FakeDataPage() {
         <DeveloperGenerators />
       ) : (
         <>
-          <section className="fake-data-bar" aria-label="Generar y copiar datos">
+          <section className="fake-data-bar" aria-label={tx('Generar y copiar datos')}>
             <div className="fake-data-bar__title">
               <h2 id="fake-data-results-title">
-                {batch.category === 'personal' ? 'Usuarios' : selected.label}
+                {batch.category === 'personal' ? tx('Usuarios') : tx(selected.label)}
               </h2>
               <span className="fake-data-count mono">
                 {isPropertyTool ? quantity * 2 : quantity}
@@ -247,7 +254,7 @@ export default function FakeDataPage() {
               <div className="fake-data-bar__options">
                 {hasEmail ? (
                   <SelectField
-                    label="Correo"
+                    label={tx('Correo')}
                     value={emailDomain}
                     onChange={(event) => {
                       const value = event.target.value as NonNullable<
@@ -257,13 +264,13 @@ export default function FakeDataPage() {
                       generate(batch.category, quantity, { emailDomain: value });
                     }}
                   >
-                    <option value="yopmail.com">yopmail.com</option>
-                    <option value="example.com">example.com</option>
+                    <option value="yopmail.com">{tx('yopmail.com')}</option>
+                    <option value="example.com">{tx('example.com')}</option>
                   </SelectField>
                 ) : null}
                 {batch.category === 'documents' ? (
                   <SelectField
-                    label="Documento"
+                    label={tx('Documento')}
                     value={documentType}
                     onChange={(event) => {
                       const value = event.target.value as DocumentType;
@@ -273,20 +280,22 @@ export default function FakeDataPage() {
                   >
                     {DOCUMENT_TYPES.map((item) => (
                       <option key={item.value} value={item.value}>
-                        {item.label}
+                        {tx(item.label)}
                       </option>
                     ))}
                   </SelectField>
                 ) : null}
                 {batch.category === 'europeanTaxIds' || batch.category === 'isin' ? (
                   <SelectField
-                    label="País"
+                    label={tx('País')}
                     value={taxCountry}
                     title={
                       batch.category === 'isin'
-                        ? 'Prefijo de país del identificador de prueba.'
-                        : EUROPEAN_TAX_COUNTRIES.find((country) => country.value === taxCountry)
-                            ?.description
+                        ? tx('Prefijo de país del identificador de prueba.')
+                        : tx(
+                            EUROPEAN_TAX_COUNTRIES.find((country) => country.value === taxCountry)
+                              ?.description ?? '',
+                          )
                     }
                     onChange={(event) => {
                       const value = event.target.value as TaxCountry;
@@ -296,7 +305,7 @@ export default function FakeDataPage() {
                   >
                     {EUROPEAN_TAX_COUNTRIES.map((item) => (
                       <option key={item.value} value={item.value}>
-                        {item.label}
+                        {tx(item.label)}
                       </option>
                     ))}
                   </SelectField>
@@ -304,10 +313,12 @@ export default function FakeDataPage() {
                 {showTextCase ? (
                   <div
                     className="fake-data-case"
-                    title="Se aplica a nombres y direcciones; los códigos conservan su formato."
+                    title={tx(
+                      'Se aplica a nombres y direcciones; los códigos conservan su formato.',
+                    )}
                   >
                     <SegmentedControl
-                      label="Formato del texto generado"
+                      label={tx('Formato del texto generado')}
                       options={textCases}
                       value={textCase}
                       onChange={setTextCase}
@@ -319,7 +330,7 @@ export default function FakeDataPage() {
             <div className="fake-data-bar__actions">
               <SelectField
                 className="fake-data-quantity"
-                label={isPropertyTool ? 'Por tipo' : 'Cantidad'}
+                label={isPropertyTool ? tx('Por tipo') : tx('Cantidad')}
                 value={quantity}
                 onChange={(event) => generate(batch.category, Number(event.target.value))}
               >
@@ -333,24 +344,30 @@ export default function FakeDataPage() {
                 <>
                   <Button
                     icon="copy"
-                    onClick={() => void copy(fakeDataToText(records), 'Todas las fichas copiadas.')}
+                    onClick={() =>
+                      void copy(fakeDataToText(records), tx('Todas las fichas copiadas.'))
+                    }
                   >
-                    Copiar todo
+                    {tx('Copiar todo')}
                   </Button>
-                  <div className="fake-data-downloads" role="group" aria-label="Descargar fichas">
+                  <div
+                    className="fake-data-downloads"
+                    role="group"
+                    aria-label={tx('Descargar fichas')}
+                  >
                     <Button
                       icon="download"
-                      aria-label="Descargar fichas en JSON"
+                      aria-label={tx('Descargar fichas en JSON')}
                       onClick={() => downloadData(fakeDataToJson(records), 'json', batch.category)}
                     >
-                      JSON
+                      {tx('JSON')}
                     </Button>
                     <Button
                       icon="download"
-                      aria-label="Descargar fichas en CSV"
+                      aria-label={tx('Descargar fichas en CSV')}
                       onClick={() => downloadData(fakeDataToCsv(records), 'csv', batch.category)}
                     >
-                      CSV
+                      {tx('CSV')}
                     </Button>
                   </div>
                 </>
@@ -359,10 +376,10 @@ export default function FakeDataPage() {
                 id="fake-data-generate"
                 variant="primary"
                 icon="refresh"
-                title="Atajo: tecla G"
+                title={tx('Atajo: tecla G')}
                 onClick={() => generate()}
               >
-                {isPropertyTool ? 'Generar ambos tipos' : 'Generar de nuevo'}
+                {isPropertyTool ? tx('Generar ambos tipos') : tx('Generar de nuevo')}
               </Button>
             </div>
           </section>
@@ -419,16 +436,16 @@ export default function FakeDataPage() {
           <div className="fake-data-note">
             <Icon name="info" size={16} />
             <p>
-              Datos sintéticos para pruebas.
+              {tx('Datos sintéticos para pruebas.')}
               {batch.category === 'personal' || batch.category === 'companies'
-                ? ` Los correos usan ${emailDomain} y los teléfonos son de ejemplo.`
+                ? tx(' Los correos usan {{0}} y los teléfonos son de ejemplo.', { 0: emailDomain })
                 : null}
               {batch.category === 'banking' || batch.category === 'personal' ? (
                 <>
                   {' '}
-                  Los IBAN corresponden a una entidad ficticia y las tarjetas usan{' '}
+                  {tx('Los IBAN corresponden a una entidad ficticia y las tarjetas usan')}{' '}
                   <a href={TEST_CARD_SOURCE_URL} target="_blank" rel="noreferrer">
-                    números de prueba
+                    {tx('números de prueba')}
                   </a>
                   .
                 </>
@@ -438,8 +455,18 @@ export default function FakeDataPage() {
           <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
             {generation > 0
               ? isPropertyTool
-                ? `Lote ${generation} listo: ${quantity * 2} códigos, ${quantity} por tipo, de ${selected.label.toLowerCase()}.`
-                : `Lote ${generation} listo: ${quantity} ${quantity === 1 ? 'ficha' : 'fichas'} de ${selected.label.toLowerCase()}.`
+                ? tx('Lote {{0}} listo: {{1}} códigos, {{2}} por tipo, de {{3}}.', {
+                    0: generation,
+                    1: quantity * 2,
+                    2: quantity,
+                    3: selected.label.toLowerCase(),
+                  })
+                : tx('Lote {{0}} listo: {{1}} {{2}} de {{3}}.', {
+                    0: generation,
+                    1: quantity,
+                    2: quantity === 1 ? 'ficha' : 'fichas',
+                    3: selected.label.toLowerCase(),
+                  })
               : ''}
           </p>
         </>

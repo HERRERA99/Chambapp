@@ -5,6 +5,7 @@ import { loadPackageInfo } from './extensionDownload';
 import { extensionSidebarState } from './extensionSidebarState';
 import { useExtension } from './useExtension';
 import './extension.css';
+import { tx } from '../../i18n/tx';
 
 /**
  * Sidebar entry for the browser extension. It only offers a download when there is
@@ -30,13 +31,13 @@ export function ExtensionDownloadButton({ onClick }: { onClick?: () => void }) {
       <Link
         to="/ajustes#extension"
         className="sidebar-download sidebar-download--ok"
-        title="Extensión conectada. Ver sus ajustes"
+        title={tx('Extensión conectada. Ver sus ajustes')}
         onClick={onClick}
       >
         <span className="status-dot" aria-hidden="true" />
         <span>
-          Extensión conectada
-          <small>v{state.version} · al día</small>
+          {tx('Extensión conectada')}
+          <small>{tx('v{{0}} · al día', { 0: state.version })}</small>
         </span>
       </Link>
     );
@@ -45,7 +46,7 @@ export function ExtensionDownloadButton({ onClick }: { onClick?: () => void }) {
     <button
       type="button"
       className={`sidebar-download ${state.kind === 'connect' ? 'sidebar-download--warn' : ''}`}
-      title={state.title}
+      title={tx(state.title)}
       onClick={() => {
         onClick?.();
         extension.openTutorial({ download: state.kind !== 'connect' });
@@ -58,8 +59,8 @@ export function ExtensionDownloadButton({ onClick }: { onClick?: () => void }) {
         size={15}
       />
       <span>
-        {state.label}
-        <small>{state.detail}</small>
+        {tx(state.label)}
+        <small>{tx(state.detail)}</small>
       </span>
     </button>
   );

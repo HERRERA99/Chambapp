@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import { Modal } from '../../../shared/ui/Modal';
 import { Button } from '../../../shared/ui/Button';
 import { MAX_ODOO_DESCRIPTION } from '../../extension/protocol';
+import { tx } from '../../../i18n/tx';
 
 /**
  * Lets the user pick the single description of the Odoo line when the entries
@@ -66,7 +67,7 @@ export function OdooDescriptionDialog({
       <div className="form-stack">
         {choices.length > 1 ? (
           <fieldset className="choice-fieldset" disabled={pending}>
-            <legend>Los partes tienen descripciones distintas: elige una</legend>
+            <legend>{tx('Los partes tienen descripciones distintas: elige una')}</legend>
             <div className="choice-grid odoo-description__choices">
               {choices.map((choice, index) => (
                 <label
@@ -89,13 +90,13 @@ export function OdooDescriptionDialog({
                   checked={picked === 'other'}
                   onChange={() => pick('other')}
                 />
-                <span>Escribir otra</span>
+                <span>{tx('Escribir otra')}</span>
               </label>
             </div>
           </fieldset>
         ) : null}
         <div className="field">
-          <label htmlFor={`${id}-text`}>Descripción en Odoo</label>
+          <label htmlFor={`${id}-text`}>{tx('Descripción en Odoo')}</label>
           <textarea
             id={`${id}-text`}
             rows={3}
@@ -111,8 +112,8 @@ export function OdooDescriptionDialog({
           />
           <span id={`${id}-hint`} className="field__hint">
             {choices.length
-              ? 'Puedes modificarla antes de enviar. '
-              : 'Ningún parte tiene descripción: escribe la que quieras ver en Odoo. '}
+              ? tx('Puedes modificarla antes de enviar. ')
+              : tx('Ningún parte tiene descripción: escribe la que quieras ver en Odoo. ')}
             {length}/{MAX_ODOO_DESCRIPTION}
           </span>
         </div>
@@ -124,10 +125,10 @@ export function OdooDescriptionDialog({
       ) : null}
       <div className="form-actions">
         <Button variant="ghost" disabled={pending} onClick={onClose}>
-          Cancelar
+          {tx('Cancelar')}
         </Button>
         <Button disabled={!valid || pending} onClick={() => void confirm()}>
-          {pending ? 'Enviando…' : 'Enviar a Odoo'}
+          {pending ? tx('Enviando…') : tx('Enviar a Odoo')}
         </Button>
       </div>
     </Modal>

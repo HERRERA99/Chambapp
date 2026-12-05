@@ -11,6 +11,7 @@ import { planEntry } from '../../../domain/overlap';
 import type { OverlapPlan } from '../../../domain/overlap';
 import { useCommandSequence } from '../../workspace/useCommandSequence';
 import { plannedEntries } from '../overlapPlanning';
+import { tx } from '../../../i18n/tx.ts';
 
 export function useEntryEditor({
   data,
@@ -87,7 +88,7 @@ export function useEntryEditor({
     event.preventDefault();
     setError('');
     try {
-      if (!selectedTask) throw new Error('Selecciona una tarea para este parte.');
+      if (!selectedTask) throw new Error(tx('Selecciona una tarea para este parte.'));
       const locked = entry ? extension.lockReason({ entryIds: [entry.id] }) : null;
       if (locked) throw new Error(locked);
       const inicio = exactStart();
@@ -96,9 +97,9 @@ export function useEntryEditor({
       // millisecond. Keep them valid when only notes or Odoo status change.
       const unchangedInterval = entry?.inicio_en === inicio && entry.fin_en === fin;
       if (!unchangedInterval && Date.parse(fin) <= Date.parse(inicio))
-        throw new Error('La fecha y hora de fin deben ser posteriores al inicio.');
+        throw new Error(tx('La fecha y hora de fin deben ser posteriores al inicio.'));
       if (targetZone && !acceptZone)
-        throw new Error('Confirma el cambio de zona horaria antes de guardar.');
+        throw new Error(tx('Confirma el cambio de zona horaria antes de guardar.'));
       const payload = {
         tarea_id: selectedTask,
         inicio_en: inicio,
@@ -114,8 +115,8 @@ export function useEntryEditor({
         await sequence.runSteps(plan.steps);
         notify(
           plan.affected.length
-            ? `Parte guardado; ${plan.affected.length === 1 ? 'se ajustó 1 parte solapado' : `se ajustaron ${plan.affected.length} partes solapados`}.`
-            : 'Parte guardado en varios tramos alrededor de los partes y descansos existentes.',
+            ? `Parte guardado; ${plan.affected.length === 1 ? tx('se ajustó 1 parte solapado') : tx('se ajustaron {{0}} partes solapados', { 0: plan.affected.length })}.`
+            : tx('Parte guardado en varios tramos alrededor de los partes y descansos existentes.'),
         );
         onClose();
         return;
@@ -124,7 +125,7 @@ export function useEntryEditor({
         ...(entry ? { id: entry.id, version: entry.version } : {}),
         ...payload,
       });
-      notify(entry ? 'Parte actualizado.' : 'Parte de horas creado.');
+      notify(entry ? tx('Parte actualizado.') : tx('Parte de horas creado.'));
       onClose();
     } catch (cause) {
       const raw =
@@ -138,7 +139,7 @@ export function useEntryEditor({
         setTargetZone(nextZone);
         setAcceptZone(false);
       }
-      setError(cause instanceof Error ? cause.message : 'No se pudo guardar el parte.');
+      setError(cause instanceof Error ? cause.message : tx('No se pudo guardar el parte.'));
     }
   }
 

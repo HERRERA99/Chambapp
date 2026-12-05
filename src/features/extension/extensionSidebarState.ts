@@ -1,3 +1,4 @@
+import { tx } from '../../i18n/tx.ts';
 // What the sidebar offers for the browser extension. Pure.
 
 type Status = { available: boolean; connected: boolean; version: string | null };
@@ -30,23 +31,23 @@ export function extensionSidebarState(
   if (!status.available || !status.version)
     return {
       kind: 'install',
-      label: 'Descargar extensión',
-      detail: 'Chrome, Edge y Firefox',
-      title: 'Descargar la extensión de navegador y ver cómo instalarla',
+      label: tx('Descargar extensión'),
+      detail: tx('Chrome, Edge y Firefox'),
+      title: tx('Descargar la extensión de navegador y ver cómo instalarla'),
     };
   if (latest && compareVersions(status.version, latest) < 0)
     return {
       kind: 'update',
-      label: 'Actualizar extensión',
+      label: tx('Actualizar extensión'),
       detail: `v${status.version} → v${latest}`,
-      title: `Tienes la v${status.version}; descarga la v${latest}`,
+      title: tx('Tienes la v{{0}}; descarga la v{{1}}', { 0: status.version, 1: latest }),
     };
   if (!status.connected)
     return {
       kind: 'connect',
-      label: 'Conectar extensión',
+      label: tx('Conectar extensión'),
       detail: `Instalada · v${status.version}`,
-      title: 'La extensión está instalada pero no ha iniciado sesión con esta cuenta',
+      title: tx('La extensión está instalada pero no ha iniciado sesión con esta cuenta'),
     };
   return { kind: 'ok', version: status.version };
 }

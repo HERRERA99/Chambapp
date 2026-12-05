@@ -5,7 +5,7 @@ import type { WorkspaceData } from '../../../domain/models';
 import { Button } from '../../../shared/ui/Button';
 import { InputField } from '../../../shared/ui/FormField';
 import { Notice, Panel } from '../../../shared/ui/Panel';
-import { readableError } from '../../../lib/supabase/errors';
+
 import { MIN_MASTER_PASSWORD_LENGTH } from '../../../lib/crypto/vault';
 import { useFeedback } from '../../../shared/feedback/FeedbackContext';
 import { useAuth } from '../../auth/useAuth';
@@ -15,6 +15,9 @@ import {
   replaceWithBackup,
 } from '../../local/serverData';
 import type { InspectedServerBackup } from '../../local/serverData';
+import { tx } from '../../../i18n/tx';
+import { currentLocale } from '../../../i18n';
+import { translateError } from '../../../i18n/errors';
 
 /** Local edition: backups of everything in the local database. */
 export function ServerBackupSettings({ data }: { data: WorkspaceData }) {
@@ -39,7 +42,7 @@ export function ServerBackupSettings({ data }: { data: WorkspaceData }) {
     try {
       await work();
     } catch (cause) {
-      setError(readableError(cause));
+      setError(translateError(cause));
     } finally {
       setBusy('');
     }
@@ -57,15 +60,17 @@ export function ServerBackupSettings({ data }: { data: WorkspaceData }) {
     if (encrypt) {
       if ([...password].length < MIN_MASTER_PASSWORD_LENGTH)
         return setError(
-          `La contraseña de la copia debe tener al menos ${MIN_MASTER_PASSWORD_LENGTH} caracteres.`,
+          tx('La contraseña de la copia debe tener al menos {{0}} caracteres.', {
+            0: MIN_MASTER_PASSWORD_LENGTH,
+          }),
         );
-      if (password !== confirmation) return setError('Las dos contraseñas no coinciden.');
+      if (password !== confirmation) return setError(tx('Las dos contraseñas no coinciden.'));
     }
     void task('download', async () => {
       await downloadServerBackup(user.id, encrypt ? password : undefined);
       setPassword('');
       setConfirmation('');
-      notify('Copia de seguridad descargada.');
+      notify(tx('Copia de seguridad descargada.'));
     });
   }
 
@@ -87,19 +92,19 @@ export function ServerBackupSettings({ data }: { data: WorkspaceData }) {
   const ok = inspected?.result.kind === 'ok' ? inspected.result : null;
   return (
     <div className="page-stack">
-      <Panel title="Tus datos" icon="hardDrive">
+      <Panel title={tx('Tus datos')} icon="hardDrive">
         <p className="muted">
-          Esta es la versión local de Chambapp: todos tus datos se guardan en la base de datos de
-          Docker de este PC y no salen de él. Las notas y contraseñas siguen cifradas con tu clave
-          maestra.
+          {tx(
+            'Esta es la versión local de Chambapp: todos tus datos se guardan en la base de datos de Docker de este PC y no salen de él. Las notas y contraseñas siguen cifradas con tu clave maestra.',
+          )}
         </p>
       </Panel>
 
-      <Panel title="Copia de seguridad" icon="download">
+      <Panel title={tx('Copia de seguridad')} icon="download">
         <p className="muted">
-          Descarga una copia con todo (proyectos, tareas, partes, fichajes, calendario, notas,
-          contraseñas y ajustes). Guárdala fuera de este PC para no perder nada si se borra el
-          volumen de Docker.
+          {tx(
+            'Descarga una copia con todo (proyectos, tareas, partes, fichajes, calendario, notas, contraseñas y ajustes). Guárdala fuera de este PC para no perder nada si se borra el volumen de Docker.',
+          )}
         </p>
         <label className="checkbox-row">
           <input
@@ -107,20 +112,22 @@ export function ServerBackupSettings({ data }: { data: WorkspaceData }) {
             checked={encrypt}
             onChange={(event) => setEncrypt(event.target.checked)}
           />
-          Cifrar con contraseña
+          {tx('Cifrar con contraseña')}
         </label>
         {encrypt ? (
           <div className="form-grid" onKeyDown={onEnter(download)}>
             <InputField
-              label="Contraseña de la copia"
+              label={tx('Contraseña de la copia')}
               type="password"
               autoComplete="new-password"
               value={password}
-              hint={`Mínimo ${MIN_MASTER_PASSWORD_LENGTH} caracteres. Sin ella no se puede abrir la copia.`}
+              hint={tx('Mínimo {{0}} caracteres. Sin ella no se puede abrir la copia.', {
+                0: MIN_MASTER_PASSWORD_LENGTH,
+              })}
               onChange={(event) => setPassword(event.target.value)}
             />
             <InputField
-              label="Repite la contraseña"
+              label={tx('Repite la contraseña')}
               type="password"
               autoComplete="new-password"
               value={confirmation}
@@ -129,13 +136,14 @@ export function ServerBackupSettings({ data }: { data: WorkspaceData }) {
           </div>
         ) : (
           <p className="field__hint">
-            Sin contraseña, quien tenga el archivo puede leer tus proyectos y partes (las notas y
-            contraseñas siguen cifradas con tu clave maestra).
+            {tx(
+              'Sin contraseña, quien tenga el archivo puede leer tus proyectos y partes (las notas y contraseñas siguen cifradas con tu clave maestra).',
+            )}
           </p>
         )}
         <div className="actions">
           <Button icon="download" disabled={!!busy} onClick={download}>
-            {busy === 'download' ? 'Preparando…' : 'Descargar copia'}
+            {busy === 'download' ? tx('Preparando…') : tx('Descargar copia')}
           </Button>
           <Button
             variant="ghost"
@@ -143,7 +151,7 @@ export function ServerBackupSettings({ data }: { data: WorkspaceData }) {
             disabled={!!busy}
             onClick={() => fileInput.current?.click()}
           >
-            Importar copia
+            {tx('Importar copia')}
           </Button>
           <input
             ref={fileInput}
@@ -164,7 +172,7 @@ export function ServerBackupSettings({ data }: { data: WorkspaceData }) {
             onKeyDown={onEnter(() => inspect(inspected.file, filePassword))}
           >
             <InputField
-              label="Contraseña de la copia"
+              label={tx('Contraseña de la copia')}
               type="password"
               autoComplete="off"
               value={filePassword}
@@ -175,10 +183,10 @@ export function ServerBackupSettings({ data }: { data: WorkspaceData }) {
                 disabled={!!busy || !filePassword}
                 onClick={() => inspect(inspected.file, filePassword)}
               >
-                Abrir copia
+                {tx('Abrir copia')}
               </Button>
               <Button variant="ghost" onClick={() => setInspected(null)}>
-                Cancelar
+                {tx('Cancelar')}
               </Button>
             </div>
           </div>
@@ -187,39 +195,50 @@ export function ServerBackupSettings({ data }: { data: WorkspaceData }) {
           <div
             className="storage-preview"
             role="region"
-            aria-label="Vista previa de la importación"
+            aria-label={tx('Vista previa de la importación')}
           >
             <p>
-              <strong>{inspected.file.name}</strong>, exportada el{' '}
+              <strong>{inspected.file.name}</strong>
+              {tx(', exportada el')}{' '}
               {DateTime.fromISO(ok.exportadoEn)
                 .setZone(zone)
-                .setLocale('es')
-                .toFormat("d LLL yyyy 'a las' HH:mm")}
+                .setLocale(currentLocale())
+                .toFormat(tx("d LLL yyyy 'a las' HH:mm"))}
               :
             </p>
             <ul>
               <li>
-                {ok.counts.proyectos} proyectos, {ok.counts.tareas} tareas y {ok.counts.partes}{' '}
-                partes de horas.
+                {tx('{{0}} proyectos, {{1}} tareas y {{2}}', {
+                  0: ok.counts.proyectos,
+                  1: ok.counts.tareas,
+                  2: ok.counts.partes,
+                })}{' '}
+                {tx('partes de horas.')}
               </li>
               <li>
-                {ok.counts.fichajes} fichajes y {ok.counts.ausencias} festivos o vacaciones.
+                {tx('{{0}} fichajes y {{1}} festivos o vacaciones.', {
+                  0: ok.counts.fichajes,
+                  1: ok.counts.ausencias,
+                })}
               </li>
               <li>
-                {ok.counts.notas} notas y {ok.counts.contrasenas} contraseñas.
+                {tx('{{0}} notas y {{1}} contraseñas.', {
+                  0: ok.counts.notas,
+                  1: ok.counts.contrasenas,
+                })}
               </li>
             </ul>
-            <Notice title="Se reemplazará todo">
-              Todos los datos actuales se sustituyen por los de la copia. Antes se descarga
-              automáticamente una copia de lo que hay ahora. Las notas y contraseñas de la copia se
-              abren con la clave maestra que tenías al hacerla.
+            <Notice title={tx('Se reemplazará todo')}>
+              {tx(
+                'Todos los datos actuales se sustituyen por los de la copia. Antes se descarga automáticamente una copia de lo que hay ahora. Las notas y contraseñas de la copia se abren con la clave maestra que tenías al hacerla.',
+              )}
             </Notice>
             <div className="actions">
               <Button variant="danger" disabled={!!busy} onClick={replace}>
-                {busy === 'replace' ? 'Restaurando…' : 'Reemplazar todo'}
+                {busy === 'replace' ? tx('Restaurando…') : tx('Reemplazar todo')}
               </Button>
               <Button variant="ghost" disabled={!!busy} onClick={() => setInspected(null)}>
-                Cancelar
+                {tx('Cancelar')}
               </Button>
             </div>
           </div>

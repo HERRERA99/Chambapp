@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
+import { tx } from '../../i18n/tx';
 
 export type Suggestion = {
   id: string;
@@ -22,7 +23,7 @@ export function SearchSuggest({
   onPick,
   placeholder,
   hint,
-  emptyText = 'Sin coincidencias.',
+  emptyText = tx('Sin coincidencias.'),
   clearOnPick = false,
   disabled = false,
 }: {
@@ -119,7 +120,7 @@ export function SearchSuggest({
       <ul
         id={listId}
         role="listbox"
-        aria-label={`Sugerencias: ${label}`}
+        aria-label={tx('Sugerencias: {{0}}', { 0: label })}
         className="search-suggest__list"
         hidden={!showing}
       >

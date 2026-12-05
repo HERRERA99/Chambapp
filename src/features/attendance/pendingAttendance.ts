@@ -1,4 +1,5 @@
 import type { Json } from '../../domain/models.ts';
+import { tx } from '../../i18n/tx.ts';
 
 export type AttendanceAction =
   'fichar_entrada' | 'fichar_salida' | 'crear_fichaje' | 'editar_fichaje' | 'eliminar_fichaje';
@@ -62,7 +63,7 @@ export function readPendingAttendance(userId: string | null): PendingAttendance 
 }
 
 export function savePendingAttendance(userId: string, operation: PendingAttendance) {
-  if (!isPendingAttendance(operation)) throw new Error('El fichaje pendiente no es válido.');
+  if (!isPendingAttendance(operation)) throw new Error(tx('El fichaje pendiente no es válido.'));
   localStorage.setItem(attendanceStorageKey(userId), JSON.stringify(operation));
 }
 
@@ -81,9 +82,9 @@ export async function withAttendanceLock<T>(
   manager = globalThis.navigator?.locks,
 ): Promise<T> {
   if (!manager)
-    throw new Error('Usa un navegador actualizado para coordinar los fichajes entre pestañas.');
+    throw new Error(tx('Usa un navegador actualizado para coordinar los fichajes entre pestañas.'));
   return manager.request(`chambapp:attendance:${userId}`, { ifAvailable: true }, async (lock) => {
-    if (!lock) throw new Error('Otra pestaña está guardando un fichaje. Espera a que termine.');
+    if (!lock) throw new Error(tx('Otra pestaña está guardando un fichaje. Espera a que termine.'));
     return work();
   });
 }

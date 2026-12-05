@@ -1,3 +1,4 @@
+import { tx } from '../../i18n/tx.ts';
 export const MAX_NOTE_TITLE_LENGTH = 200;
 export const MAX_NOTE_BYTES = 1_000_000;
 
@@ -7,7 +8,7 @@ export function titleFromFileName(name: string): string {
     .replace(/(?:\.md)+$/i, '')
     .replace(/\p{Cc}/gu, '')
     .trim();
-  return Array.from(title || 'Sin título')
+  return Array.from(title || tx('Sin título'))
     .slice(0, MAX_NOTE_TITLE_LENGTH)
     .join('');
 }
@@ -32,20 +33,20 @@ export async function readMarkdownFile(
   file: File,
 ): Promise<{ titulo: string; contenido_md: string }> {
   if (!/\.md$/i.test(file.name))
-    throw new Error('Selecciona un archivo Markdown con extensión .md.');
-  if (file.size > MAX_NOTE_BYTES) throw new Error('El archivo Markdown no puede superar 1 MB.');
+    throw new Error(tx('Selecciona un archivo Markdown con extensión .md.'));
+  if (file.size > MAX_NOTE_BYTES) throw new Error(tx('El archivo Markdown no puede superar 1 MB.'));
   const bytes = await file.arrayBuffer();
   if (bytes.byteLength > MAX_NOTE_BYTES)
-    throw new Error('El archivo Markdown no puede superar 1 MB.');
+    throw new Error(tx('El archivo Markdown no puede superar 1 MB.'));
   let content: string;
   try {
     // Keep the original UTF-8 text, including its BOM and CRLF line endings.
     content = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
   } catch {
-    throw new Error('El archivo debe estar guardado como texto UTF-8.');
+    throw new Error(tx('El archivo debe estar guardado como texto UTF-8.'));
   }
   if (content.includes('\0'))
-    throw new Error('El archivo contiene datos binarios; selecciona texto Markdown.');
+    throw new Error(tx('El archivo contiene datos binarios; selecciona texto Markdown.'));
   return { titulo: titleFromFileName(file.name), contenido_md: content };
 }
 

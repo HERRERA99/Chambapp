@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Modal } from './Modal';
 import { Button } from './Button';
 import { readableError } from '../../lib/supabase/errors';
+import { tx } from '../../i18n/tx';
 
 export function ConfirmDialog({
   open,
@@ -55,14 +56,14 @@ export function ConfirmDialog({
       ) : null}
       <div className="form-actions">
         <Button variant="ghost" disabled={pending || busy} onClick={onClose}>
-          Cancelar
+          {tx('Cancelar')}
         </Button>
         <Button
           variant={danger ? 'danger' : 'primary'}
           disabled={pending || busy}
           onClick={() => void confirm()}
         >
-          {pending || busy ? 'Guardando…' : confirmLabel}
+          {pending || busy ? tx('Guardando…') : confirmLabel}
         </Button>
       </div>
     </Modal>

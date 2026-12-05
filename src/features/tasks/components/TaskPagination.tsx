@@ -1,5 +1,6 @@
 import { IconButton } from '../../../shared/ui/Button';
 import './task-pagination.css';
+import { tx } from '../../../i18n/tx';
 
 export function TaskPagination({
   page,
@@ -18,26 +19,31 @@ export function TaskPagination({
   onChange: (page: number) => void;
 }) {
   return (
-    <nav className="task-pagination" aria-label={`Paginación de ${noun}`}>
+    <nav className="task-pagination" aria-label={tx('Paginación de {{0}}', { 0: noun })}>
       <div className="task-pagination__controls">
         <IconButton
           icon="left"
-          label={`Página anterior de ${noun}`}
+          label={tx('Página anterior de {{0}}', { 0: noun })}
           disabled={page === 1}
           onClick={() => onChange(page - 1)}
         />
         <span className="task-pagination__page" role="status" aria-live="polite">
-          Página <strong>{page}</strong> de {pages}
+          {tx('Página')} <strong>{page}</strong> {tx('de {{0}}', { 0: pages })}
         </span>
         <IconButton
           icon="right"
-          label={`Página siguiente de ${noun}`}
+          label={tx('Página siguiente de {{0}}', { 0: noun })}
           disabled={page === pages}
           onClick={() => onChange(page + 1)}
         />
       </div>
       <p className="task-pagination__count">
-        {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, total)} de {total} {noun}
+        {tx('{{0}}–{{1}} de {{2}} {{3}}', {
+          0: (page - 1) * pageSize + 1,
+          1: Math.min(page * pageSize, total),
+          2: total,
+          3: noun,
+        })}
       </p>
     </nav>
   );

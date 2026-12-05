@@ -1,6 +1,7 @@
 import { m, useReducedMotion } from 'motion/react';
 import { Icon } from '../../../shared/ui/Icon';
 import { Reveal } from './Reveal';
+import { tx } from '../../../i18n/tx';
 
 export function FeatureCards() {
   const reduced = useReducedMotion();
@@ -11,45 +12,48 @@ export function FeatureCards() {
           <Icon name="activity" size={22} />
         </div>
         <h3>
-          Ficha tu día.
+          {tx('Ficha tu día.')}
           <br />
-          Cierra el círculo.
+          {tx('Cierra el círculo.')}
         </h3>
         <p>
-          Entrada y salida con un clic o a mano. Varias sesiones, pausas y el recuento exacto de tu
-          jornada.
+          {tx(
+            'Entrada y salida con un clic o a mano. Varias sesiones, pausas y el recuento exacto de tu jornada.',
+          )}
         </p>
         <div
           className="landing-attendance-visual"
-          aria-label="Ejemplo de jornada: entrada 09:07, pausa de 13:15 a 14:00 y salida 17:12"
+          aria-label={tx(
+            'Ejemplo de jornada: entrada 09:07, pausa de 13:15 a 14:00 y salida 17:12',
+          )}
         >
           <div className="landing-timeline">
             <span>
               <i />
-              09:07<small>Entrada</small>
+              09:07<small>{tx('Entrada')}</small>
             </span>
             <div />
             <span>
               <i />
-              13:15<small>Pausa</small>
+              13:15<small>{tx('Pausa')}</small>
             </span>
             <div className="landing-timeline__pause" />
             <span>
               <i />
-              14:00<small>Vuelta</small>
+              14:00<small>{tx('Vuelta')}</small>
             </span>
             <div />
             <span>
               <i />
-              17:12<small>Salida</small>
+              17:12<small>{tx('Salida')}</small>
             </span>
           </div>
           <div className="landing-attendance-visual__total">
             <span>
-              <i /> Jornada cerrada · ejemplo
+              <i /> {tx('Jornada cerrada · ejemplo')}
             </span>
             <strong className="mono">
-              07:20:00<small>sin redondeo</small>
+              07:20:00<small>{tx('sin redondeo')}</small>
             </strong>
           </div>
         </div>
@@ -58,13 +62,13 @@ export function FeatureCards() {
         <div className="landing-card-icon">
           <Icon name="tasks" size={22} />
         </div>
-        <h3>El tiempo tiene contexto.</h3>
-        <p>Proyectos, tareas y partes conectados. Retoma el trabajo sin perder el hilo.</p>
+        <h3>{tx('El tiempo tiene contexto.')}</h3>
+        <p>{tx('Proyectos, tareas y partes conectados. Retoma el trabajo sin perder el hilo.')}</p>
         <div className="landing-task-visual" aria-hidden="true">
           {[
-            { title: 'Propuesta de diseño', tag: 'En curso', icon: 'play' as const },
-            { title: 'Revisión de componentes', tag: 'Pendiente', icon: 'tasks' as const },
-            { title: 'Entrega al cliente', tag: 'Completada', icon: 'check' as const },
+            { title: tx('Propuesta de diseño'), tag: tx('En curso'), icon: 'play' as const },
+            { title: tx('Revisión de componentes'), tag: 'Pendiente', icon: 'tasks' as const },
+            { title: tx('Entrega al cliente'), tag: 'Completada', icon: 'check' as const },
           ].map((task, index) => (
             <m.div
               key={task.title}
@@ -76,7 +80,7 @@ export function FeatureCards() {
             >
               <Icon name={task.icon} size={13} />
               <span>
-                {task.title}
+                {tx(task.title)}
                 <small>{task.tag}</small>
               </span>
               <i />
@@ -89,23 +93,27 @@ export function FeatureCards() {
           <Icon name="up" size={22} />
         </div>
         <h3>
-          Tu referencia en Odoo.
+          {tx('Tu referencia en Odoo.')}
           <br />
-          Siempre cerca.
+          {tx('Siempre cerca.')}
         </h3>
-        <p>Añade el ID y el enlace de Odoo a la tarea. Accede también desde sus partes de horas.</p>
+        <p>
+          {tx(
+            'Añade el ID y el enlace de Odoo a la tarea. Accede también desde sus partes de horas.',
+          )}
+        </p>
         <div
           className="landing-odoo-visual"
-          aria-label="Ejemplo de referencia T443212 asociada a una tarea"
+          aria-label={tx('Ejemplo de referencia T443212 asociada a una tarea')}
         >
-          <span className="mono">T443212</span>
+          <span className="mono">{tx('T443212')}</span>
           <span className="landing-odoo-visual__connector" />
           <span>
             <Icon name="file" size={19} />
           </span>
           <Icon name="up" size={18} />
         </div>
-        <span className="landing-card-footnote">Referencias y enlaces, a tu alcance.</span>
+        <span className="landing-card-footnote">{tx('Referencias y enlaces, a tu alcance.')}</span>
       </Reveal>
       <Reveal delay={0.15} className="landing-bento__card landing-bento__card--balance">
         <div>
@@ -113,18 +121,19 @@ export function FeatureCards() {
             <Icon name="gauge" size={22} />
           </div>
           <h3>
-            Las horas, claras.
+            {tx('Las horas, claras.')}
             <br />
-            El balance, también.
+            {tx('El balance, también.')}
           </h3>
           <p>
-            Descubre qué parte de tu jornada has imputado. Consulta días, semanas y exporta tus
-            informes.
+            {tx(
+              'Descubre qué parte de tu jornada has imputado. Consulta días, semanas y exporta tus informes.',
+            )}
           </p>
         </div>
         <div
           className="landing-balance-visual"
-          aria-label="Ejemplo: 91 por ciento de horas imputadas"
+          aria-label={tx('Ejemplo: 91 por ciento de horas imputadas')}
         >
           <svg viewBox="0 0 180 180" aria-hidden="true">
             <circle
@@ -155,7 +164,7 @@ export function FeatureCards() {
             <strong>
               91<small>%</small>
             </strong>
-            <small>imputado · ejemplo</small>
+            <small>{tx('imputado · ejemplo')}</small>
           </span>
         </div>
       </Reveal>

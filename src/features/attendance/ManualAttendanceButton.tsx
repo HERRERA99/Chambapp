@@ -5,6 +5,7 @@ import { Button } from '../../shared/ui/Button';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { useAttendance } from './useAttendance';
 import { AttendanceEditor } from './AttendanceEditor';
+import { tx } from '../../i18n/tx';
 
 export function ManualAttendanceButton() {
   const attendance = useAttendance();
@@ -28,14 +29,14 @@ export function ManualAttendanceButton() {
           )
         }
       >
-        {attendance.active ? 'Salida manual' : 'Entrada manual'}
+        {attendance.active ? tx('Salida manual') : tx('Entrada manual')}
       </Button>
       <Button
         icon="plus"
         disabled={attendance.busy || attendance.pending || !!error}
         onClick={() => setEditor({ mode: 'interval' })}
       >
-        Registrar día pasado
+        {tx('Registrar día pasado')}
       </Button>
       {editor ? (
         <AttendanceEditor

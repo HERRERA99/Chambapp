@@ -7,7 +7,7 @@ import { Button } from '../../../shared/ui/Button';
 import { InputField } from '../../../shared/ui/FormField';
 import { Modal } from '../../../shared/ui/Modal';
 import { Notice, Panel } from '../../../shared/ui/Panel';
-import { readableError } from '../../../lib/supabase/errors';
+
 import { MIN_MASTER_PASSWORD_LENGTH } from '../../../lib/crypto/vault';
 import { loadCredentials } from '../../../lib/supabase/vault.repository';
 import { askPersistence, closeLocalData } from '../../../lib/local/runtime';
@@ -25,12 +25,18 @@ import {
   retryProjectMoves,
 } from '../../local/localData';
 import type { InspectedBackup } from '../../local/localData';
+import { tx } from '../../../i18n/tx';
+import { currentLocale } from '../../../i18n';
+import { translateError } from '../../../i18n/errors';
 
 export type StorageDraft = { almacenamiento: 'nube' | 'local'; avisoCopiaDias: number };
 
 const when = (iso: string | null, zone: string) =>
   iso
-    ? DateTime.fromISO(iso).setZone(zone).setLocale('es').toFormat("d LLL yyyy 'a las' HH:mm")
+    ? DateTime.fromISO(iso)
+        .setZone(zone)
+        .setLocale(currentLocale())
+        .toFormat(tx("d LLL yyyy 'a las' HH:mm"))
     : 'nunca';
 
 /** Where projects, tasks and entries are kept, plus backups of the local data. */
@@ -75,7 +81,7 @@ export function StorageSettings({
     try {
       await work();
     } catch (cause) {
-      setError(readableError(cause));
+      setError(translateError(cause));
     } finally {
       setBusy('');
     }
@@ -99,15 +105,17 @@ export function StorageSettings({
     if (encrypt) {
       if ([...password].length < MIN_MASTER_PASSWORD_LENGTH)
         return setError(
-          `La contraseña de la copia debe tener al menos ${MIN_MASTER_PASSWORD_LENGTH} caracteres.`,
+          tx('La contraseña de la copia debe tener al menos {{0}} caracteres.', {
+            0: MIN_MASTER_PASSWORD_LENGTH,
+          }),
         );
-      if (password !== confirmation) return setError('Las dos contraseñas no coinciden.');
+      if (password !== confirmation) return setError(tx('Las dos contraseñas no coinciden.'));
     }
     void task('download', async () => {
       await downloadBackup(encrypt ? password : undefined);
       setPassword('');
       setConfirmation('');
-      notify('Copia de seguridad descargada.');
+      notify(tx('Copia de seguridad descargada.'));
     });
   }
 
@@ -127,8 +135,8 @@ export function StorageSettings({
       setFilePassword('');
       notify(
         mode === 'combinar'
-          ? 'Copia combinada con tus datos locales.'
-          : 'Datos locales reemplazados por la copia.',
+          ? tx('Copia combinada con tus datos locales.')
+          : tx('Datos locales reemplazados por la copia.'),
       );
     });
   }
@@ -140,7 +148,7 @@ export function StorageSettings({
       await clearLocal(user.id, credentials, clearBackup);
       setClearOpen(false);
       setClearText('');
-      notify('Datos locales borrados de este navegador.');
+      notify(tx('Datos locales borrados de este navegador.'));
     });
   }
 
@@ -148,15 +156,14 @@ export function StorageSettings({
 
   return (
     <div className="page-stack">
-      <Panel title="Dónde se guardan tus datos" icon="hardDrive">
+      <Panel title={tx('Dónde se guardan tus datos')} icon="hardDrive">
         <p className="muted">
-          Proyectos, tareas y partes de horas pueden guardarse en este navegador en lugar de en la
-          nube. El resto (perfil, jornada, fichajes, festivos, notas y contraseñas) sigue en la
-          nube. Los dos se ven siempre juntos: esta opción decide dónde se crean los proyectos
-          nuevos; sus tareas y partes van con su proyecto.
+          {tx(
+            'Proyectos, tareas y partes de horas pueden guardarse en este navegador en lugar de en la nube. El resto (perfil, jornada, fichajes, festivos, notas y contraseñas) sigue en la nube. Los dos se ven siempre juntos: esta opción decide dónde se crean los proyectos nuevos; sus tareas y partes van con su proyecto.',
+          )}
         </p>
         <fieldset className="choice-fieldset" disabled={disabled || !!busy}>
-          <legend>Proyectos nuevos</legend>
+          <legend>{tx('Proyectos nuevos')}</legend>
           <div className="choice-grid">
             <label
               className={`choice-card ${value.almacenamiento === 'nube' ? 'choice-card--selected' : ''}`}
@@ -167,8 +174,10 @@ export function StorageSettings({
                 checked={value.almacenamiento === 'nube'}
                 onChange={() => onChange({ ...value, almacenamiento: 'nube' })}
               />
-              <strong>En la nube</strong>
-              <span className="muted">Disponibles en cualquier dispositivo con tu cuenta.</span>
+              <strong>{tx('En la nube')}</strong>
+              <span className="muted">
+                {tx('Disponibles en cualquier dispositivo con tu cuenta.')}
+              </span>
             </label>
             <label
               className={`choice-card ${value.almacenamiento === 'local' ? 'choice-card--selected' : ''}`}
@@ -180,9 +189,11 @@ export function StorageSettings({
                 disabled={local?.estado === 'no-disponible' || local?.estado === 'error'}
                 onChange={chooseLocal}
               />
-              <strong>En este navegador</strong>
+              <strong>{tx('En este navegador')}</strong>
               <span className="muted">
-                Cifrados con tu clave maestra y guardados solo aquí. Haz copias de seguridad.
+                {tx(
+                  'Cifrados con tu clave maestra y guardados solo aquí. Haz copias de seguridad.',
+                )}
               </span>
             </label>
           </div>
@@ -190,64 +201,67 @@ export function StorageSettings({
         {!open && local?.estado !== 'no-disponible' && local?.estado !== 'error' ? (
           <p className="field__hint">
             {vault.status === 'missing'
-              ? 'Para guardar datos en este navegador necesitas una clave maestra, que los cifra.'
-              : 'Desbloquea tu clave maestra para usar los datos de este navegador.'}{' '}
+              ? tx(
+                  'Para guardar datos en este navegador necesitas una clave maestra, que los cifra.',
+                )
+              : tx('Desbloquea tu clave maestra para usar los datos de este navegador.')}{' '}
             <Button
               variant="ghost"
               icon={vault.status === 'missing' ? 'shield' : 'unlock'}
               onClick={() => setKeyDialog(true)}
             >
-              {vault.status === 'missing' ? 'Crear clave maestra' : 'Desbloquear'}
+              {vault.status === 'missing' ? tx('Crear clave maestra') : tx('Desbloquear')}
             </Button>
           </p>
         ) : null}
         {local?.estado === 'no-disponible' ? (
-          <Notice title="Este navegador no permite guardar datos locales">
-            Puede ocurrir en ventanas privadas. Usa una ventana normal para el modo local.
+          <Notice title={tx('Este navegador no permite guardar datos locales')}>
+            {tx('Puede ocurrir en ventanas privadas. Usa una ventana normal para el modo local.')}
           </Notice>
         ) : null}
         {local?.estado === 'error' ? (
-          <Notice title="No se pueden leer los datos locales">
-            Se cifraron con una clave maestra anterior (se restableció). Importa una copia de
-            seguridad para recuperarlos, o bórralos.
+          <Notice title={tx('No se pueden leer los datos locales')}>
+            {tx(
+              'Se cifraron con una clave maestra anterior (se restableció). Importa una copia de seguridad para recuperarlos, o bórralos.',
+            )}
           </Notice>
         ) : null}
       </Panel>
 
-      <Panel title="Datos de este navegador" icon="database">
+      <Panel title={tx('Datos de este navegador')} icon="database">
         {open ? (
           <dl className="storage-summary">
             <div>
-              <dt>Proyectos</dt>
+              <dt>{tx('Proyectos')}</dt>
               <dd>{local!.proyectos}</dd>
             </div>
             <div>
-              <dt>Tareas</dt>
+              <dt>{tx('Tareas')}</dt>
               <dd>{local!.tareas}</dd>
             </div>
             <div>
-              <dt>Partes</dt>
+              <dt>{tx('Partes')}</dt>
               <dd>{local!.partes}</dd>
             </div>
             <div>
-              <dt>Último cambio</dt>
+              <dt>{tx('Último cambio')}</dt>
               <dd>{when(local!.actualizadoEn, zone)}</dd>
             </div>
             <div>
-              <dt>Última copia</dt>
+              <dt>{tx('Última copia')}</dt>
               <dd>{when(local!.ultimaCopiaEn, zone)}</dd>
             </div>
             <div>
-              <dt>Almacenamiento persistente</dt>
+              <dt>{tx('Almacenamiento persistente')}</dt>
               <dd>
                 {local!.persistente === true
-                  ? 'Concedido'
+                  ? tx('Concedido')
                   : local!.persistente === false
-                    ? 'No concedido: el navegador podría borrarlos si le falta espacio'
-                    : 'Sin comprobar'}{' '}
+                    ? tx('No concedido: el navegador podría borrarlos si le falta espacio')
+                    : tx('Sin comprobar')}{' '}
                 {local!.persistente !== true ? (
                   <Button variant="ghost" onClick={() => void askPersistence()}>
-                    Pedirlo
+                    {tx('Pedirlo')}
                   </Button>
                 ) : null}
               </dd>
@@ -256,32 +270,34 @@ export function StorageSettings({
         ) : (
           <p className="muted">
             {local?.estado === 'bloqueado'
-              ? 'Hay datos guardados en este navegador. Desbloquea tu clave maestra para verlos.'
-              : 'Todavía no hay datos guardados en este navegador.'}
+              ? tx(
+                  'Hay datos guardados en este navegador. Desbloquea tu clave maestra para verlos.',
+                )
+              : tx('Todavía no hay datos guardados en este navegador.')}
           </p>
         )}
         {local && local.traspasosPendientes > 0 ? (
-          <Notice title="Hay un proyecto a medio mover">
-            Se copió, pero falta limpiar el origen.{' '}
+          <Notice title={tx('Hay un proyecto a medio mover')}>
+            {tx('Se copió, pero falta limpiar el origen.')}{' '}
             <Button
               variant="ghost"
               icon="refresh"
               disabled={!!busy}
               onClick={() => user && void task('retry', () => retryProjectMoves(user.id))}
             >
-              Reintentar
+              {tx('Reintentar')}
             </Button>
           </Notice>
         ) : null}
         <InputField
           className="storage-days"
-          label="Recordar la copia de seguridad cada (días)"
+          label={tx('Recordar la copia de seguridad cada (días)')}
           type="number"
           min={0}
           max={365}
           value={value.avisoCopiaDias}
           disabled={disabled}
-          hint="Avisa si hay cambios sin copia desde hace más días. 0 lo desactiva."
+          hint={tx('Avisa si hay cambios sin copia desde hace más días. 0 lo desactiva.')}
           onChange={(event) =>
             onChange({
               ...value,
@@ -299,16 +315,17 @@ export function StorageSettings({
                 vault.lock();
               }}
             >
-              Bloquear todo
+              {tx('Bloquear todo')}
             </Button>
           </div>
         ) : null}
       </Panel>
 
-      <Panel title="Copia de seguridad" icon="download">
+      <Panel title={tx('Copia de seguridad')} icon="download">
         <p className="muted">
-          Los datos locales solo existen en este navegador. Descarga copias para no perderlos y para
-          llevarlos a otro dispositivo o navegador.
+          {tx(
+            'Los datos locales solo existen en este navegador. Descarga copias para no perderlos y para llevarlos a otro dispositivo o navegador.',
+          )}
         </p>
         <label className="checkbox-row">
           <input
@@ -316,20 +333,22 @@ export function StorageSettings({
             checked={encrypt}
             onChange={(event) => setEncrypt(event.target.checked)}
           />
-          Cifrar con contraseña
+          {tx('Cifrar con contraseña')}
         </label>
         {encrypt ? (
           <div className="form-grid" onKeyDown={onEnter(download)}>
             <InputField
-              label="Contraseña de la copia"
+              label={tx('Contraseña de la copia')}
               type="password"
               autoComplete="new-password"
               value={password}
-              hint={`Mínimo ${MIN_MASTER_PASSWORD_LENGTH} caracteres. Sin ella no se puede abrir la copia.`}
+              hint={tx('Mínimo {{0}} caracteres. Sin ella no se puede abrir la copia.', {
+                0: MIN_MASTER_PASSWORD_LENGTH,
+              })}
               onChange={(event) => setPassword(event.target.value)}
             />
             <InputField
-              label="Repite la contraseña"
+              label={tx('Repite la contraseña')}
               type="password"
               autoComplete="new-password"
               value={confirmation}
@@ -343,7 +362,7 @@ export function StorageSettings({
             disabled={!open || !!busy || !local?.proyectos}
             onClick={download}
           >
-            {busy === 'download' ? 'Preparando…' : 'Descargar copia'}
+            {busy === 'download' ? tx('Preparando…') : tx('Descargar copia')}
           </Button>
           <Button
             variant="ghost"
@@ -351,7 +370,7 @@ export function StorageSettings({
             disabled={!open || !!busy}
             onClick={() => fileInput.current?.click()}
           >
-            Importar copia
+            {tx('Importar copia')}
           </Button>
           <input
             ref={fileInput}
@@ -366,7 +385,9 @@ export function StorageSettings({
           />
         </div>
         {!open ? (
-          <p className="field__hint">Desbloquea tu clave maestra para descargar o importar.</p>
+          <p className="field__hint">
+            {tx('Desbloquea tu clave maestra para descargar o importar.')}
+          </p>
         ) : null}
         {inspected?.result.kind === 'needs-password' ? (
           <div
@@ -374,7 +395,7 @@ export function StorageSettings({
             onKeyDown={onEnter(() => inspect(inspected.file, filePassword))}
           >
             <InputField
-              label="Contraseña de la copia"
+              label={tx('Contraseña de la copia')}
               type="password"
               autoComplete="off"
               value={filePassword}
@@ -385,10 +406,10 @@ export function StorageSettings({
                 disabled={!!busy || !filePassword}
                 onClick={() => inspect(inspected.file, filePassword)}
               >
-                Abrir copia
+                {tx('Abrir copia')}
               </Button>
               <Button variant="ghost" onClick={() => setInspected(null)}>
-                Cancelar
+                {tx('Cancelar')}
               </Button>
             </div>
           </div>
@@ -397,49 +418,62 @@ export function StorageSettings({
           <div
             className="storage-preview"
             role="region"
-            aria-label="Vista previa de la importación"
+            aria-label={tx('Vista previa de la importación')}
           >
             <p>
-              <strong>{inspected.file.name}</strong>, exportada el{' '}
-              {when(inspected.result.exportadoEn, zone)}: {preview.incoming.proyectos} proyectos,{' '}
-              {preview.incoming.tareas} tareas y {preview.incoming.partes} partes.
+              <strong>{inspected.file.name}</strong>
+              {tx(', exportada el')}{' '}
+              {tx('{{0}}: {{1}} proyectos,', {
+                0: when(inspected.result.exportadoEn, zone),
+                1: preview.incoming.proyectos,
+              })}{' '}
+              {tx('{{0}} tareas y {{1}} partes.', {
+                0: preview.incoming.tareas,
+                1: preview.incoming.partes,
+              })}
             </p>
             <ul>
-              <li>{preview.nuevos} registros nuevos.</li>
+              <li>{tx('{{0}} registros nuevos.', { 0: preview.nuevos })}</li>
               <li>
-                {preview.masRecientesEnArchivo} más recientes en el archivo (sustituyen a los de
-                aquí al combinar).
+                {tx('{{0}} más recientes en el archivo (sustituyen a los de aquí al combinar).', {
+                  0: preview.masRecientesEnArchivo,
+                })}
               </li>
-              <li>{preview.masRecientesAqui} más recientes aquí (se conservan al combinar).</li>
+              <li>
+                {tx('{{0}} más recientes aquí (se conservan al combinar).', {
+                  0: preview.masRecientesAqui,
+                })}
+              </li>
               {preview.eliminadosEnArchivo ? (
-                <li>{preview.eliminadosEnArchivo} eliminados en el archivo.</li>
+                <li>{tx('{{0}} eliminados en el archivo.', { 0: preview.eliminadosEnArchivo })}</li>
               ) : null}
               {preview.enLaNube ? (
-                <li>{preview.enLaNube} ya están en la nube y se omiten.</li>
+                <li>{tx('{{0}} ya están en la nube y se omiten.', { 0: preview.enLaNube })}</li>
               ) : null}
             </ul>
             <div className="actions">
               <Button icon="check" disabled={!!busy} onClick={() => apply('combinar')}>
-                Combinar
+                {tx('Combinar')}
               </Button>
               <Button variant="danger" disabled={!!busy} onClick={() => apply('reemplazar')}>
-                Reemplazar todo
+                {tx('Reemplazar todo')}
               </Button>
               <Button variant="ghost" disabled={!!busy} onClick={() => setInspected(null)}>
-                Cancelar
+                {tx('Cancelar')}
               </Button>
             </div>
             <p className="field__hint">
-              «Reemplazar todo» descarga antes una copia de lo que hay ahora.
+              {tx('«Reemplazar todo» descarga antes una copia de lo que hay ahora.')}
             </p>
           </div>
         ) : null}
       </Panel>
 
-      <Panel title="Borrar datos locales" icon="trash">
+      <Panel title={tx('Borrar datos locales')} icon="trash">
         <p className="muted">
-          Borra de este navegador todos tus proyectos, tareas y partes locales, y las contraseñas de
-          esos proyectos. No afecta a los datos de la nube.
+          {tx(
+            'Borra de este navegador todos tus proyectos, tareas y partes locales, y las contraseñas de esos proyectos. No afecta a los datos de la nube.',
+          )}
         </p>
         <Button
           variant="danger"
@@ -447,7 +481,7 @@ export function StorageSettings({
           disabled={!!busy || local?.estado === 'sin-clave'}
           onClick={() => setClearOpen(true)}
         >
-          Borrar datos locales
+          {tx('Borrar datos locales')}
         </Button>
       </Panel>
 
@@ -473,8 +507,10 @@ export function StorageSettings({
             <div onSubmit={(event) => event.stopPropagation()}>
               <Modal
                 open
-                title="Borrar datos locales"
-                description="Se borrarán de este navegador. Si no tienes una copia, no se podrán recuperar."
+                title={tx('Borrar datos locales')}
+                description={tx(
+                  'Se borrarán de este navegador. Si no tienes una copia, no se podrán recuperar.',
+                )}
                 onClose={() => setClearOpen(false)}
               >
                 <label className="checkbox-row">
@@ -484,23 +520,23 @@ export function StorageSettings({
                     disabled={!open}
                     onChange={(event) => setClearBackup(event.target.checked)}
                   />
-                  Descargar antes una copia de seguridad
+                  {tx('Descargar antes una copia de seguridad')}
                 </label>
                 <InputField
-                  label="Escribe BORRAR para confirmar"
+                  label={tx('Escribe BORRAR para confirmar')}
                   value={clearText}
                   onChange={(event) => setClearText(event.target.value)}
                 />
                 <div className="form-actions">
                   <Button variant="ghost" onClick={() => setClearOpen(false)}>
-                    Cancelar
+                    {tx('Cancelar')}
                   </Button>
                   <Button
                     variant="danger"
                     disabled={clearText !== 'BORRAR' || !!busy}
                     onClick={clear}
                   >
-                    {busy === 'clear' ? 'Borrando…' : 'Borrar'}
+                    {busy === 'clear' ? tx('Borrando…') : tx('Borrar')}
                   </Button>
                 </div>
               </Modal>

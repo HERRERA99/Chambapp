@@ -8,6 +8,8 @@ import { Icon } from '../../shared/ui/Icon';
 import { MIN_GAP_SECONDS, buildDayContextTimeline } from './dayContextTimeline';
 import type { DayContextBlock, DayContextBlockItem } from './dayContextTimeline';
 import './day-context.css';
+import { tx } from '../../i18n/tx';
+import { currentLocale } from '../../i18n';
 
 /** The button that shows or hides the panel, placed at the top of each form. */
 export function DayContextToggle({
@@ -31,7 +33,7 @@ export function DayContextToggle({
       onClick={onToggle}
     >
       <Icon name="calendar" size={15} />
-      {visible ? 'Ocultar contexto del día' : 'Contexto del día'}
+      {visible ? tx('Ocultar contexto del día') : tx('Contexto del día')}
       {!visible && summary ? <span className="day-context-toggle__summary">{summary}</span> : null}
     </button>
   );
@@ -77,28 +79,32 @@ export function DayContextPanel({
   );
 
   return (
-    <aside id={id} className="day-context" aria-label="Contexto del día">
+    <aside id={id} className="day-context" aria-label={tx('Contexto del día')}>
       <header className="day-context__header">
-        <p className="eyebrow">Contexto del día</p>
+        <p className="eyebrow">{tx('Contexto del día')}</p>
         <h3>
-          {day.isValid ? day.setLocale('es').toFormat("cccc d 'de' LLLL") : 'Elige una fecha'}
+          {day.isValid
+            ? day.setLocale(currentLocale()).toFormat(tx("cccc d 'de' LLLL"))
+            : tx('Elige una fecha')}
         </h3>
         {context ? (
           <p className="day-context__totals">
             <span>
-              Fichado <strong className="mono">{formatReadableDuration(attendanceSeconds)}</strong>
+              {tx('Fichado')}{' '}
+              <strong className="mono">{formatReadableDuration(attendanceSeconds)}</strong>
             </span>
             <span className="day-context__sep" aria-hidden="true">
               ·
             </span>
             <span>
-              Partes <strong className="mono">{formatReadableDuration(entrySeconds)}</strong>
+              {tx('Partes')}{' '}
+              <strong className="mono">{formatReadableDuration(entrySeconds)}</strong>
             </span>
             <span className="day-context__sep" aria-hidden="true">
               ·
             </span>
             <span className={unimputedSeconds >= 60 ? 'day-context__unimputed' : undefined}>
-              Sin imputar{' '}
+              {tx('Sin imputar')}{' '}
               <strong className="mono">{formatReadableDuration(unimputedSeconds)}</strong>
             </span>
           </p>
@@ -106,15 +112,17 @@ export function DayContextPanel({
       </header>
 
       {!context ? (
-        <p className="muted">Elige una fecha válida para ver lo registrado ese día.</p>
+        <p className="muted">{tx('Elige una fecha válida para ver lo registrado ese día.')}</p>
       ) : (
         <>
           {context.overlaps.length ? (
             <p className="day-context__warning" role="status">
               <Icon name="info" size={14} />
               <span>
-                Se solapa con{' '}
-                {context.overlaps.length === 1 ? 'otro parte' : `${context.overlaps.length} partes`}
+                {tx('Se solapa con')}{' '}
+                {context.overlaps.length === 1
+                  ? tx('otro parte')
+                  : tx('{{0}} partes', { 0: context.overlaps.length })}
                 :{' '}
                 {context.overlaps.map((entry) => `${entry.task} (${entry.startLabel})`).join(', ')}.
               </span>
@@ -123,7 +131,7 @@ export function DayContextPanel({
 
           <div className="day-context__scroll">
             {!timeline ? (
-              <p className="day-context-empty">Sin fichajes ni partes este día</p>
+              <p className="day-context-empty">{tx('Sin fichajes ni partes este día')}</p>
             ) : (
               <div className="day-context-blocks">
                 {timeline.blocks.map((block, index) => {
@@ -133,7 +141,7 @@ export function DayContextPanel({
                       <ContextBlockCard block={block} />
                       {pause ? (
                         <div className="day-context-pause">
-                          <span>Pausa {pause.durationLabel}</span>
+                          <span>{tx('Pausa {{0}}', { 0: pause.durationLabel })}</span>
                         </div>
                       ) : null}
                     </Fragment>
@@ -164,10 +172,10 @@ function ContextBlockCard({ block }: { block: DayContextBlock }) {
       <header className="day-context-block__header">
         {isAttendance ? (
           <span>
-            Entrada <strong className="day-context-block__time mono">{block.start}</strong>
+            {tx('Entrada')} <strong className="day-context-block__time mono">{block.start}</strong>
           </span>
         ) : (
-          <span className="day-context-block__label">Fuera de fichaje</span>
+          <span className="day-context-block__label">{tx('Fuera de fichaje')}</span>
         )}
       </header>
 
@@ -178,14 +186,14 @@ function ContextBlockCard({ block }: { block: DayContextBlock }) {
           ))}
         </ul>
       ) : (
-        <p className="day-context-block__empty">Sin partes en este tramo</p>
+        <p className="day-context-block__empty">{tx('Sin partes en este tramo')}</p>
       )}
 
       <footer className="day-context-block__footer">
         {isAttendance ? (
           block.open ? (
             <>
-              <span className="day-context-block__open-label">En curso</span>
+              <span className="day-context-block__open-label">{tx('En curso')}</span>
               <span className="day-context__sep" aria-hidden="true">
                 ·
               </span>
@@ -194,7 +202,7 @@ function ContextBlockCard({ block }: { block: DayContextBlock }) {
           ) : (
             <>
               <span>
-                Salida <strong className="day-context-block__time mono">{block.end}</strong>
+                {tx('Salida')} <strong className="day-context-block__time mono">{block.end}</strong>
               </span>
               <span className="day-context__sep" aria-hidden="true">
                 ·
@@ -204,14 +212,14 @@ function ContextBlockCard({ block }: { block: DayContextBlock }) {
           )
         ) : showOutsideDuration ? (
           <>
-            <span>Total</span>
+            <span>{tx('Total')}</span>
             <span className="day-context__sep" aria-hidden="true">
               ·
             </span>
             <span className="day-context-block__duration mono">{block.durationLabel}</span>
           </>
         ) : (
-          <span className="day-context-block__open-label">En curso</span>
+          <span className="day-context-block__open-label">{tx('En curso')}</span>
         )}
       </footer>
     </section>
@@ -220,7 +228,7 @@ function ContextBlockCard({ block }: { block: DayContextBlock }) {
 
 function ContextItemRow({ item }: { item: DayContextBlockItem }) {
   const showDuration = !item.open || item.seconds >= MIN_GAP_SECONDS;
-  const rangeText = `${item.start} – ${item.end ?? 'en curso'}`;
+  const rangeText = `${item.start} – ${item.end ?? tx('en curso')}`;
   const titleParts = [
     item.project ? `${item.title} (${item.project})` : item.title,
     rangeText,
@@ -242,7 +250,7 @@ function ContextItemRow({ item }: { item: DayContextBlockItem }) {
       style={{ minHeight: `${item.heightPx}px` }}
       title={titleParts.join(' · ')}
     >
-      <span className="day-context-row__title">{item.title}</span>
+      <span className="day-context-row__title">{tx(item.title)}</span>
       <span className="day-context-row__meta mono">
         <span className="day-context-row__range">{rangeText}</span>
         {showDuration ? (

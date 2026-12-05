@@ -14,6 +14,7 @@ import { verifyBreaksAndNotes } from './breaks-and-notes.mjs';
 import { verifyNotes } from './notes.mjs';
 import { verifyVault } from './vault.mjs';
 import { verifyLocalStorage } from './local-storage.mjs';
+import { verifyMcpTokens } from './mcp-tokens.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const databaseDir = await mkdtemp(join(tmpdir(), 'chambapp-db-test-'));
@@ -50,6 +51,9 @@ try {
   await admin.query(`
     create role anon nologin;
     create role authenticated nologin;
+    -- Supabase's service role (the local edition, tested in local-edition.mjs, has none).
+    create role service_role nologin bypassrls;
+    grant usage on schema public to service_role;
     create schema auth;
     create table auth.users(id uuid primary key, raw_user_meta_data jsonb not null default '{}');
     create function auth.uid() returns uuid language sql stable as
@@ -699,6 +703,7 @@ try {
   await verifyNotes({ admin, ca, cb, anonymous, noSession, client, rpc, expectError, ok });
   await verifyVault({ admin, client, rpc, expectError, ok });
   await verifyLocalStorage({ admin, client, rpc, expectError, ok });
+  await verifyMcpTokens({ admin, client, expectError, ok });
   await verifyOdooStatus({ ca, cb, client, rpc, expectError, ok });
   await verifyOdooImputations({
     admin,
@@ -733,7 +738,7 @@ try {
     await admin.query(`select c.relname,c.relrowsecurity from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname in ('public','chambapp_private') and c.relkind='r'`)
   ).rows;
-  assert.equal(catalog.length, 19);
+  assert.equal(catalog.length, 20);
   assert.ok(catalog.every((x) => x.relrowsecurity));
   const unsafe = (
     await admin.query(`select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace

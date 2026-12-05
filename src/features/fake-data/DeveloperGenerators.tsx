@@ -7,18 +7,20 @@ import { Badge } from '../../shared/ui/Panel';
 import { useFeedback } from '../../shared/feedback/FeedbackContext';
 import { generatePlainText } from './plainText';
 import './developer-generators.css';
+import { msg, tx } from '../../i18n/tx';
+import { currentLocale } from '../../i18n';
 
 const tools = [
   {
     id: 'uuid',
-    title: 'UUID v4',
-    description: 'Identificadores únicos para tus pruebas y proyectos.',
+    title: msg('UUID v4'),
+    description: msg('Identificadores únicos para tus pruebas y proyectos.'),
     icon: 'dice',
   },
   {
     id: 'text',
-    title: 'Texto plano',
-    description: 'Contenido de ejemplo con una longitud exacta.',
+    title: msg('Texto plano'),
+    description: msg('Contenido de ejemplo con una longitud exacta.'),
     icon: 'file',
   },
 ] as const;
@@ -38,9 +40,9 @@ export function DeveloperGenerators() {
   async function copy(value: string) {
     try {
       await navigator.clipboard.writeText(value);
-      notify('Copiado.');
+      notify(tx('Copiado.'));
     } catch {
-      notify('No se pudo copiar. Puedes seleccionar el texto.');
+      notify(tx('No se pudo copiar. Puedes seleccionar el texto.'));
     }
   }
   function generate() {
@@ -53,7 +55,7 @@ export function DeveloperGenerators() {
       <div
         className="fake-data-categories fake-data-categories--compact"
         role="group"
-        aria-label="Generadores de desarrollo"
+        aria-label={tx('Generadores de desarrollo')}
       >
         {tools.map((item) => (
           <button
@@ -61,37 +63,39 @@ export function DeveloperGenerators() {
             type="button"
             className="fake-data-category"
             aria-pressed={tool === item.id}
-            title={item.description}
+            title={tx(item.description)}
             onClick={() => setTool(item.id)}
           >
             <span className="fake-data-category__icon">
               <Icon name={item.icon} size={18} />
             </span>
-            <strong>{item.title}</strong>
+            <strong>{tx(item.title)}</strong>
           </button>
         ))}
       </div>
       <section
         className="panel fake-data-controls"
-        aria-label="Opciones de generación de desarrollo"
+        aria-label={tx('Opciones de generación de desarrollo')}
       >
         <div className="fake-data-controls__intro">
           <span className="fake-data-controls__icon">
             <Icon name={selected.icon} size={23} />
           </span>
           <div>
-            <p className="eyebrow">Generadores para desarrollo</p>
-            <h2>{isUuid ? 'Identificadores listos para usar' : 'El texto que necesitas'}</h2>
+            <p className="eyebrow">{tx('Generadores para desarrollo')}</p>
+            <h2>
+              {isUuid ? tx('Identificadores listos para usar') : tx('El texto que necesitas')}
+            </h2>
             <p>
               {isUuid
-                ? 'Genera de 1 a 100 UUID v4, uno por línea.'
-                : 'De 1 a 100.000 caracteres, incluidos espacios y signos.'}
+                ? tx('Genera de 1 a 100 UUID v4, uno por línea.')
+                : tx('De 1 a 100.000 caracteres, incluidos espacios y signos.')}
             </p>
           </div>
         </div>
         <div className="fake-data-controls__actions">
           <InputField
-            label={isUuid ? 'Cantidad de UUID' : 'Longitud del texto'}
+            label={isUuid ? tx('Cantidad de UUID') : tx('Longitud del texto')}
             type="number"
             min={1}
             max={isUuid ? 100 : 100000}
@@ -101,28 +105,30 @@ export function DeveloperGenerators() {
             }
           />
           <Button variant="primary" icon="refresh" disabled={!valid} onClick={generate}>
-            {isUuid ? 'Generar UUID' : 'Generar texto'}
+            {isUuid ? tx('Generar UUID') : tx('Generar texto')}
           </Button>
         </div>
         {!valid ? (
           <p className="field__hint" role="alert">
-            {isUuid ? 'Introduce de 1 a 100 UUID.' : 'Introduce entre 1 y 100.000 caracteres.'}
+            {isUuid
+              ? tx('Introduce de 1 a 100 UUID.')
+              : tx('Introduce entre 1 y 100.000 caracteres.')}
           </p>
         ) : null}
       </section>
       <section className="fake-data-results" aria-labelledby="developer-results-title">
         <div className="fake-data-results__toolbar">
           <div>
-            <p className="eyebrow">Listos para copiar</p>
+            <p className="eyebrow">{tx('Listos para copiar')}</p>
             <h2 id="developer-results-title">
-              {selected.title}
+              {tx(selected.title)}
               <span className="fake-data-count mono">
-                {isUuid ? uuids.length : text.length.toLocaleString('es-ES')}
+                {isUuid ? uuids.length : text.length.toLocaleString(currentLocale())}
               </span>
             </h2>
           </div>
           <Button icon="copy" disabled={!output} onClick={() => void copy(output)}>
-            {isUuid ? 'Copiar todos' : 'Copiar texto'}
+            {isUuid ? tx('Copiar todos') : tx('Copiar texto')}
           </Button>
         </div>
         <div className="panel fake-generator-result">
@@ -135,17 +141,19 @@ export function DeveloperGenerators() {
                     <code {...copyOnClick(() => void copy(uuid))}>{uuid}</code>
                     <Button
                       icon="copy"
-                      aria-label={`Copiar UUID ${index + 1}`}
+                      aria-label={tx('Copiar UUID {{0}}', { 0: index + 1 })}
                       onClick={() => void copy(uuid)}
                     >
-                      Copiar
+                      {tx('Copiar')}
                     </Button>
                   </li>
                 ))}
               </ol>
             ) : (
               <>
-                <Badge>{text.length.toLocaleString('es-ES')} caracteres</Badge>
+                <Badge>
+                  {tx('{{0}} caracteres', { 0: text.length.toLocaleString(currentLocale()) })}
+                </Badge>
                 <pre
                   {...copyOnClick(() => void copy(text))}
                   className="fake-generator-text fake-copyable"
@@ -157,10 +165,12 @@ export function DeveloperGenerators() {
           ) : (
             <div className="fake-generator-empty">
               <Icon name={selected.icon} size={30} />
-              <h3>{isUuid ? 'Tus próximos identificadores' : 'Un espacio para tus ejemplos'}</h3>
+              <h3>
+                {isUuid ? tx('Tus próximos identificadores') : tx('Un espacio para tus ejemplos')}
+              </h3>
               <p>
-                Ajusta {isUuid ? 'la cantidad' : 'la longitud'} y pulsa{' '}
-                {isUuid ? 'Generar UUID' : 'Generar texto'} para empezar.
+                {tx('Ajusta')} {isUuid ? tx('la cantidad') : tx('la longitud')} {tx('y pulsa')}{' '}
+                {isUuid ? tx('Generar UUID') : tx('Generar texto')} {tx('para empezar.')}
               </p>
             </div>
           )}
@@ -168,8 +178,8 @@ export function DeveloperGenerators() {
         <p className="sr-only" role="status">
           {output
             ? isUuid
-              ? `${uuids.length} UUID generados.`
-              : `${text.length} caracteres generados.`
+              ? tx('{{0}} UUID generados.', { 0: uuids.length })
+              : tx('{{0}} caracteres generados.', { 0: text.length })
             : ''}
         </p>
       </section>

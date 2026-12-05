@@ -15,14 +15,17 @@ import { useWorkspace } from '../workspace/useWorkspace';
 import { useCommand } from '../workspace/useCommand';
 import { WorkdaySettings } from './components/WorkdaySettings';
 import { RoundingSettings } from './components/RoundingSettings';
+import { ReminderSettings } from './components/ReminderSettings';
 import { RegionalSettings } from './components/RegionalSettings';
 import { SecuritySettings } from './components/SecuritySettings';
 import { VaultSettings } from './components/VaultSettings';
 import { ExtensionSettings } from './components/ExtensionSettings';
 import { CopilotSettings } from './components/CopilotSettings';
+import { CloudCopilotSettings } from './components/CloudCopilotSettings';
 import { StorageSettings } from './components/StorageSettings';
 import { ServerBackupSettings } from './components/ServerBackupSettings';
 import { isLocalEdition } from '../../lib/edition';
+import { APP_VERSION } from '../../lib/appVersion';
 import { REPOSITORY_URL } from '../../lib/project';
 import { useExtension } from '../extension/useExtension';
 import '../vault/vault.css';
@@ -33,13 +36,23 @@ import {
   profileDraft,
 } from './settingsDraft';
 import type { Profile, WorkspaceData } from '../../domain/models';
+import { tx } from '../../i18n/tx';
+import { setLanguage } from '../../i18n';
 
 type SectionId =
-  'perfil' | 'jornada' | 'redondeo' | 'datos' | 'extension' | 'copilot' | 'seguridad';
+  | 'perfil'
+  | 'jornada'
+  | 'redondeo'
+  | 'recordatorios'
+  | 'datos'
+  | 'extension'
+  | 'copilot'
+  | 'seguridad';
 const SECTION_IDS: readonly SectionId[] = [
   'perfil',
   'jornada',
   'redondeo',
+  'recordatorios',
   'datos',
   'extension',
   'copilot',
@@ -47,13 +60,11 @@ const SECTION_IDS: readonly SectionId[] = [
 ];
 
 /**
- * `#regional` (old link) is an alias of Perfil; unknown or empty hashes open Perfil, and so
- * does `#copilot` outside the local edition.
+ * `#regional` (old link) is an alias of Perfil; unknown or empty hashes open Perfil.
  */
 function sectionFromHash(hash: string): SectionId {
   const id = hash.replace(/^#/, '');
   if (id === 'regional') return 'perfil';
-  if (id === 'copilot' && !isLocalEdition) return 'perfil';
   return (SECTION_IDS as readonly string[]).includes(id) ? (id as SectionId) : 'perfil';
 }
 
@@ -80,11 +91,13 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
   const navigate = useNavigate();
   const active = sectionFromHash(hash);
   const roundingDirty = profile.intervaloRedondeo !== baseline.intervaloRedondeo;
+  const remindersDirty = JSON.stringify(profile.reminders) !== JSON.stringify(baseline.reminders);
   const profileFieldsDirty =
     profile.nombre !== baseline.nombre ||
     profile.workspace !== baseline.workspace ||
     profile.especialidad !== baseline.especialidad ||
     profile.zonaHoraria !== baseline.zonaHoraria ||
+    profile.idioma !== baseline.idioma ||
     profile.holidays.pais !== baseline.holidays.pais ||
     profile.holidays.region !== baseline.holidays.region;
   const storageDirty =
@@ -100,62 +113,67 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
   }[] = [
     {
       id: 'perfil',
-      label: 'Perfil y zona horaria',
+      label: tx('Perfil y zona horaria'),
       icon: 'user',
-      summary: `${profile.nombre.trim() || 'Sin nombre'} · ${profile.zonaHoraria.replaceAll('_', ' ')}`,
+      summary: `${profile.nombre.trim() || tx('Sin nombre')} · ${profile.zonaHoraria.replaceAll('_', ' ')}`,
       dirty: profileFieldsDirty,
     },
     {
       id: 'jornada',
-      label: 'Jornada semanal',
+      label: tx('Jornada semanal'),
       icon: 'calendar',
-      summary: `${formatDuration(weeklyMinutesDraft * 60)} por semana`,
+      summary: tx('{{0}} por semana', { 0: formatDuration(weeklyMinutesDraft * 60) }),
       dirty: scheduleDirty || thresholdsDirty,
     },
     {
       id: 'redondeo',
-      label: 'Redondeo',
+      label: tx('Redondeo'),
       icon: 'timer',
       summary:
         profile.intervaloRedondeo === 0
-          ? 'Tiempo exacto'
-          : `Bloques de ${profile.intervaloRedondeo} min`,
+          ? tx('Tiempo exacto')
+          : tx('Bloques de {{0}} min', { 0: profile.intervaloRedondeo }),
       dirty: roundingDirty,
     },
     {
+      id: 'recordatorios',
+      label: tx('Recordatorios'),
+      icon: 'bell',
+      summary: profile.reminders.activos ? tx('Avisos activados') : tx('Desactivados'),
+      dirty: remindersDirty,
+    },
+    {
       id: 'datos',
-      label: 'Datos',
+      label: tx('Datos'),
       icon: 'hardDrive',
       summary: isLocalEdition
-        ? 'Copias de seguridad'
+        ? tx('Copias de seguridad')
         : profile.almacenamiento === 'local'
-          ? 'Proyectos nuevos en este navegador'
-          : 'Proyectos nuevos en la nube',
+          ? tx('Proyectos nuevos en este navegador')
+          : tx('Proyectos nuevos en la nube'),
       dirty: storageDirty,
     },
     {
       id: 'extension',
-      label: 'Extensión',
+      label: tx('Extensión'),
       icon: 'zap',
-      summary: extension.available ? `Instalada · v${extension.version}` : 'No instalada',
+      summary: extension.available ? `Instalada · v${extension.version}` : tx('No instalada'),
       dirty: false,
     },
-    ...(isLocalEdition
-      ? [
-          {
-            id: 'copilot' as const,
-            label: 'Copilot',
-            icon: 'code' as const,
-            summary: 'Servidor MCP para asistentes',
-            dirty: false,
-          },
-        ]
-      : []),
+    {
+      id: 'copilot',
+      label: tx('Copilot'),
+      icon: 'code',
+      summary: isLocalEdition
+        ? tx('Servidor MCP para asistentes')
+        : tx('Servidor MCP con token personal'),
+      dirty: false,
+    },
     {
       id: 'seguridad',
-      label: 'Seguridad',
+      label: tx('Seguridad'),
       icon: 'lock',
-      summary: isLocalEdition ? 'Clave maestra' : 'Contraseña y sesión',
+      summary: isLocalEdition ? tx('Clave maestra') : tx('Contraseña y sesión'),
       dirty: false,
     },
   ];
@@ -169,7 +187,9 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
     setSchedule(initialSchedule(data));
     setScheduleDirty(false);
     setError(null);
-    setMessage('Se han cargado los valores guardados. Los cambios pendientes se han descartado.');
+    setMessage(
+      tx('Se han cargado los valores guardados. Los cambios pendientes se han descartado.'),
+    );
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -178,21 +198,21 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
     setError(null);
     setMessage(null);
     if (!validImputationThresholds(profile.imputationThresholds)) {
-      setError('Los umbrales deben cumplir 0 < ámbar < verde ≤ máximo ≤ 200.');
+      setError(tx('Los umbrales deben cumplir 0 < ámbar < verde ≤ máximo ≤ 200.'));
       return;
     }
     if (!profile.nombre.trim() || !profile.workspace.trim()) {
-      setError('Completa tu nombre y el nombre del Workspace.');
+      setError(tx('Completa tu nombre y el nombre del Workspace.'));
       return;
     }
     const allowance = parseAllowance(profile.personalAllowance);
     if (allowance === undefined) {
-      setError('Indica la bolsa de asuntos propios en horas (por ejemplo 20 o 22:30).');
+      setError(tx('Indica la bolsa de asuntos propios en horas (por ejemplo 20 o 22:30).'));
       return;
     }
     const holidays = profile.holidays.pais || profile.holidays.region ? profile.holidays : null;
     if (holidays && !validHolidayPreference(holidays)) {
-      setError('Introduce un código de país de dos letras. La región es opcional.');
+      setError(tx('Introduce un código de país de dos letras. La región es opcional.'));
       return;
     }
 
@@ -213,11 +233,13 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
     if (scheduleDirty) {
       const date = DateTime.fromISO(schedule.effectiveDate, { zone: 'UTC' });
       if (!date.isValid || date.weekday !== 1) {
-        setError('La jornada debe entrar en vigor un lunes.');
+        setError(tx('La jornada debe entrar en vigor un lunes.'));
         return;
       }
       if (!sameSchedule && schedule.effectiveDate < minimumDate) {
-        setError('La semana actual ya tiene una jornada configurada. Selecciona un lunes futuro.');
+        setError(
+          tx('La semana actual ya tiene una jornada configurada. Selecciona un lunes futuro.'),
+        );
         return;
       }
       if (
@@ -227,12 +249,14 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
         ) ||
         weeklyMinutes < 1
       ) {
-        setError('Define al menos un día laborable. Cada día puede tener entre 0 y 24 horas.');
+        setError(tx('Define al menos un día laborable. Cada día puede tener entre 0 y 24 horas.'));
         return;
       }
       if (existing && !sameSchedule) {
         setError(
-          'Ese lunes ya tiene una configuración. Elige otra fecha para conservar el reparto guardado.',
+          tx(
+            'Ese lunes ya tiene una configuración. Elige otra fecha para conservar el reparto guardado.',
+          ),
         );
         return;
       }
@@ -256,6 +280,8 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
             umbrales_imputacion: profile.imputationThresholds,
             festivos: holidays,
             asuntos_propios_minutos_anuales: allowance,
+            ...(profile.idioma ? { idioma: profile.idioma } : {}),
+            recordatorios: profile.reminders,
           },
         });
         const saved = {
@@ -268,6 +294,8 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
         setBaseline(saved);
         setVersion(result.version);
         savedProfile = true;
+        // The new language re-renders the app (LanguageRoot) once the data is saved.
+        if (profile.idioma && profile.idioma !== baseline.idioma) void setLanguage(profile.idioma);
       }
       if (scheduleDirty && !sameSchedule) {
         const days = schedule.minutes.flatMap((minutes, index) => (minutes > 0 ? [index + 1] : []));
@@ -284,15 +312,17 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
       setScheduleDirty(false);
       setMessage(
         scheduleDirty
-          ? `Ajustes guardados. El reparto semanal entrará en vigor el ${schedule.effectiveDate}.`
-          : 'Perfil y preferencias guardados.',
+          ? tx('Ajustes guardados. El reparto semanal entrará en vigor el {{0}}.', {
+              0: schedule.effectiveDate,
+            })
+          : tx('Perfil y preferencias guardados.'),
       );
     } catch (cause) {
       const details =
-        cause instanceof Error ? cause.message : 'No se pudo guardar. Inténtalo de nuevo.';
+        cause instanceof Error ? cause.message : tx('No se pudo guardar. Inténtalo de nuevo.');
       setError(
         savedProfile
-          ? `El perfil se ha guardado, pero la jornada sigue pendiente: ${details}`
+          ? tx('El perfil se ha guardado, pero la jornada sigue pendiente: {{0}}', { 0: details })
           : details,
       );
     } finally {
@@ -309,12 +339,12 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
       aria-busy={saving}
     >
       <PageHeader
-        eyebrow="Sistema & cuenta"
-        title="Ajustes"
-        description="Elige una sección para ver y cambiar sus preferencias."
+        eyebrow={tx('{{0}} · Chambapp {{1}}', { 0: tx('Sistema & cuenta'), 1: APP_VERSION })}
+        title={tx('Ajustes')}
+        description={tx('Elige una sección para ver y cambiar sus preferencias.')}
       />
       <div className="settings-layout">
-        <nav className="settings-nav" aria-label="Secciones de ajustes">
+        <nav className="settings-nav" aria-label={tx('Secciones de ajustes')}>
           {sections.map((section) => (
             <a
               key={section.id}
@@ -329,32 +359,32 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
               <Icon name={section.icon} size={18} />
               <span className="settings-nav__text">
                 <strong>
-                  {section.label}
+                  {tx(section.label)}
                   {section.dirty ? (
-                    <span className="settings-nav__dot" title="Cambios sin guardar">
-                      <span className="sr-only"> (cambios sin guardar)</span>
+                    <span className="settings-nav__dot" title={tx('Cambios sin guardar')}>
+                      <span className="sr-only"> {tx('(cambios sin guardar)')}</span>
                     </span>
                   ) : null}
                 </strong>
-                <span className="dim">{section.summary}</span>
+                <span className="dim">{tx(section.summary)}</span>
               </span>
             </a>
           ))}
         </nav>
         <div className="settings-content">
           {changedElsewhere ? (
-            <Notice title="El perfil ha cambiado en otra sesión">
-              Carga los valores actuales antes de guardar para revisar esos cambios.
+            <Notice title={tx('El perfil ha cambiado en otra sesión')}>
+              {tx('Carga los valores actuales antes de guardar para revisar esos cambios.')}
             </Notice>
           ) : null}
           {error ? (
             <div role="alert">
-              <Notice title="No se han guardado todos los cambios">{error}</Notice>
+              <Notice title={tx('No se han guardado todos los cambios')}>{error}</Notice>
             </div>
           ) : null}
           {message ? (
             <div role="status">
-              <Notice title="Configuración" icon="check">
+              <Notice title={tx('Configuración')} icon="check">
                 {message}
               </Notice>
             </div>
@@ -379,16 +409,17 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
               disabled={saving}
               data={data}
             />
-            <Panel title="Asuntos propios" icon="clock" className="settings-personal-hours">
+            <Panel title={tx('Asuntos propios')} icon="clock" className="settings-personal-hours">
               <p className="muted section-intro">
-                Horas al año para asuntos personales. Tú eliges cuándo aplicarlas desde Calendario:
-                se restan del objetivo de ese día y de la semana.
+                {tx(
+                  'Horas al año para asuntos personales. Tú eliges cuándo aplicarlas desde Calendario: se restan del objetivo de ese día y de la semana.',
+                )}
               </p>
               <InputField
-                label="Bolsa anual (horas)"
+                label={tx('Bolsa anual (horas)')}
                 inputMode="decimal"
                 placeholder="20:00"
-                hint="Vacío si no tienes una bolsa fija. Formato h:mm o decimal."
+                hint={tx('Vacío si no tienes una bolsa fija. Formato h:mm o decimal.')}
                 value={profile.personalAllowance}
                 disabled={saving}
                 onChange={(event) => {
@@ -404,6 +435,16 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
               interval={profile.intervaloRedondeo}
               onChange={(intervaloRedondeo) => {
                 setProfile((current) => ({ ...current, intervaloRedondeo }));
+                setMessage(null);
+              }}
+              disabled={saving}
+            />
+          </div>
+          <div hidden={active !== 'recordatorios'}>
+            <ReminderSettings
+              value={profile.reminders}
+              onChange={(reminders) => {
+                setProfile((current) => ({ ...current, reminders }));
                 setMessage(null);
               }}
               disabled={saving}
@@ -447,25 +488,23 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
           <div hidden={active !== 'extension'}>
             <ExtensionSettings />
           </div>
-          {isLocalEdition ? (
-            <div hidden={active !== 'copilot'}>
-              <CopilotSettings />
-            </div>
-          ) : null}
+          <div hidden={active !== 'copilot'}>
+            {isLocalEdition ? <CopilotSettings /> : <CloudCopilotSettings />}
+          </div>
           <div hidden={active !== 'seguridad'}>
             {isLocalEdition ? null : <SecuritySettings disabled={saving} />}
             <VaultSettings disabled={saving} />
           </div>
           {dirty || changedElsewhere ? (
-            <div className="settings-savebar" role="region" aria-label="Guardar cambios">
+            <div className="settings-savebar" role="region" aria-label={tx('Guardar cambios')}>
               <span>
                 {dirty ? (
                   <>
-                    <strong>Cambios sin guardar</strong>
-                    <span className="dim"> en {dirtyLabels.join(', ')}</span>
+                    <strong>{tx('Cambios sin guardar')}</strong>
+                    <span className="dim"> {tx('en {{0}}', { 0: dirtyLabels.join(', ') })}</span>
                   </>
                 ) : (
-                  <strong>Hay una versión más reciente de tu perfil</strong>
+                  <strong>{tx('Hay una versión más reciente de tu perfil')}</strong>
                 )}
               </span>
               <div className="actions">
@@ -475,10 +514,10 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
                   disabled={saving || (!dirty && !changedElsewhere)}
                   onClick={reset}
                 >
-                  {changedElsewhere ? 'Cargar valores actuales' : 'Descartar'}
+                  {changedElsewhere ? tx('Cargar valores actuales') : tx('Descartar')}
                 </Button>
                 <Button type="submit" variant="primary" icon="check" disabled={saving || !dirty}>
-                  {saving ? 'Guardando…' : 'Guardar cambios'}
+                  {saving ? tx('Guardando…') : tx('Guardar cambios')}
                 </Button>
               </div>
             </div>
@@ -486,13 +525,13 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
         </div>
       </div>
       <p className="settings-license dim">
-        Chambapp es software libre con licencia{' '}
+        {tx('Chambapp es software libre con licencia')}{' '}
         <a href={`${REPOSITORY_URL}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
-          AGPL-3.0
+          {'AGPL-3.0'}
         </a>
         .{' '}
         <a href={REPOSITORY_URL} target="_blank" rel="noreferrer">
-          Código fuente
+          {tx('Código fuente')}
         </a>
       </p>
     </form>
@@ -504,14 +543,14 @@ export default function SettingsPage() {
   if (isLoading)
     return (
       <div className="route-loading" role="status">
-        Cargando tus preferencias…
+        {tx('Cargando tus preferencias…')}
       </div>
     );
   if (!data)
     return (
-      <Panel title="No se pudo cargar la configuración">
-        <p role="alert">{error?.message ?? 'Tus preferencias todavía no están disponibles.'}</p>
-        <Button onClick={() => void reload()}>Volver a intentar</Button>
+      <Panel title={tx('No se pudo cargar la configuración')}>
+        <p role="alert">{error?.message ?? tx('Tus preferencias todavía no están disponibles.')}</p>
+        <Button onClick={() => void reload()}>{tx('Volver a intentar')}</Button>
       </Panel>
     );
   return <SettingsEditor key={data.profile.id} data={data} />;

@@ -1,5 +1,6 @@
 import type { WorkspaceData } from '../../domain/models';
 import type { PlannedEntry } from '../../domain/overlap';
+import { tx } from '../../i18n/tx.ts';
 
 /** Live entries of the workspace as the overlap planner sees them. */
 export function plannedEntries(
@@ -23,7 +24,7 @@ export function plannedEntries(
       fin_en: entry.fin_en,
       descripcion: entry.descripcion,
       imputado_en_odoo: entry.imputado_en_odoo,
-      label: titles.get(entry.tarea_id) ?? 'Parte',
+      label: titles.get(entry.tarea_id) ?? tx('Parte'),
       locked: lockReason?.(entry.id) ?? null,
       archived: archived(entry.tarea_id),
     }));

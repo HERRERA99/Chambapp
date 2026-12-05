@@ -2,7 +2,7 @@
 // and replace everything with a backup file.
 import { DateTime } from 'luxon';
 import { getSupabase } from '../../lib/supabase/client';
-import { DataError, readableError } from '../../lib/supabase/errors';
+import { DataError } from '../../lib/supabase/errors';
 import { isRetryableStatus } from '../../lib/supabase/commandValidation';
 import { dataGeneration, reloadForNewData, storageScope } from '../../lib/localGeneration';
 import {
@@ -19,6 +19,8 @@ import type { ServerData } from '../../lib/serverBackup';
 import type { Json } from '../../domain/models';
 import { trackerStorageKey } from '../tracker/pendingOperation';
 import { attendanceStorageKey } from '../attendance/pendingAttendance';
+import { tx } from '../../i18n/tx.ts';
+import { translateError } from '../../i18n/errors';
 
 function downloadText(filename: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -34,9 +36,14 @@ async function exportData(userId: string): Promise<ServerData> {
     .rpc('chambapp_copia_exportar')
     .abortSignal(AbortSignal.timeout(120_000));
   if (error)
-    throw new DataError(readableError(error), isRetryableStatus(status), error.code, error.message);
+    throw new DataError(
+      translateError(error),
+      isRetryableStatus(status),
+      error.code,
+      error.message,
+    );
   if (!isServerData(data, userId))
-    throw new DataError('La base de datos local no ha devuelto una copia completa.', true);
+    throw new DataError(tx('La base de datos local no ha devuelto una copia completa.'), true);
   return data;
 }
 
@@ -45,7 +52,7 @@ export async function downloadServerBackup(userId: string, password?: string, la
   const now = new Date();
   const datos = await exportData(userId);
   // Never save a backup that could not be imported again.
-  if (!fitsImportLimit(datos)) throw new DataError(readableError('COPIA_DEMASIADO_GRANDE'));
+  if (!fitsImportLimit(datos)) throw new DataError(translateError('COPIA_DEMASIADO_GRANDE'));
   const plain = buildServerBackup(datos, now);
   const file = password ? await encryptServerBackup(plain, password) : plain;
   const stamp = DateTime.fromJSDate(now).toFormat('yyyy-LL-dd-HHmm');
@@ -70,7 +77,7 @@ export async function inspectServerBackup(
     return { ...result, counts: summarize(result.data) };
   } catch (cause) {
     if (cause instanceof BackupError)
-      throw new DataError(readableError(cause.code), false, cause.code);
+      throw new DataError(translateError(cause.code), false, cause.code);
     throw cause;
   }
 }
@@ -81,7 +88,7 @@ export async function inspectServerBackup(
  */
 export async function replaceWithBackup(userId: string, data: ServerData) {
   const previous = dataGeneration();
-  if (!previous) throw new DataError('Espera a que terminen de cargarse tus datos.', true);
+  if (!previous) throw new DataError(tx('Espera a que terminen de cargarse tus datos.'), true);
   await downloadServerBackup(userId, undefined, '-antes-de-restaurar');
   const { error, status } = await getSupabase()
     .rpc('chambapp_copia_importar', {
@@ -92,7 +99,12 @@ export async function replaceWithBackup(userId: string, data: ServerData) {
     })
     .abortSignal(AbortSignal.timeout(180_000));
   if (error)
-    throw new DataError(readableError(error), isRetryableStatus(status), error.code, error.message);
+    throw new DataError(
+      translateError(error),
+      isRetryableStatus(status),
+      error.code,
+      error.message,
+    );
   const scope = storageScope(userId, previous);
   try {
     if (scope) {

@@ -16,6 +16,7 @@ import {
   sumDurations,
 } from './calculators.model';
 import './calculators.css';
+import { tx } from '../../i18n/tx';
 
 export default function TimeCalculatorPage() {
   const [start, setStart] = useState('09:00');
@@ -39,20 +40,22 @@ export default function TimeCalculatorPage() {
   return (
     <div className="page-stack calculator-page">
       <PageHeader
-        eyebrow="Herramientas / Calculadora de horas"
-        title="Las cuentas del tiempo, claras."
-        description="Calcula cuánto ha pasado entre dos horas o cuánto queda de un tiempo al restarle otros."
+        eyebrow={tx('Herramientas / Calculadora de horas')}
+        title={tx('Las cuentas del tiempo, claras.')}
+        description={tx(
+          'Calcula cuánto ha pasado entre dos horas o cuánto queda de un tiempo al restarle otros.',
+        )}
         actions={
           <ButtonLink to={paths.percentages} icon="percent">
-            Calcular porcentajes
+            {tx('Calcular porcentajes')}
           </ButtonLink>
         }
       />
       <div className="calculator-caption">
         <span>
-          <Icon name="zap" size={15} /> Resultados al instante
+          <Icon name="zap" size={15} /> {tx('Resultados al instante')}
         </span>
-        <span className="mono">DOS FORMAS DE HACER TUS CUENTAS</span>
+        <span className="mono">{tx('DOS FORMAS DE HACER TUS CUENTAS')}</span>
       </div>
 
       <div className="time-calculators">
@@ -61,16 +64,18 @@ export default function TimeCalculatorPage() {
             <span className="calculator-tool-icon">
               <Icon name="timer" size={23} />
             </span>
-            <span className="eyebrow">01 / Entre dos horas</span>
+            <span className="eyebrow">{tx('01 / Entre dos horas')}</span>
           </div>
           <div>
-            <h2 id="elapsed-title">¿Cuánto tiempo ha pasado?</h2>
-            <p className="calculator-description">De una hora a otra, en horas y minutos.</p>
+            <h2 id="elapsed-title">{tx('¿Cuánto tiempo ha pasado?')}</h2>
+            <p className="calculator-description">
+              {tx('De una hora a otra, en horas y minutos.')}
+            </p>
           </div>
 
           <div className="time-calculator__fields">
             <InputField
-              label="Hora de inicio"
+              label={tx('Hora de inicio')}
               type="time"
               value={start}
               required
@@ -81,7 +86,7 @@ export default function TimeCalculatorPage() {
               <Icon name="arrow" />
             </span>
             <InputField
-              label="Hora de fin"
+              label={tx('Hora de fin')}
               type="time"
               value={end}
               required
@@ -97,25 +102,25 @@ export default function TimeCalculatorPage() {
                 disabled={automaticNextDay}
                 onChange={(event) => setNextDay(event.target.checked)}
               />
-              La hora de fin es del día siguiente
+              {tx('La hora de fin es del día siguiente')}
             </label>
             <p className="calculator-description">
               {automaticNextDay
-                ? 'La hora de fin es anterior al inicio: contamos hasta mañana.'
-                : 'Actívalo si el intervalo termina mañana, incluso a la misma hora.'}
+                ? tx('La hora de fin es anterior al inicio: contamos hasta mañana.')
+                : tx('Actívalo si el intervalo termina mañana, incluso a la misma hora.')}
             </p>
           </div>
           {elapsed === null ? (
             <p className="calculator-error" role="status">
-              Completa las dos horas para calcular el intervalo.
+              {tx('Completa las dos horas para calcular el intervalo.')}
             </p>
           ) : null}
 
           <div className="time-calculator__result">
             <div className="split-label">
-              <p className="eyebrow">Tiempo transcurrido</p>
+              <p className="eyebrow">{tx('Tiempo transcurrido')}</p>
               <Badge tone="accent">
-                {automaticNextDay || nextDay ? 'Hasta el día siguiente' : 'Mismo día'}
+                {automaticNextDay || nextDay ? tx('Hasta el día siguiente') : tx('Mismo día')}
               </Badge>
             </div>
             <div aria-live="polite" aria-atomic="true">
@@ -127,7 +132,7 @@ export default function TimeCalculatorPage() {
               <Icon name="arrow" size={14} />
               <span>
                 {end || '--:--'}
-                {automaticNextDay || nextDay ? ' (+1 día)' : ''}
+                {automaticNextDay || nextDay ? tx(' (+1 día)') : ''}
               </span>
             </div>
             <CopyResult value={elapsed === null ? null : formatMinutes(elapsed)} />
@@ -139,20 +144,21 @@ export default function TimeCalculatorPage() {
             <span className="calculator-tool-icon">
               <Icon name="minus" size={23} />
             </span>
-            <span className="eyebrow">02 / Restar una duración</span>
+            <span className="eyebrow">{tx('02 / Restar una duración')}</span>
           </div>
           <div>
-            <h2 id="subtract-title">Lo que queda de un tiempo.</h2>
+            <h2 id="subtract-title">{tx('Lo que queda de un tiempo.')}</h2>
             <p className="calculator-description">
-              Parte de una duración —tu jornada, una bolsa de horas— y réstale los tiempos que
-              necesites.
+              {tx(
+                'Parte de una duración —tu jornada, una bolsa de horas— y réstale los tiempos que necesites.',
+              )}
             </p>
           </div>
 
           <div className="time-calculator__base-duration">
-            <span className="eyebrow">Tiempo de partida</span>
+            <span className="eyebrow">{tx('Tiempo de partida')}</span>
             <DurationFields
-              legend="Tiempo de partida"
+              legend={tx('Tiempo de partida')}
               hours={baseHours}
               minutes={baseMinutes}
               onHoursChange={setBaseHours}
@@ -160,14 +166,17 @@ export default function TimeCalculatorPage() {
               invalid={base === null}
             />
           </div>
-          <ol className="time-calculator__subtractions" aria-label="Duraciones que quieres restar">
+          <ol
+            className="time-calculator__subtractions"
+            aria-label={tx('Duraciones que quieres restar')}
+          >
             {rows.map((row, index) => (
               <li key={row.id} className="time-calculator__subtract-duration">
                 <span className="time-calculator__operator" aria-hidden="true">
                   <Icon name="minus" />
                 </span>
                 <DurationFields
-                  legend={`Duración ${index + 1} que quieres restar`}
+                  legend={tx('Duración {{0}} que quieres restar', { 0: index + 1 })}
                   hours={row.hours}
                   minutes={row.minutes}
                   onHoursChange={(value) => updateRow(row.id, { hours: value })}
@@ -178,7 +187,7 @@ export default function TimeCalculatorPage() {
                   <IconButton
                     icon="close"
                     className="time-calculator__remove"
-                    label={`Quitar la resta ${index + 1}`}
+                    label={tx('Quitar la resta {{0}}', { 0: index + 1 })}
                     onClick={() =>
                       setRows((current) => current.filter((item) => item.id !== row.id))
                     }
@@ -197,19 +206,19 @@ export default function TimeCalculatorPage() {
               setNextId((value) => value + 1);
             }}
           >
-            Añadir otra resta
+            {tx('Añadir otra resta')}
           </Button>
           {duration === null || base === null ? (
             <p className="calculator-error" role="status">
-              Completa las horas enteras (0–9999) y los minutos (0–59) de cada tiempo.
+              {tx('Completa las horas enteras (0–9999) y los minutos (0–59) de cada tiempo.')}
             </p>
           ) : null}
 
           <div className="time-calculator__result time-calculator__result--accent">
             <div className="split-label">
-              <p className="eyebrow">Tiempo restante</p>
+              <p className="eyebrow">{tx('Tiempo restante')}</p>
               <Badge tone={remaining !== null && remaining < 0 ? 'warning' : 'accent'}>
-                {remaining === null ? '—' : remaining < 0 ? 'Te pasas' : 'Te queda'}
+                {remaining === null ? '—' : remaining < 0 ? tx('Te pasas') : tx('Te queda')}
               </Badge>
             </div>
             <div aria-live="polite" aria-atomic="true">
@@ -235,7 +244,9 @@ export default function TimeCalculatorPage() {
               <span>=</span> {remaining === null ? '—' : formatSignedMinutes(remaining)}
             </p>
             {rows.length > 1 && duration !== null ? (
-              <p className="calculator-description">Total restado: {formatMinutes(duration)}</p>
+              <p className="calculator-description">
+                {tx('Total restado: {{0}}', { 0: formatMinutes(duration) })}
+              </p>
             ) : null}
             <CopyResult value={remaining === null ? null : formatSignedMinutes(remaining)} />
           </div>
@@ -246,17 +257,22 @@ export default function TimeCalculatorPage() {
         <div>
           <Icon name="calendar" size={18} />
           <div>
-            <strong>También después de medianoche</strong>
-            <p>Si la hora final es anterior a la inicial, el cálculo continúa al día siguiente.</p>
+            <strong>{tx('También después de medianoche')}</strong>
+            <p>
+              {tx(
+                'Si la hora final es anterior a la inicial, el cálculo continúa al día siguiente.',
+              )}
+            </p>
           </div>
         </div>
         <div>
           <Icon name="clock" size={18} />
           <div>
-            <strong>Resta tanto tiempo como necesites</strong>
+            <strong>{tx('Resta tanto tiempo como necesites')}</strong>
             <p>
-              Admite más de 24 horas y, si lo restado supera el tiempo de partida, te dice cuánto te
-              pasas.
+              {tx(
+                'Admite más de 24 horas y, si lo restado supera el tiempo de partida, te dice cuánto te pasas.',
+              )}
             </p>
           </div>
         </div>

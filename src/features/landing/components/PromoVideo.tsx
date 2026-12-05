@@ -1,4 +1,5 @@
-// Vídeo promocional generado con Remotion (carpeta video/ del repositorio).
+import { tx } from '../../../i18n/tx';
+// Vídeo promocional (generado con Remotion fuera de este repositorio).
 // Los subtítulos van incrustados en la imagen.
 export function PromoVideo() {
   return (
@@ -10,7 +11,7 @@ export function PromoVideo() {
           playsInline
           preload="metadata"
           poster="/video/chambapp-promo-poster.jpg"
-          aria-label="Vídeo de presentación de Chambapp, con voz y subtítulos"
+          aria-label={tx('Vídeo de presentación de Chambapp, con voz y subtítulos')}
         >
           <source src="/video/chambapp-promo.mp4" type="video/mp4" />
         </video>

@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { VaultRow } from '../../domain/models';
+import { tx } from '../../i18n/tx.ts';
 
 export type VaultStatus = 'loading' | 'error' | 'missing' | 'locked' | 'unlocked';
 
@@ -33,7 +34,7 @@ export const VaultContext = createContext<VaultState | null>(null);
 
 export function useVault(): VaultState {
   const value = useContext(VaultContext);
-  if (!value) throw new Error('useVault debe usarse dentro de VaultProvider.');
+  if (!value) throw new Error(tx('useVault debe usarse dentro de VaultProvider.'));
   return value;
 }
 

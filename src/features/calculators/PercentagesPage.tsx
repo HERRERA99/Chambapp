@@ -17,10 +17,11 @@ import {
   todayWorkedSeconds,
 } from './calculators.model';
 import './calculators.css';
+import { msg, tx } from '../../i18n/tx';
 
 const sources = [
-  { value: 'manual', label: 'Introducir tiempo' },
-  { value: 'today', label: 'Mi jornada de hoy' },
+  { value: 'manual', label: msg('Introducir tiempo') },
+  { value: 'today', label: msg('Mi jornada de hoy') },
 ] as const;
 
 export default function PercentagesPage() {
@@ -48,35 +49,39 @@ export default function PercentagesPage() {
   return (
     <div className="page-stack calculator-page">
       <PageHeader
-        eyebrow="Herramientas / Porcentajes"
-        title="Cada porcentaje, a su tiempo."
-        description="Convierte un porcentaje de tu jornada en horas y minutos. Sin hacer cuentas."
+        eyebrow={tx('Herramientas / Porcentajes')}
+        title={tx('Cada porcentaje, a su tiempo.')}
+        description={tx(
+          'Convierte un porcentaje de tu jornada en horas y minutos. Sin hacer cuentas.',
+        )}
         actions={
           <ButtonLink to={paths.timeCalculator} icon="calculator">
-            Calculadora de horas
+            {tx('Calculadora de horas')}
           </ButtonLink>
         }
       />
 
       <div className="calculator-caption">
         <span>
-          <Icon name="zap" size={15} /> Resultados al instante
+          <Icon name="zap" size={15} /> {tx('Resultados al instante')}
         </span>
-        <span className="mono">De horas y minutos a porcentaje</span>
+        <span className="mono">{tx('De horas y minutos a porcentaje')}</span>
       </div>
 
-      <section className="percentage-workbench panel" aria-label="Calculadora de porcentajes">
+      <section className="percentage-workbench panel" aria-label={tx('Calculadora de porcentajes')}>
         <div className="percentage-base">
           <div className="calculator-section-heading">
             <span className="calculator-step">01</span>
             <div>
-              <p className="eyebrow">El punto de partida</p>
-              <h2>Tu tiempo base</h2>
+              <p className="eyebrow">{tx('El punto de partida')}</p>
+              <h2>{tx('Tu tiempo base')}</h2>
             </div>
           </div>
-          <p className="calculator-description">Elige cuánto tiempo quieres tomar como el 100 %.</p>
+          <p className="calculator-description">
+            {tx('Elige cuánto tiempo quieres tomar como el 100 %.')}
+          </p>
           <SegmentedControl
-            label="Origen del tiempo base"
+            label={tx('Origen del tiempo base')}
             options={sources}
             value={source}
             onChange={setSource}
@@ -86,7 +91,7 @@ export default function PercentagesPage() {
             {source === 'manual' ? (
               <>
                 <DurationFields
-                  legend="Tiempo base"
+                  legend={tx('Tiempo base')}
                   hours={hours}
                   minutes={minutes}
                   onHoursChange={setHours}
@@ -95,21 +100,21 @@ export default function PercentagesPage() {
                 />
                 {manualMinutes === null ? (
                   <p className="calculator-error" role="status">
-                    Introduce horas enteras entre 0 y 9999 y minutos entre 0 y 59.
+                    {tx('Introduce horas enteras entre 0 y 9999 y minutos entre 0 y 59.')}
                   </p>
                 ) : null}
               </>
             ) : (
               <div className="percentage-today">
                 <div className="split-label">
-                  <span className="eyebrow">Tiempo trabajado hoy</span>
+                  <span className="eyebrow">{tx('Tiempo trabajado hoy')}</span>
                   <Badge tone={hasActiveToday ? 'success' : 'neutral'}>
                     {hasActiveToday ? (
                       <>
-                        <span className="calculator-live-dot" /> En curso
+                        <span className="calculator-live-dot" /> {tx('En curso')}
                       </>
                     ) : (
-                      'Fichajes de hoy'
+                      tx('Fichajes de hoy')
                     )}
                   </Badge>
                 </div>
@@ -121,21 +126,25 @@ export default function PercentagesPage() {
                 <p className="calculator-description">
                   {todaySeconds === null
                     ? isLoading
-                      ? 'Cargando tus fichajes…'
-                      : 'No se pudieron cargar tus fichajes.'
+                      ? tx('Cargando tus fichajes…')
+                      : tx('No se pudieron cargar tus fichajes.')
                     : todaySeconds === 0
-                      ? 'Todavía no hay tiempo fichado hoy. Puedes introducir una duración o registrar una entrada.'
-                      : 'Incluye tus fichajes de hoy y el tramo en curso. Los descansos quedan fuera.'}
+                      ? tx(
+                          'Todavía no hay tiempo fichado hoy. Puedes introducir una duración o registrar una entrada.',
+                        )
+                      : tx(
+                          'Incluye tus fichajes de hoy y el tramo en curso. Los descansos quedan fuera.',
+                        )}
                 </p>
                 <ButtonLink to={paths.attendance} icon="activity" variant="ghost">
-                  Ver mis fichajes
+                  {tx('Ver mis fichajes')}
                 </ButtonLink>
               </div>
             )}
           </div>
 
           <div className="percentage-base__total">
-            <span className="eyebrow">100 % de tu tiempo</span>
+            <span className="eyebrow">{tx('100 % de tu tiempo')}</span>
             <strong className="mono">
               {baseSeconds === null ? '—' : formatMinutes(Math.floor(baseSeconds / 60))}
             </strong>
@@ -143,8 +152,8 @@ export default function PercentagesPage() {
           <p className="calculator-footnote">
             <Icon name="info" size={14} />
             {source === 'today'
-              ? 'Se actualiza con tu jornada y utiliza los segundos exactos de tus fichajes.'
-              : 'Cambia la duración y todos los resultados se actualizarán automáticamente.'}
+              ? tx('Se actualiza con tu jornada y utiliza los segundos exactos de tus fichajes.')
+              : tx('Cambia la duración y todos los resultados se actualizarán automáticamente.')}
           </p>
         </div>
 
@@ -152,8 +161,8 @@ export default function PercentagesPage() {
           <div className="calculator-section-heading">
             <span className="calculator-step">02</span>
             <div>
-              <p className="eyebrow">Tus resultados</p>
-              <h2>El tiempo que corresponde</h2>
+              <p className="eyebrow">{tx('Tus resultados')}</p>
+              <h2>{tx('El tiempo que corresponde')}</h2>
             </div>
           </div>
           <div className="percentage-presets" aria-live="polite" aria-atomic="true">
@@ -172,7 +181,7 @@ export default function PercentagesPage() {
                   <div className="percentage-track" aria-hidden="true">
                     <span style={{ width: `${preset}%` }} />
                   </div>
-                  <p className="calculator-description">de tu tiempo base</p>
+                  <p className="calculator-description">{tx('de tu tiempo base')}</p>
                 </div>
               );
             })}
@@ -181,12 +190,12 @@ export default function PercentagesPage() {
           <div className="percentage-custom">
             <div className="percentage-custom__heading">
               <div>
-                <p className="eyebrow">A tu medida</p>
-                <h3>Tu propio porcentaje</h3>
+                <p className="eyebrow">{tx('A tu medida')}</p>
+                <h3>{tx('Tu propio porcentaje')}</h3>
               </div>
               <div className="percentage-custom__field">
                 <InputField
-                  label="Porcentaje personalizado"
+                  label={tx('Porcentaje personalizado')}
                   className="percentage-number"
                   type="number"
                   inputMode="decimal"
@@ -202,7 +211,7 @@ export default function PercentagesPage() {
             </div>
             <input
               className="percentage-slider"
-              aria-label="Ajustar porcentaje personalizado"
+              aria-label={tx('Ajustar porcentaje personalizado')}
               type="range"
               min={0}
               max={100}
@@ -217,7 +226,7 @@ export default function PercentagesPage() {
             </div>
             {customPercentage === null ? (
               <p className="calculator-error" role="status">
-                Introduce un porcentaje entre 0 y 100.
+                {tx('Introduce un porcentaje entre 0 y 100.')}
               </p>
             ) : null}
             <div className="percentage-custom__result">
@@ -228,7 +237,7 @@ export default function PercentagesPage() {
             </div>
           </div>
           <p className="calculator-footnote">
-            <Icon name="info" size={14} /> Resultados redondeados al minuto más cercano.
+            <Icon name="info" size={14} /> {tx('Resultados redondeados al minuto más cercano.')}
           </p>
         </div>
       </section>

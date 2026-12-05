@@ -5,15 +5,16 @@ import type { IconName } from '../../shared/ui/Icon';
 import { Badge } from '../../shared/ui/Panel';
 import { fakeDataToText } from './fakeData.model';
 import type { FakeDataField, FakeDataRecord } from './fakeData.model';
+import { msg, tx } from '../../i18n/tx';
 
 const fieldSections = [
-  { id: 'identity', title: 'Identidad personal', icon: 'user' },
-  { id: 'company', title: 'Datos de la empresa', icon: 'building' },
-  { id: 'property', title: 'Datos del inmueble', icon: 'home' },
-  { id: 'contact', title: 'Contacto y dirección', icon: 'globe' },
-  { id: 'access', title: 'Acceso de prueba', icon: 'lock' },
-  { id: 'banking', title: 'Cuenta y tarjeta de prueba', icon: 'bank' },
-  { id: 'identifier', title: 'Datos del identificador', icon: 'file' },
+  { id: 'identity', title: msg('Identidad personal'), icon: 'user' },
+  { id: 'company', title: msg('Datos de la empresa'), icon: 'building' },
+  { id: 'property', title: msg('Datos del inmueble'), icon: 'home' },
+  { id: 'contact', title: msg('Contacto y dirección'), icon: 'globe' },
+  { id: 'access', title: msg('Acceso de prueba'), icon: 'lock' },
+  { id: 'banking', title: msg('Cuenta y tarjeta de prueba'), icon: 'bank' },
+  { id: 'identifier', title: msg('Datos del identificador'), icon: 'file' },
 ] as const;
 
 function sectionFor(record: FakeDataRecord, key: string) {
@@ -104,7 +105,7 @@ function RecordField({
   ].includes(field.key);
   return (
     <div className={`fake-data-field ${wide ? 'fake-data-field--wide' : ''}`}>
-      <dt>{field.label}</dt>
+      <dt>{tx(field.label)}</dt>
       <dd>
         <span
           {...copyOnClick(() => void onCopy(field.value, `${field.label}: copiado.`))}
@@ -114,7 +115,10 @@ function RecordField({
         </span>
         <IconButton
           icon="copy"
-          label={`Copiar ${field.label.toLowerCase()} de la ficha ${index + 1}`}
+          label={tx('Copiar {{0}} de la ficha {{1}}', {
+            0: field.label.toLowerCase(),
+            1: index + 1,
+          })}
           onClick={() => void onCopy(field.value, `${field.label}: copiado.`)}
         />
       </dd>
@@ -130,7 +134,7 @@ function BankCardPreview({ record }: { record: FakeDataRecord }) {
         <Icon name="creditCard" size={23} />
         <span>{field('cardBrand')}</span>
       </div>
-      <span className="fake-bank-card__test">TARJETA DE PRUEBA</span>
+      <span className="fake-bank-card__test">{tx('TARJETA DE PRUEBA')}</span>
       <span className="fake-bank-card__number">{field('cardNumber')}</span>
       <div className="fake-bank-card__footer">
         <span>{field('holder')}</span>
@@ -162,12 +166,17 @@ export function FakeDataRecordCard({
     .toUpperCase();
 
   return (
-    <article className="panel fake-record" aria-label={`Ficha ${index + 1}: ${record.title}`}>
+    <article
+      className="panel fake-record"
+      aria-label={tx('Ficha {{0}}: {{1}}', { 0: index + 1, 1: record.title })}
+    >
       <div className="fake-record__identity">
         <div className="fake-record__identity-sticky">
           <div className="fake-record__top">
-            <span className="eyebrow">Ficha {String(index + 1).padStart(2, '0')}</span>
-            <Badge tone="accent">Ficticio</Badge>
+            <span className="eyebrow">
+              {tx('Ficha {{0}}', { 0: String(index + 1).padStart(2, '0') })}
+            </span>
+            <Badge tone="accent">{tx('Ficticio')}</Badge>
           </div>
           {record.category === 'banking' ? (
             <BankCardPreview record={record} />
@@ -183,18 +192,18 @@ export function FakeDataRecordCard({
               <span className="fake-record__art-line" />
             </div>
           )}
-          <h3>{record.title}</h3>
-          <p className="fake-record__subtitle">{record.subtitle}</p>
+          <h3>{tx(record.title)}</h3>
+          <p className="fake-record__subtitle">{tx(record.subtitle)}</p>
           <div className="fake-record__actions">
             <Button
               icon="copy"
               onClick={() => void onCopy(fakeDataToText([record]), 'Ficha copiada.')}
             >
-              Copiar ficha
+              {tx('Copiar ficha')}
             </Button>
             <IconButton
               icon="refresh"
-              label={`Regenerar ficha ${index + 1}`}
+              label={tx('Regenerar ficha {{0}}', { 0: index + 1 })}
               onClick={onRegenerate}
             />
           </div>
@@ -208,10 +217,14 @@ export function FakeDataRecordCard({
           );
           if (!fields.length) return null;
           return (
-            <section className="fake-record__section" key={section.id} aria-label={section.title}>
+            <section
+              className="fake-record__section"
+              key={section.id}
+              aria-label={tx(section.title)}
+            >
               <h4>
                 <Icon name={section.icon} size={15} />
-                {section.title}
+                {tx(section.title)}
               </h4>
               <dl className="fake-record__fields">
                 {fields.map((field) => (

@@ -3,8 +3,8 @@ import { DateTime } from 'luxon';
 import { useSearchParams } from 'react-router-dom';
 import type { Attendance } from '../../domain/models';
 import { attendanceInPeriod } from '../../domain/attendance';
-import { formatDate, mondayForDate, weekDates } from '../../domain/time';
-import { readableError } from '../../lib/supabase/errors';
+import { mondayForDate, weekDates } from '../../domain/time';
+
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { Button, IconButton } from '../../shared/ui/Button';
 import { InputField } from '../../shared/ui/FormField';
@@ -18,6 +18,10 @@ import { AttendanceControls } from './AttendanceControls';
 import { AttendanceEditor } from './AttendanceEditor';
 import { formatAttendanceDuration } from './attendanceLabels';
 import './attendance.css';
+import { tx } from '../../i18n/tx';
+import { currentLocale } from '../../i18n';
+import { formatDate } from '../../i18n/format';
+import { translateError } from '../../i18n/errors';
 
 function validDate(value: string | null): string | null {
   if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
@@ -60,7 +64,9 @@ export default function AttendancePage() {
     );
   }
   function timestamp(value: string) {
-    return DateTime.fromISO(value, { zone }).setLocale('es').toFormat('dd LLL yyyy · HH:mm:ss');
+    return DateTime.fromISO(value, { zone })
+      .setLocale(currentLocale())
+      .toFormat('dd LLL yyyy · HH:mm:ss');
   }
   async function remove() {
     if (!deleting) return;
@@ -68,89 +74,92 @@ export default function AttendancePage() {
       action: 'eliminar_fichaje',
       payload: { id: deleting.id, version: deleting.version },
     });
-    notify('Fichaje eliminado.');
+    notify(tx('Fichaje eliminado.'));
   }
 
   if (isLoading && !data)
     return (
       <div className="empty-state" role="status">
-        Cargando fichajes…
+        {tx('Cargando fichajes…')}
       </div>
     );
   if (!data)
     return (
-      <Notice title="No se pudieron cargar los fichajes">
-        {readableError(error ?? 'La sesión está cargando.')}
-        <Button onClick={() => void reload()}>Actualizar</Button>
+      <Notice title={tx('No se pudieron cargar los fichajes')}>
+        {translateError(error ?? tx('La sesión está cargando.'))}
+        <Button onClick={() => void reload()}>{tx('Actualizar')}</Button>
       </Notice>
     );
 
-  const periodLabel = period === 'day' ? formatDate(selectedDate, zone) : `Semana del ${monday}`;
+  const periodLabel =
+    period === 'day' ? formatDate(selectedDate, zone) : tx('Semana del {{0}}', { 0: monday });
   const sessionCount = `${records.length} ${records.length === 1 ? 'sesión' : 'sesiones'}`;
 
   return (
     <div className="page-stack attendance-page">
       <PageHeader
-        eyebrow="Control de jornada"
-        title="Entradas y salidas"
-        description="Ficha ahora, registra tramos manuales y consulta o corrige tu historial de fichajes."
+        eyebrow={tx('Control de jornada')}
+        title={tx('Entradas y salidas')}
+        description={tx(
+          'Ficha ahora, registra tramos manuales y consulta o corrige tu historial de fichajes.',
+        )}
         actions={
           <Button icon="plus" variant="primary" disabled={blocked} onClick={() => setEditor('new')}>
-            Registrar tramo completo
+            {tx('Registrar tramo completo')}
           </Button>
         }
       />
-      <Panel title="Tu fichaje actual" icon="clock">
+      <Panel title={tx('Tu fichaje actual')} icon="clock">
         <AttendanceControls />
       </Panel>
       <Panel
-        title="Historial de entradas y salidas"
+        title={tx('Historial de entradas y salidas')}
         eyebrow={`${periodLabel} · ${sessionCount} · ${zone}`}
         icon="calendar"
         action={
           <div className="actions attendance-navigation">
             <IconButton
               icon="left"
-              label={period === 'day' ? 'Día anterior' : 'Semana anterior'}
+              label={period === 'day' ? tx('Día anterior') : tx('Semana anterior')}
               onClick={() => move(-1)}
             />
-            <Button onClick={() => selectDate(today)}>Hoy</Button>
+            <Button onClick={() => selectDate(today)}>{tx('Hoy')}</Button>
             <IconButton
               icon="right"
-              label={period === 'day' ? 'Día siguiente' : 'Semana siguiente'}
+              label={period === 'day' ? tx('Día siguiente') : tx('Semana siguiente')}
               onClick={() => move(1)}
             />
           </div>
         }
       >
         <div className="attendance-period-controls">
-          <div className="actions" role="group" aria-label="Periodo del historial">
+          <div className="actions" role="group" aria-label={tx('Periodo del historial')}>
             <Button
               variant={period === 'day' ? 'primary' : 'secondary'}
               aria-pressed={period === 'day'}
               onClick={() => setPeriod('day')}
             >
-              Día
+              {tx('Día')}
             </Button>
             <Button
               variant={period === 'week' ? 'primary' : 'secondary'}
               aria-pressed={period === 'week'}
               onClick={() => setPeriod('week')}
             >
-              Semana
+              {tx('Semana')}
             </Button>
           </div>
           <InputField
             type="date"
-            label="Fecha"
+            label={tx('Fecha')}
             value={selectedDate}
             onChange={(event) => selectDate(event.target.value)}
           />
         </div>
         {records.length ? (
           <DataTable
-            caption="Fichajes con entrada y salida exactas"
-            headers={['Entrada', 'Salida', 'Duración de la sesión', 'Estado', 'Acciones']}
+            caption={tx('Fichajes con entrada y salida exactas')}
+            headers={['Entrada', 'Salida', tx('Duración de la sesión'), 'Estado', 'Acciones']}
           >
             {records.map((record) => {
               const seconds = Math.max(
@@ -161,28 +170,30 @@ export default function AttendancePage() {
                 <tr key={record.id}>
                   <td className="mono">{timestamp(record.inicio_en)}</td>
                   <td className="mono">
-                    {record.fin_en ? timestamp(record.fin_en) : 'Salida pendiente'}
+                    {record.fin_en ? timestamp(record.fin_en) : tx('Salida pendiente')}
                   </td>
                   <td className="mono">
                     {formatAttendanceDuration(seconds)}
-                    {!record.fin_en ? <span className="muted"> · provisional</span> : null}
+                    {!record.fin_en ? <span className="muted"> {tx('· provisional')}</span> : null}
                   </td>
                   <td>
                     <Badge tone={record.fin_en ? 'neutral' : 'success'}>
-                      {record.fin_en ? 'Cerrado' : 'Dentro'}
+                      {record.fin_en ? tx('Cerrado') : tx('Dentro')}
                     </Badge>
                   </td>
                   <td>
                     <div className="actions">
                       <IconButton
                         icon="edit"
-                        label={`Editar entrada y salida del ${timestamp(record.inicio_en)}`}
+                        label={tx('Editar entrada y salida del {{0}}', {
+                          0: timestamp(record.inicio_en),
+                        })}
                         disabled={blocked}
                         onClick={() => setEditor(record)}
                       />
                       <IconButton
                         icon="trash"
-                        label={`Eliminar fichaje del ${timestamp(record.inicio_en)}`}
+                        label={tx('Eliminar fichaje del {{0}}', { 0: timestamp(record.inicio_en) })}
                         disabled={blocked || !record.fin_en}
                         onClick={() => setDeleting(record)}
                       />
@@ -194,13 +205,16 @@ export default function AttendancePage() {
           </DataTable>
         ) : (
           <p className="muted section-intro">
-            No hay fichajes en este periodo. Registra una entrada para empezar a contar tu jornada.
+            {tx(
+              'No hay fichajes en este periodo. Registra una entrada para empezar a contar tu jornada.',
+            )}
           </p>
         )}
         {records.length ? (
           <p className="field__hint attendance-comparison__hint">
-            El historial muestra cada sesión completa, aunque cruce el periodo. Cierra una entrada
-            abierta antes de eliminarla.
+            {tx(
+              'El historial muestra cada sesión completa, aunque cruce el periodo. Cierra una entrada abierta antes de eliminarla.',
+            )}
           </p>
         ) : null}
       </Panel>
@@ -215,9 +229,11 @@ export default function AttendancePage() {
       ) : null}
       <ConfirmDialog
         open={!!deleting}
-        title="Eliminar fichaje"
-        description="Se eliminará este fichaje de tu historial de jornada. Los partes de tareas se conservan."
-        confirmLabel="Eliminar fichaje"
+        title={tx('Eliminar fichaje')}
+        description={tx(
+          'Se eliminará este fichaje de tu historial de jornada. Los partes de tareas se conservan.',
+        )}
+        confirmLabel={tx('Eliminar fichaje')}
         danger
         busy={attendance.busy}
         onConfirm={remove}

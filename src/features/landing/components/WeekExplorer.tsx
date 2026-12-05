@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { m, useReducedMotion } from 'motion/react';
 import { Icon } from '../../../shared/ui/Icon';
 import { formatClock } from '../../../domain/time';
+import { msg, tx } from '../../../i18n/tx';
 
 const days = [
-  { day: 'Lunes', label: 'Lun', worked: 27000, imputed: 25200 },
-  { day: 'Martes', label: 'Mar', worked: 28800, imputed: 27000 },
-  { day: 'Miércoles', label: 'Mié', worked: 25560, imputed: 24300 },
-  { day: 'Jueves', label: 'Jue', worked: 27900, imputed: 26100 },
-  { day: 'Viernes', label: 'Vie', worked: 24840, imputed: 21600 },
+  { day: msg('Lunes'), label: msg('Lun'), worked: 27000, imputed: 25200 },
+  { day: msg('Martes'), label: msg('Mar'), worked: 28800, imputed: 27000 },
+  { day: msg('Miércoles'), label: msg('Mié'), worked: 25560, imputed: 24300 },
+  { day: msg('Jueves'), label: msg('Jue'), worked: 27900, imputed: 26100 },
+  { day: msg('Viernes'), label: msg('Vie'), worked: 24840, imputed: 21600 },
 ];
 const workedTotal = days.reduce((total, day) => total + day.worked, 0);
 const imputedTotal = days.reduce((total, day) => total + day.imputed, 0);
@@ -21,28 +22,28 @@ export function WeekExplorer() {
     <div className="landing-week-explorer">
       <div className="landing-week-explorer__heading">
         <div>
-          <span className="landing-eyebrow">BALANCE SEMANAL · EJEMPLO</span>
-          <h3>Cada día tiene su historia.</h3>
+          <span className="landing-eyebrow">{tx('BALANCE SEMANAL · EJEMPLO')}</span>
+          <h3>{tx('Cada día tiene su historia.')}</h3>
         </div>
         <span className="landing-week-explorer__period">
-          <Icon name="calendar" size={15} /> Lunes — viernes
+          <Icon name="calendar" size={15} /> {tx('Lunes — viernes')}
         </span>
       </div>
       <div className="landing-week-explorer__content">
         <div className="landing-week-bars">
           <div className="landing-week-bars__legend">
             <span>
-              <i /> Fichado
+              <i /> {tx('Fichado')}
             </span>
             <span>
-              <i /> Imputado
+              <i /> {tx('Imputado')}
             </span>
-            <small>Selecciona un día</small>
+            <small>{tx('Selecciona un día')}</small>
           </div>
           <div
             className="landing-week-bars__chart"
             role="group"
-            aria-label="Seleccionar un día del balance ilustrativo"
+            aria-label={tx('Seleccionar un día del balance ilustrativo')}
           >
             {days.map((day, index) => (
               <button
@@ -50,7 +51,11 @@ export function WeekExplorer() {
                 key={day.day}
                 className={`landing-week-bars__day ${selected === index ? 'landing-week-bars__day--active' : ''}`}
                 aria-pressed={selected === index}
-                aria-label={`${day.day}: fichado ${formatClock(day.worked)}, imputado ${formatClock(day.imputed)}`}
+                aria-label={tx('{{0}}: fichado {{1}}, imputado {{2}}', {
+                  0: day.day,
+                  1: formatClock(day.worked),
+                  2: formatClock(day.imputed),
+                })}
                 onClick={() => setSelected(index)}
               >
                 <span className="landing-week-bars__columns" aria-hidden="true">
@@ -71,7 +76,7 @@ export function WeekExplorer() {
                     transition={{ duration: reduced ? 0 : 0.75, delay: 0.15 + index * 0.08 }}
                   />
                 </span>
-                <span>{day.label}</span>
+                <span>{tx(day.label)}</span>
               </button>
             ))}
           </div>
@@ -82,15 +87,15 @@ export function WeekExplorer() {
             {current.day}
           </span>
           <div>
-            <span>Fichado exacto</span>
+            <span>{tx('Fichado exacto')}</span>
             <strong className="mono">{formatClock(current.worked)}</strong>
           </div>
           <div>
-            <span>Imputado en tareas</span>
+            <span>{tx('Imputado en tareas')}</span>
             <strong className="mono">{formatClock(current.imputed)}</strong>
           </div>
           <div className="landing-week-detail__percent">
-            <span>Horas imputadas</span>
+            <span>{tx('Horas imputadas')}</span>
             <strong>
               {Math.round((current.imputed / current.worked) * 100)}
               <small>%</small>
@@ -100,18 +105,18 @@ export function WeekExplorer() {
       </div>
       <div className="landing-week-explorer__totals">
         <span>
-          <Icon name="gauge" size={16} /> Una mirada al conjunto
+          <Icon name="gauge" size={16} /> {tx('Una mirada al conjunto')}
         </span>
         <div>
-          <small>Fichado semanal</small>
+          <small>{tx('Fichado semanal')}</small>
           <strong className="mono">{formatClock(workedTotal)}</strong>
         </div>
         <div>
-          <small>Imputado semanal</small>
+          <small>{tx('Imputado semanal')}</small>
           <strong className="mono">{formatClock(imputedTotal)}</strong>
         </div>
         <div>
-          <small>% imputado</small>
+          <small>{tx('% imputado')}</small>
           <strong className="mono">
             {((imputedTotal / workedTotal) * 100).toLocaleString('es', {
               maximumFractionDigits: 1,

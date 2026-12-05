@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { CommandAction, Json } from '../../domain/models';
 import { executeCommand } from '../../lib/supabase/workspace.repository';
 import { useAuth } from '../auth/useAuth';
+import { tx } from '../../i18n/tx.ts';
 
 export function useCommand() {
   const [pending, setPending] = useState(false);
@@ -13,8 +14,8 @@ export function useCommand() {
     action: CommandAction,
     payload: Record<string, Json | undefined> = {},
   ): Promise<T> {
-    if (!user) throw new Error('Inicia sesión antes de guardar los cambios.');
-    if (inFlight.current) throw new Error('Espera a que se guarden los cambios actuales.');
+    if (!user) throw new Error(tx('Inicia sesión antes de guardar los cambios.'));
+    if (inFlight.current) throw new Error(tx('Espera a que se guarden los cambios actuales.'));
     inFlight.current = true;
     setPending(true);
     try {

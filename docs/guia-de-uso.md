@@ -75,6 +75,7 @@ Bóveda de credenciales cifrada en el navegador, ligada a proyectos. La extensi�
 - **Perfil**: nombre, espacio, zona horaria y región de festivos.
 - **Jornada**: modelos de 35, 37,5 y 40 h, horas semanales repartidas por igual o día a día; umbrales del % imputado; bolsa anual de asuntos propios.
 - **Redondeo**: 0, 5, 10, 15, 30 o 60 minutos.
+- **Recordatorios**: avisos para fichar la salida (jornada abierta demasiadas horas o pasado el objetivo del día), tiempo sin imputar a partir de una hora, semana sin enviar a Odoo y cronómetro olvidado. No avisan en festivos, vacaciones ni días sin jornada (salvo una jornada que sigue abierta). Se ven en «Hoy» con **Posponer 30 min** y **Hecho**; con la extensión llegan como notificaciones del sistema aunque Chambapp esté cerrada y, sin ella, como notificaciones del navegador mientras Chambapp esté abierta (una sola pestaña avisa).
 - **Datos**: dónde se crean los proyectos (nube o navegador), copias de seguridad y aviso de copia pendiente.
 - **Extensión**, **Seguridad** (clave maestra y bóveda) y, en Chambapp local, **Copilot** (servidor MCP, ver [copilot-mcp.md](copilot-mcp.md)).
 

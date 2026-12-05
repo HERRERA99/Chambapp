@@ -9,6 +9,7 @@ import { useFeedback } from '../../../shared/feedback/FeedbackContext';
 import { useCommand } from '../../workspace/useCommand';
 import { useExtension } from '../../extension/useExtension';
 import { taskStatusLabels } from '../taskLabels';
+import { tx } from '../../../i18n/tx';
 
 export function TaskForm({
   task,
@@ -54,11 +55,11 @@ export function TaskForm({
     }
     const minutes = estimate === '' ? null : Math.round(Number(estimate) * 60);
     if (!title.trim() || !project) {
-      setError('Selecciona un proyecto y escribe el nombre de la tarea.');
+      setError(tx('Selecciona un proyecto y escribe el nombre de la tarea.'));
       return;
     }
     if (minutes !== null && (!Number.isFinite(minutes) || minutes < 0)) {
-      setError('La estimación debe ser igual o mayor que cero.');
+      setError(tx('La estimación debe ser igual o mayor que cero.'));
       return;
     }
     try {
@@ -72,10 +73,10 @@ export function TaskForm({
         estado: status,
         estimacion_minutos: minutes,
       });
-      notify(task ? 'Tarea actualizada.' : 'Tarea creada.');
+      notify(task ? tx('Tarea actualizada.') : tx('Tarea creada.'));
       onClose();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No se pudo guardar la tarea.');
+      setError(cause instanceof Error ? cause.message : tx('No se pudo guardar la tarea.'));
     }
   }
 
@@ -85,11 +86,11 @@ export function TaskForm({
       onClose={() => {
         if (!pending) onClose();
       }}
-      title={task ? 'Editar o mover tarea' : 'Nueva tarea'}
+      title={task ? tx('Editar o mover tarea') : tx('Nueva tarea')}
     >
       <form className="page-stack" onSubmit={submit}>
         <InputField
-          label="Nombre de la tarea"
+          label={tx('Nombre de la tarea')}
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           maxLength={300}
@@ -97,54 +98,56 @@ export function TaskForm({
           disabled={pending}
         />
         <SelectField
-          label="Proyecto"
+          label={tx('Proyecto')}
           value={project}
           onChange={(event) => setProject(event.target.value)}
           required
           disabled={pending}
           hint={
             task
-              ? 'Cambiar el proyecto también mueve la atribución de todas las horas históricas de esta tarea.'
+              ? tx(
+                  'Cambiar el proyecto también mueve la atribución de todas las horas históricas de esta tarea.',
+                )
               : undefined
           }
         >
           <option value="" disabled>
-            Selecciona un proyecto
+            {tx('Selecciona un proyecto')}
           </option>
           {available.map((item) => (
             <option key={item.id} value={item.id}>
               {item.nombre}
-              {item.archivado_en ? ' (archivado)' : ''}
-              {item.origen === 'local' ? ' · Local' : ''}
+              {item.archivado_en ? tx(' (archivado)') : ''}
+              {item.origen === 'local' ? tx(' · Local') : ''}
             </option>
           ))}
         </SelectField>
         <InputField
-          label="Descripción"
+          label={tx('Descripción')}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
           disabled={pending}
         />
         <div className="form-grid">
           <InputField
-            label="ID de Odoo (opcional)"
+            label={tx('ID de Odoo (opcional)')}
             value={odooId}
             onChange={(event) => setOdooId(event.target.value)}
             onBlur={() => setOdooId(odooId.trim().toUpperCase())}
-            placeholder="T443212"
-            hint="T seguida de números. Puedes dejarlo vacío."
+            placeholder={tx('T443212')}
+            hint={tx('T seguida de números. Puedes dejarlo vacío.')}
             maxLength={64}
             autoCapitalize="characters"
             spellCheck={false}
             disabled={pending}
           />
           <InputField
-            label="Enlace a la tarea de Odoo (opcional)"
+            label={tx('Enlace a la tarea de Odoo (opcional)')}
             type="url"
             value={odooUrl}
             onChange={(event) => setOdooUrl(event.target.value)}
             placeholder="https://odoo.example.com/…"
-            hint="Se mostrará también en sus partes de horas."
+            hint={tx('Se mostrará también en sus partes de horas.')}
             maxLength={2048}
             spellCheck={false}
             disabled={pending}
@@ -152,7 +155,7 @@ export function TaskForm({
         </div>
         <div className="form-grid">
           <InputField
-            label="Estimación (horas)"
+            label={tx('Estimación (horas)')}
             type="number"
             min="0"
             step="any"
@@ -161,7 +164,7 @@ export function TaskForm({
             disabled={pending}
           />
           <SelectField
-            label="Estado"
+            label={tx('Estado')}
             value={status}
             onChange={(event) => setStatus(event.target.value as Task['estado'])}
             disabled={pending}
@@ -175,7 +178,7 @@ export function TaskForm({
         </div>
         {task && project !== task.proyecto_id ? (
           <p className="warning">
-            Al guardar, todas las horas registradas se asociarán al nuevo proyecto.
+            {tx('Al guardar, todas las horas registradas se asociarán al nuevo proyecto.')}
           </p>
         ) : null}
         {error ? (
@@ -185,10 +188,10 @@ export function TaskForm({
         ) : null}
         <div className="actions">
           <Button onClick={onClose} disabled={pending}>
-            Cancelar
+            {tx('Cancelar')}
           </Button>
           <Button type="submit" variant="primary" disabled={pending || !project}>
-            {pending ? 'Guardando…' : 'Guardar tarea'}
+            {pending ? tx('Guardando…') : tx('Guardar tarea')}
           </Button>
         </div>
       </form>

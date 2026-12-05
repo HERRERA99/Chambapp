@@ -1,12 +1,13 @@
+import { tx } from '../../i18n/tx.ts';
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export function parseJson(text: string): Json {
-  if (!text.trim()) throw new Error('Pega un JSON para empezar.');
-  if (text.length > 500_000) throw new Error('El límite es de 500.000 caracteres.');
+  if (!text.trim()) throw new Error(tx('Pega un JSON para empezar.'));
+  if (text.length > 500_000) throw new Error(tx('El límite es de 500.000 caracteres.'));
   const value: Json = JSON.parse(text);
   let nodes = 0;
   function check(item: Json, depth: number) {
     if (++nodes > 5000 || depth > 60)
-      throw new Error('El JSON supera 5.000 elementos o 60 niveles.');
+      throw new Error(tx('El JSON supera 5.000 elementos o 60 niveles.'));
     if (item !== null && typeof item === 'object')
       Object.values(item).forEach((v) => check(v, depth + 1));
   }

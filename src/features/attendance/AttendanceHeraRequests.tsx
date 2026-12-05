@@ -1,10 +1,11 @@
 import type { HeraChangeRequest, HeraRequestClock } from '../extension/heraRequests';
+import { msg, tx } from '../../i18n/tx';
 
 const statusLabel = {
-  concedida: 'Solicitud concedida',
-  pendiente: 'Solicitud pendiente',
-  denegada: 'Solicitud denegada',
-  desconocido: 'Estado desconocido',
+  concedida: msg('Solicitud concedida'),
+  pendiente: msg('Solicitud pendiente'),
+  denegada: msg('Solicitud denegada'),
+  desconocido: msg('Estado desconocido'),
 } as const;
 
 const statusTone = {
@@ -21,7 +22,7 @@ function clock({ kind, time }: HeraRequestClock) {
 }
 
 function requestedChange({ original, operation, change }: HeraChangeRequest) {
-  return `${operation}${change ? ` ${clock(change)}` : ''} · ${original ? `antes ${clock(original)}` : 'sin fichaje original'}`;
+  return `${operation}${change ? ` ${clock(change)}` : ''} · ${original ? `antes ${clock(original)}` : tx('sin fichaje original')}`;
 }
 
 function summary(item: HeraChangeRequest) {
@@ -37,7 +38,7 @@ export function HeraDayBadge({ items }: { items: HeraChangeRequest[] }) {
   if (!status) return null;
   return (
     <span className={statusClass(status)} title={items.map(summary).join('\n')}>
-      {statusLabel[status]}
+      {tx(statusLabel[status])}
     </span>
   );
 }
@@ -53,11 +54,11 @@ export function HeraDayDetails({
   const minutes = Math.floor(workedSeconds / 60);
   return (
     <section className="attendance-hera">
-      <h3>Solicitudes en Hera</h3>
+      <h3>{tx('Solicitudes en Hera')}</h3>
       <ul className="attendance-hera__list">
         {items.map((item, index) => (
           <li key={index}>
-            <span className={statusClass(item.status)}>{statusLabel[item.status]}</span>{' '}
+            <span className={statusClass(item.status)}>{tx(statusLabel[item.status])}</span>{' '}
             {item.status === 'desconocido' ? <span>{item.statusText}</span> : null}
             <p>{requestedChange(item)}</p>
             {item.reason ? <p className="muted">{item.reason}</p> : null}
@@ -66,7 +67,8 @@ export function HeraDayDetails({
       </ul>
       {items.some((item) => item.status !== 'concedida') ? (
         <p className="attendance-hera__warning">
-          Mientras no la acepten cuentan {Math.floor(minutes / 60)} h {minutes % 60} min este día.
+          {tx('Mientras no la acepten cuentan {{0}} h', { 0: Math.floor(minutes / 60) })}{' '}
+          {minutes % 60} {tx('min este día.')}
         </p>
       ) : null}
     </section>

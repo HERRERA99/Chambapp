@@ -12,7 +12,7 @@ import { Icon } from '../../shared/ui/Icon';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { useAuth } from '../auth/useAuth';
-import { readableError } from '../../lib/supabase/errors';
+
 import { storageScope } from '../../lib/localGeneration';
 import { NoteEditor } from './NoteEditor';
 import { clearNoteDraft, encryptNoteSession, restoreNoteSession } from './notesDraft';
@@ -23,6 +23,8 @@ import { VaultGate } from '../vault/VaultGate';
 import { useVault } from '../vault/useVault';
 import { noteMatchesSearch, noteSearchExcerpt, readMarkdownFile } from './notes.model';
 import './notes.css';
+import { tx } from '../../i18n/tx';
+import { translateError } from '../../i18n/errors';
 
 const NOTES_PAGE_SIZE = 8;
 const COLLAPSED_KEY = 'chambapp:notes-library-collapsed';
@@ -46,16 +48,16 @@ function NoteExcerpt({
   length?: number;
 }) {
   const parts = noteSearchExcerpt(content, query, length);
-  if (!parts.length) return <>Sin contenido todavía</>;
+  if (!parts.length) return <>{tx('Sin contenido todavía')}</>;
   return (
     <>
       {parts.map((part, index) =>
         part.match ? (
           <mark key={index} className="notes-match">
-            {part.text}
+            {tx(part.text)}
           </mark>
         ) : (
-          <span key={index}>{part.text}</span>
+          <span key={index}>{tx(part.text)}</span>
         ),
       )}
     </>
@@ -65,7 +67,7 @@ function NoteExcerpt({
 export default function NotesPage() {
   const { user } = useAuth();
   return (
-    <VaultGate purpose="Tus notas">
+    <VaultGate purpose={tx('Tus notas')}>
       <NotesLoader key={user?.id} />
     </VaultGate>
   );
@@ -108,28 +110,36 @@ function NotesLoader() {
   if (migration.running)
     return (
       <Notice
-        title={`Cifrando ${migration.total} ${migration.total === 1 ? 'nota' : 'notas'}…`}
+        title={tx('Cifrando {{0}} {{1}}…', {
+          0: migration.total,
+          1: migration.total === 1 ? 'nota' : 'notas',
+        })}
         icon="lock"
       >
-        <p>Tus notas anteriores se están cifrando con tu clave maestra. No cierres esta pestaña.</p>
+        <p>
+          {tx(
+            'Tus notas anteriores se están cifrando con tu clave maestra. No cierres esta pestaña.',
+          )}
+        </p>
         <Progress
           value={(100 * (migration.done + migration.failed)) / Math.max(1, migration.total)}
-          label="Progreso del cifrado de notas"
+          label={tx('Progreso del cifrado de notas')}
         />
       </Notice>
     );
   if (!restored || decrypted.status !== 'ready')
     return (
       <div className="empty-state" role="status">
-        Descifrando tus notas…
+        {tx('Descifrando tus notas…')}
       </div>
     );
   if (restored.kind === 'unreadable')
     return (
-      <Notice title="No se pudo recuperar un borrador anterior" icon="info">
+      <Notice title={tx('No se pudo recuperar un borrador anterior')} icon="info">
         <p>
-          Hay un borrador guardado en esta pestaña que no se puede leer con tu clave maestra actual.
-          Si lo descartas, se perderá.
+          {tx(
+            'Hay un borrador guardado en esta pestaña que no se puede leer con tu clave maestra actual. Si lo descartas, se perderá.',
+          )}
         </p>
         <Button
           variant="danger"
@@ -139,7 +149,7 @@ function NotesLoader() {
             setRestored({ kind: 'none' });
           }}
         >
-          Descartar borrador
+          {tx('Descartar borrador')}
         </Button>
       </Notice>
     );
@@ -277,7 +287,7 @@ function NotesWorkspace({
       const imported = await readMarkdownFile(file);
       leaveDraft(() => openNew(imported));
     } catch (cause) {
-      setImportError(readableError(cause));
+      setImportError(translateError(cause));
     } finally {
       setImporting(false);
     }
@@ -312,14 +322,14 @@ function NotesWorkspace({
 
   if (!data)
     return (
-      <Notice title={isLoading ? 'Cargando notas…' : 'No se pudieron cargar las notas'}>
+      <Notice title={isLoading ? tx('Cargando notas…') : tx('No se pudieron cargar las notas')}>
         {error ? (
           <>
-            <p>{readableError(error)}</p>
-            <Button onClick={() => void reload()}>Reintentar</Button>
+            <p>{translateError(error)}</p>
+            <Button onClick={() => void reload()}>{tx('Reintentar')}</Button>
           </>
         ) : (
-          <p>Preparando tu espacio de trabajo.</p>
+          <p>{tx('Preparando tu espacio de trabajo.')}</p>
         )}
       </Notice>
     );
@@ -358,7 +368,7 @@ function NotesWorkspace({
   );
   const suggestions = visible.map((note) => ({
     id: note.id,
-    title: note.titulo || 'Sin título',
+    title: note.titulo || tx('Sin título'),
     detail: <NoteExcerpt content={note.contenido_md} query={query} length={90} />,
   }));
 
@@ -366,20 +376,22 @@ function NotesWorkspace({
     <div className={`page-stack ${fullscreen ? 'notes-page--fullscreen' : ''}`}>
       {fullscreen ? null : (
         <PageHeader
-          eyebrow="Mi espacio / Documentación"
-          title="Notas"
-          description="Ideas, decisiones y documentación en Markdown, cifradas con tu clave maestra."
+          eyebrow={tx('Mi espacio / Documentación')}
+          title={tx('Notas')}
+          description={tx(
+            'Ideas, decisiones y documentación en Markdown, cifradas con tu clave maestra.',
+          )}
           actions={
             <>
               <Button icon="lock" variant="ghost" disabled={busy} onClick={vault.lock}>
-                Bloquear
+                {tx('Bloquear')}
               </Button>
               <Button
                 icon="file"
                 disabled={importing || busy}
                 onClick={() => fileInput.current?.click()}
               >
-                {importing ? 'Importando…' : 'Importar .md'}
+                {importing ? tx('Importando…') : tx('Importar .md')}
               </Button>
               <Button
                 variant="primary"
@@ -387,7 +399,7 @@ function NotesWorkspace({
                 disabled={importing || busy}
                 onClick={() => leaveDraft(() => openNew())}
               >
-                Nueva nota
+                {tx('Nueva nota')}
               </Button>
             </>
           }
@@ -398,7 +410,7 @@ function NotesWorkspace({
         type="file"
         accept=".md,text/markdown"
         className="sr-only"
-        aria-label="Importar archivo Markdown"
+        aria-label={tx('Importar archivo Markdown')}
         tabIndex={-1}
         onChange={(event) => {
           const file = event.target.files?.[0];
@@ -408,26 +420,30 @@ function NotesWorkspace({
       />
       {plaintextLeft ? (
         <Notice
-          title={`${plaintextLeft} ${plaintextLeft === 1 ? 'nota sigue' : 'notas siguen'} sin cifrar`}
+          title={tx('{{0}} {{1}} sin cifrar', {
+            0: plaintextLeft,
+            1: plaintextLeft === 1 ? 'nota sigue' : 'notas siguen',
+          })}
           icon="lock"
         >
           <p>
-            No se pudieron cifrar todas tus notas anteriores; su texto aún es legible en el
-            servidor. Guardar una de ellas también la cifra.
+            {tx(
+              'No se pudieron cifrar todas tus notas anteriores; su texto aún es legible en el servidor. Guardar una de ellas también la cifra.',
+            )}
           </p>
           <Button
             icon="refresh"
             disabled={busy || dirty || vault.migration.running}
-            title={dirty ? 'Guarda o descarta los cambios antes de reintentar' : undefined}
+            title={dirty ? tx('Guarda o descarta los cambios antes de reintentar') : undefined}
             onClick={vault.retryMigration}
           >
-            Reintentar cifrado
+            {tx('Reintentar cifrado')}
           </Button>
         </Notice>
       ) : null}
       {legacyDraftKept ? (
-        <Notice title="Tu borrador anterior sigue sin cifrar en esta pestaña" icon="info">
-          No se pudo sustituir por una copia cifrada. Guarda la nota o descarta el borrador.
+        <Notice title={tx('Tu borrador anterior sigue sin cifrar en esta pestaña')} icon="info">
+          {tx('No se pudo sustituir por una copia cifrada. Guarda la nota o descarta el borrador.')}
         </Notice>
       ) : null}
       {importError ? (
@@ -441,47 +457,51 @@ function NotesWorkspace({
         {fullscreen ? null : collapsed ? (
           <aside
             className="notes-library notes-library--collapsed"
-            aria-label="Biblioteca de notas"
+            aria-label={tx('Biblioteca de notas')}
           >
-            <IconButton icon="sidebarOpen" label="Mostrar biblioteca" onClick={toggleCollapsed} />
+            <IconButton
+              icon="sidebarOpen"
+              label={tx('Mostrar biblioteca')}
+              onClick={toggleCollapsed}
+            />
             <Badge>{notes.length}</Badge>
           </aside>
         ) : (
-          <aside className="notes-library" aria-label="Biblioteca de notas">
+          <aside className="notes-library" aria-label={tx('Biblioteca de notas')}>
             <div className="notes-library__heading">
-              <h2>Tu biblioteca</h2>
+              <h2>{tx('Tu biblioteca')}</h2>
               <div className="actions">
                 <Badge>{notes.length}</Badge>
                 <IconButton
                   icon="sidebarClose"
-                  label="Minimizar biblioteca"
+                  label={tx('Minimizar biblioteca')}
                   onClick={toggleCollapsed}
                 />
               </div>
             </div>
             <SearchSuggest
-              label="Buscar notas"
+              label={tx('Buscar notas')}
               value={query}
-              placeholder="Título o contenido…"
+              placeholder={tx('Título o contenido…')}
               onChange={setQuery}
               suggestions={suggestions}
-              emptyText="Ninguna nota coincide."
+              emptyText={tx('Ninguna nota coincide.')}
               onPick={(suggestion) => {
                 const note = notes.find((item) => item.id === suggestion.id);
                 if (note && note.id !== active?.baseline.id) openNote(note);
               }}
             />
             <SelectField
-              label="Filtrar por proyecto"
+              label={tx('Filtrar por proyecto')}
               value={projectId}
               onChange={(event) => setProjectId(event.target.value)}
             >
-              <option value="">Todos los proyectos</option>
+              <option value="">{tx('Todos los proyectos')}</option>
               {projects.map((project) => (
                 <option key={project.id} value={project.id}>
                   {project.nombre}
-                  {project.archivado_en ? ' (archivado)' : ''}
-                  {project.origen === 'local' ? ' · Local' : ''}
+                  {project.archivado_en ? tx(' (archivado)') : ''}
+                  {project.origen === 'local' ? tx(' · Local') : ''}
                 </option>
               ))}
             </SelectField>
@@ -500,7 +520,7 @@ function NotesWorkspace({
                   <span className="notes-library__note-title">
                     <Icon name="file" size={16} />
                     <strong>{note.titulo}</strong>
-                    <span className="mono dim">.md</span>
+                    <span className="mono dim">{tx('.md')}</span>
                   </span>
                   <span className="notes-library__excerpt">
                     <NoteExcerpt content={note.contenido_md} query={query} />
@@ -529,18 +549,18 @@ function NotesWorkspace({
                 >
                   <span className="notes-library__note-title">
                     <Icon name="lock" size={16} />
-                    <strong>Nota no legible</strong>
+                    <strong>{tx('Nota no legible')}</strong>
                   </span>
                   <span className="notes-library__excerpt">
-                    No se puede descifrar con tu clave maestra actual.
+                    {tx('No se puede descifrar con tu clave maestra actual.')}
                   </span>
                 </button>
               ))}
               {!visible.length && !unreadable.length ? (
                 <p className="notes-library__empty muted">
                   {notes.length
-                    ? 'No hay notas con estos filtros.'
-                    : 'Tu primera idea empieza aquí. Crea una nota o importa un archivo .md.'}
+                    ? tx('No hay notas con estos filtros.')
+                    : tx('Tu primera idea empieza aquí. Crea una nota o importa un archivo .md.')}
                 </p>
               ) : null}
             </div>
@@ -588,14 +608,15 @@ function NotesWorkspace({
         ) : (
           <section className="notes-empty">
             <Icon name="file" size={40} />
-            <p className="eyebrow">Un espacio para tus ideas</p>
-            <h2>De una nota al próximo paso</h2>
+            <p className="eyebrow">{tx('Un espacio para tus ideas')}</p>
+            <h2>{tx('De una nota al próximo paso')}</h2>
             <p className="muted">
-              Escribe en Markdown, revisa la vista previa y asocia proyectos y tareas cuando lo
-              necesites.
+              {tx(
+                'Escribe en Markdown, revisa la vista previa y asocia proyectos y tareas cuando lo necesites.',
+              )}
             </p>
             <Button icon="plus" variant="primary" onClick={() => openNew()}>
-              Crear mi primera nota
+              {tx('Crear mi primera nota')}
             </Button>
           </section>
         )}
@@ -603,9 +624,11 @@ function NotesWorkspace({
       <ConfirmDialog
         open={!!discardAction}
         busy={busy || importing}
-        title="Tienes cambios sin guardar"
-        description="Puedes cancelar para guardar tu nota antes de continuar. Si continúas, se descartará este borrador."
-        confirmLabel="Descartar y continuar"
+        title={tx('Tienes cambios sin guardar')}
+        description={tx(
+          'Puedes cancelar para guardar tu nota antes de continuar. Si continúas, se descartará este borrador.',
+        )}
+        confirmLabel={tx('Descartar y continuar')}
         onClose={() => setDiscardAction(null)}
         onConfirm={async () => {
           clearNoteDraft(draftKey);

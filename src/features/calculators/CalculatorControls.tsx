@@ -2,6 +2,7 @@ import { useFeedback } from '../../shared/feedback/FeedbackContext';
 import { Button } from '../../shared/ui/Button';
 import { InputField } from '../../shared/ui/FormField';
 import { formatMinutes } from './calculators.model';
+import { tx } from '../../i18n/tx';
 
 export function DurationFields({
   hours,
@@ -22,7 +23,7 @@ export function DurationFields({
     <fieldset className="calculator-duration-fields">
       <legend className="sr-only">{legend}</legend>
       <InputField
-        label="Horas"
+        label={tx('Horas')}
         type="number"
         inputMode="numeric"
         min={0}
@@ -36,7 +37,7 @@ export function DurationFields({
         :
       </span>
       <InputField
-        label="Minutos"
+        label={tx('Minutos')}
         type="number"
         inputMode="numeric"
         min={0}
@@ -53,18 +54,20 @@ export function DurationFields({
 export function DurationValue({ minutes }: { minutes: number | null }) {
   return (
     <span className="calculator-value">
-      <span className="sr-only">{minutes === null ? 'Sin resultado' : formatMinutes(minutes)}</span>
+      <span className="sr-only">
+        {minutes === null ? tx('Sin resultado') : formatMinutes(minutes)}
+      </span>
       {minutes === null ? (
         <span aria-hidden="true">—</span>
       ) : (
         <span aria-hidden="true">
           <span className="calculator-value__part">
             {Math.floor(minutes / 60)}
-            <small>h</small>
+            <small>{tx('h')}</small>
           </span>
           <span className="calculator-value__part">
             {String(minutes % 60).padStart(2, '0')}
-            <small>min</small>
+            <small>{tx('min')}</small>
           </span>
         </span>
       )}
@@ -78,14 +81,14 @@ export function CopyResult({ value }: { value: string | null }) {
     if (!value) return;
     try {
       await navigator.clipboard.writeText(value);
-      notify('Resultado copiado.');
+      notify(tx('Resultado copiado.'));
     } catch {
-      notify('No se pudo copiar. Puedes seleccionar el resultado y copiarlo.');
+      notify(tx('No se pudo copiar. Puedes seleccionar el resultado y copiarlo.'));
     }
   }
   return (
     <Button variant="ghost" icon="copy" disabled={value === null} onClick={() => void copy()}>
-      Copiar resultado
+      {tx('Copiar resultado')}
     </Button>
   );
 }

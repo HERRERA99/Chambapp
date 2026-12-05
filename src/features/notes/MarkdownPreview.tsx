@@ -1,6 +1,7 @@
 import Markdown from 'react-markdown';
 import type { Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { tx } from '../../i18n/tx';
 
 const components: Components = {
   a({ href, children, title }) {
@@ -32,13 +33,13 @@ export function MarkdownPreview({ content }: { content: string }) {
         <Markdown
           skipHtml
           remarkPlugins={[remarkGfm]}
-          remarkRehypeOptions={{ footnoteLabel: 'Notas al pie' }}
+          remarkRehypeOptions={{ footnoteLabel: tx('Notas al pie') }}
           components={components}
         >
           {content}
         </Markdown>
       ) : (
-        <p className="muted">La vista previa aparecerá aquí al escribir.</p>
+        <p className="muted">{tx('La vista previa aparecerá aquí al escribir.')}</p>
       )}
     </div>
   );

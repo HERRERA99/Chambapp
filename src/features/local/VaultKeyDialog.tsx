@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useVault } from '../vault/useVault';
 import { Modal } from '../../shared/ui/Modal';
 import { VaultUnlockCard } from '../vault/VaultGate';
+import { tx } from '../../i18n/tx';
 
 /**
  * Create or unlock the vault from inside another form (Settings, onboarding): the card
@@ -29,8 +30,8 @@ export function VaultKeyDialog({
   if (!open || vault.status === 'unlocked') return null;
   return createPortal(
     <div onSubmit={(event) => event.stopPropagation()}>
-      <Modal open title="Clave maestra" onClose={onClose}>
-        <VaultUnlockCard purpose="Tus proyectos, tareas y partes locales" compact />
+      <Modal open title={tx('Clave maestra')} onClose={onClose}>
+        <VaultUnlockCard purpose={tx('Tus proyectos, tareas y partes locales')} compact />
       </Modal>
     </div>,
     document.body,

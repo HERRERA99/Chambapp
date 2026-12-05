@@ -4,6 +4,7 @@ import { decryptNote } from '../../lib/crypto/vault';
 import { useAuth } from '../auth/useAuth';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { useVault } from '../vault/useVault';
+import { tx } from '../../i18n/tx.ts';
 
 export type DecryptedNotes = {
   /** `locked` until the vault is unlocked; `decrypting` while the first pass runs. */
@@ -21,14 +22,14 @@ export async function openNoteRow(key: CryptoKey | null, userId: string, row: No
   const { cifrado, boveda_generacion, ...note } = row;
   void boveda_generacion;
   if (cifrado === null) return note;
-  if (!key) throw new Error('La bóveda está bloqueada.');
+  if (!key) throw new Error(tx('La bóveda está bloqueada.'));
   const plain = await decryptNote(key, userId, row.id, cifrado);
   if (
     !plain.titulo.trim() ||
     [...plain.titulo].length > MAX_TITLE ||
     new TextEncoder().encode(plain.contenido_md).length > MAX_BYTES
   )
-    throw new Error('La nota descifrada no es válida.');
+    throw new Error(tx('La nota descifrada no es válida.'));
   return { ...note, ...plain };
 }
 
