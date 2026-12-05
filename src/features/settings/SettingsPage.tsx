@@ -26,6 +26,7 @@ import { StorageSettings } from './components/StorageSettings';
 import { ServerBackupSettings } from './components/ServerBackupSettings';
 import { isLocalEdition } from '../../lib/edition';
 import { APP_VERSION } from '../../lib/appVersion';
+import { REPOSITORY_URL } from '../../lib/project';
 import { useExtension } from '../extension/useExtension';
 import '../vault/vault.css';
 import {
@@ -523,6 +524,16 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
           ) : null}
         </div>
       </div>
+      <p className="settings-license dim">
+        {tx('Chambapp es software libre con licencia')}{' '}
+        <a href={`${REPOSITORY_URL}/blob/main/LICENSE`} target="_blank" rel="noreferrer">
+          {'AGPL-3.0'}
+        </a>
+        .{' '}
+        <a href={REPOSITORY_URL} target="_blank" rel="noreferrer">
+          {tx('Código fuente')}
+        </a>
+      </p>
     </form>
   );
 }

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Time tracking, attendance and Odoo/Hera timesheets — cloud or 100% local with Docker.",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "AGPL-3.0-or-later",
   "homepage": "https://chambapp-tracker.vercel.app",
   "repository": {
     "type": "git",
