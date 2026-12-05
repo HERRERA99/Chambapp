@@ -6,13 +6,13 @@ dist
 dist-mcp
 output
 tmp
-video
 .env
 .env.local
 .env.*.local
 public/downloads
 extension/dist
 extension/dist-firefox
+extension/.signed-cache
 tools/db-tests/node_modules
 tools/ui-smoke
 tools/ext-smoke
