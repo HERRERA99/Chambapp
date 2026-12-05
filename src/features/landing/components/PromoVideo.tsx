@@ -1,4 +1,4 @@
-// Vídeo promocional generado con Remotion (carpeta video/ del repositorio).
+// Vídeo promocional (generado con Remotion fuera de este repositorio).
 // Los subtítulos van incrustados en la imagen.
 export function PromoVideo() {
   return (

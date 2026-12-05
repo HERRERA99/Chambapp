@@ -8,7 +8,9 @@
 #    linux/amd64 and linux/arm64: `sha-<commit>` always, `X.Y.Z` for releases, and the
 #    mutable aliases `latest` (head of main) and `X.Y` / `X` (newest release) only when they
 #    would not move backwards;
-#  - publishes the browser extension in the rolling release "extension-latest".
+#  - publishes the browser extension: an immutable release "extension-vX.Y.Z" per version
+#    and the rolling release "extension-latest", always with the Firefox build signed by
+#    Mozilla (from the release "extension-firmadas", see extension/scripts/signed-store.mjs).
 # The cloud web app is deployed by Vercel from main.
 #
 # The decisions are taken by tools/release/release.mjs from the git state at the published
@@ -243,6 +245,7 @@ jobs:
           build-args: |
             VITE_SUPABASE_URL=${{ vars.VITE_SUPABASE_URL }}
             VITE_SUPABASE_PUBLISHABLE_KEY=${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+            CHAMBAPP_REQUIRE_SIGNED=1
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
       - name: Atestación de procedencia
@@ -255,8 +258,6 @@ jobs:
   extension:
     name: Extensión de navegador
     needs: context
-    # extension-latest is a mutable alias: only the head of main moves it.
-    if: needs.context.outputs.is_head == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -266,8 +267,9 @@ jobs:
         with:
           ref: ${{ needs.context.outputs.sha }}
       - uses: ./.github/actions/setup
-      - name: Empaquetar la extensión
+      - name: Empaquetar la extensión (solo con el xpi firmado)
         env:
+          CHAMBAPP_REQUIRE_SIGNED: '1'
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: npm run ext:pack:local
@@ -276,14 +278,42 @@ jobs:
           name: chambapp-extension
           path: public/downloads/
           if-no-files-found: error
-      - name: Publicar en la release extension-latest
+      - name: Release de la versión (extension-vX.Y.Z, inmutable)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.context.outputs.sha }}
+        run: |
+          version=$(node -p "require('./public/downloads/extension.json').version")
+          tag="extension-v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "La release $tag ya existe."
+            exit 0
+          fi
+          cp public/downloads/chambapp-extension-firefox.xpi "chambapp-firefox-$version.xpi"
+          cp public/downloads/chambapp-extension.zip "chambapp-extension-$version.zip"
+          gh release create "$tag" --target "$SHA" --latest=false \
+            --title "Extensión de navegador $version" \
+            --notes "Extensión de Chambapp $version. Chrome/Edge: chambapp-extension-$version.zip (descomprimir y «Cargar descomprimida»). Firefox: chambapp-firefox-$version.xpi, firmado por Mozilla." \
+            "chambapp-firefox-$version.xpi" "chambapp-extension-$version.zip"
+      - name: Actualizar extension-latest (solo hacia delante)
+        if: needs.context.outputs.is_head == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ needs.context.outputs.sha }}
           SHORT: ${{ needs.context.outputs.short }}
         run: |
           version=$(node -p "require('./public/downloads/extension.json').version")
-          notes="Extensión de Chambapp ${version} (commit ${SHORT}). Chrome/Edge: chambapp-extension.zip (descomprimir y «Cargar descomprimida»). Firefox: chambapp-extension-firefox.xpi."
+          current=""
+          if gh release view extension-latest >/dev/null 2>&1; then
+            current=$(gh release download extension-latest -p extension.json -O - 2>/dev/null \
+              | jq -r '.version // empty' 2>/dev/null || true)
+          fi
+          # A late run never downgrades the download that the web app falls back to.
+          if [ -n "$current" ] && [ "$(printf '%s\n%s\n' "$current" "$version" | sort -V | tail -1)" != "$version" ]; then
+            echo "extension-latest ya tiene la $current, más nueva que la $version."
+            exit 0
+          fi
+          notes="Extensión de Chambapp ${version} (commit ${SHORT}). Chrome/Edge: chambapp-extension.zip (descomprimir y «Cargar descomprimida»). Firefox: chambapp-extension-firefox.xpi, firmado por Mozilla."
           if gh release view extension-latest >/dev/null 2>&1; then
             gh release edit extension-latest --title "Extensión de navegador ${version}" --notes "$notes"
           else

@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
-import type { OdooRequest, QueueAction, QueueSummaryItem } from './protocol';
+import type { OdooRequest, QueueAction, QueueSummaryItem, ReminderAction } from './protocol';
+import type { LedgerState, Reminder, ReminderScope } from '../../domain/reminders';
 import type { HeraRequestsSnapshot } from './heraRequests';
 
 export type ExtensionStatus = {
@@ -21,6 +22,12 @@ export type ExtensionStatus = {
   heraRequests: HeraRequestsSnapshot | null;
   send: (request: OdooRequest) => Promise<{ ok: boolean; error: string }>;
   act: (requestId: string, action: QueueAction) => Promise<{ ok: boolean; error: string }>;
+  /** The connected extension shows the reminders as system notifications. */
+  reminders: boolean;
+  /** Done/snoozed states the extension reported for the reminders the app sent. */
+  reminderStates: Record<string, LedgerState>;
+  postReminders: (scope: ReminderScope, reminders: Reminder[]) => void;
+  reminderAction: (scope: ReminderScope, reminderId: string, action: ReminderAction) => void;
   /** Reason why these entries or tasks cannot change now (being sent to Odoo); null if free. */
   lockReason: (target: {
     entryIds?: readonly string[];
@@ -43,6 +50,10 @@ const offline: ExtensionStatus = {
   heraRequests: null,
   send: async () => ({ ok: false, error: 'La extensión de Chambapp no está disponible.' }),
   act: async () => ({ ok: false, error: 'La extensión de Chambapp no está disponible.' }),
+  reminders: false,
+  reminderStates: {},
+  postReminders: () => {},
+  reminderAction: () => {},
   lockReason: () => null,
 };
 

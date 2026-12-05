@@ -169,7 +169,7 @@ Requisito del repositorio: **Settings → Actions → General → Allow GitHub A
 
 La extensión tiene su propia versión en `extension/manifest.json` (release-please no la toca).
 
-Las migraciones de la nube **no** se aplican solas: ejecuta `npm run db:migrate` cuando haya migraciones nuevas. Para una versión nueva de la extensión, sube `version` en `extension/manifest.json`, firma con `npm run ext:sign:firefox` y haz commit del `.xpi` de `extension/signed/`.
+Las migraciones de la nube **no** se aplican solas: ejecuta `npm run db:migrate` cuando haya migraciones nuevas. Para una versión nueva de la extensión, sube `version` en `extension/manifest.json`, firma con `npm run ext:sign:firefox` (sube el `.xpi` a la release `extension-firmadas`) y haz commit de `extension/signed-xpi.json`.
 
 Para comprobar las imágenes publicadas:
 
@@ -196,4 +196,3 @@ gh attestation verify oci://ghcr.io/herrera99/chambapp-local-web:latest --owner 
 | `tools`         | Pruebas de base de datos, de humo y vista de prueba (`ui-smoke`).             |
 | `tools/mcp`     | Servidor MCP de Chambapp local para Copilot (contenedor y stdio).             |
 | `docs`          | Documentación técnica y planes de cada iteración (`docs/planes`).             |
-| `video`         | Vídeo promocional (Remotion), independiente de la app.                        |
