@@ -35,7 +35,7 @@ Copia `.env.example` como `.env` junto al compose y cambia lo que necesites:
 | `CHAMBAPP_PORT`         | `47800`               | Puerto en `127.0.0.1` donde se abre la app                                                         |
 | `CHAMBAPP_DB_PASSWORD`  | `chambapp-local`      | Contraseña interna de la base de datos (no sale de Docker). Cámbiala **antes** del primer arranque |
 | `CHAMBAPP_IMAGE_PREFIX` | `ghcr.io/herrera99`   | Registro y propietario de las imágenes                                                             |
-| `CHAMBAPP_TAG`          | `latest`              | Versión de las imágenes (`latest` o `sha-<commit>` para fijar una)                                 |
+| `CHAMBAPP_TAG`          | `latest`              | Versión de las imágenes: `latest`, una versión (`1.0.0`, `1.0`, `1`) o `sha-<commit>`              |
 | `CHAMBAPP_VOLUME`       | `chambapp-local-data` | Volumen de Docker con tus datos                                                                    |
 
 Si cambias el puerto, actualiza también la dirección en la extensión (Opciones → Conexión).
@@ -78,7 +78,7 @@ docker compose -f docker/docker-compose.yml up -d
 docker compose -f docker/docker-compose.yml -f docker/docker-compose.build.yml up -d --build
 ```
 
-Para fijar una versión concreta en lugar de `latest`, pon `CHAMBAPP_TAG=sha-<commit>` en `docker/.env` y repite la opción A.
+Para fijar una versión concreta en lugar de `latest`, pon `CHAMBAPP_TAG=1.0.0` (o `1.0` para recibir solo correcciones) en `docker/.env` y repite la opción A. Las versiones y sus cambios están en [Releases](https://github.com/HERRERA99/Chambapp/releases) y en [CHANGELOG.md](../CHANGELOG.md).
 
 ### Paso 3 — Comprueba que ha ido bien
 
@@ -117,13 +117,13 @@ Hace falta cuando cambian las dependencias, por ejemplo al añadir CodeMirror pa
 
 ### Problemas frecuentes
 
-| Síntoma                                         | Solución                                                                                                                                         |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pull` pide credenciales o da `denied`          | `docker login ghcr.io` con un token `read:packages` (paquete privado).                                                                           |
-| La app no abre en el puerto                     | Comprueba `docker compose ... ps -a` y que `CHAMBAPP_PORT` no esté ocupado.                                                                      |
-| `migrate` se detiene con «migración modificada» | Una migración ya aplicada cambió de contenido. No la edites: actualiza a la última versión de `main` o restaura la copia.                        |
-| La extensión no conecta tras cambiar el puerto  | **Opciones de la extensión → Conexión** con la nueva dirección, y acepta el permiso.                                                             |
-| Quiero volver a la versión anterior             | Pon `CHAMBAPP_TAG=sha-<commit anterior>` en `docker/.env`, `pull` y `up -d`. Si la versión nueva ya migró la base, restaura la copia del paso 0. |
+| Síntoma                                         | Solución                                                                                                                                                       |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pull` pide credenciales o da `denied`          | `docker login ghcr.io` con un token `read:packages` (paquete privado).                                                                                         |
+| La app no abre en el puerto                     | Comprueba `docker compose ... ps -a` y que `CHAMBAPP_PORT` no esté ocupado.                                                                                    |
+| `migrate` se detiene con «migración modificada» | Una migración ya aplicada cambió de contenido. No la edites: actualiza a la última versión de `main` o restaura la copia.                                      |
+| La extensión no conecta tras cambiar el puerto  | **Opciones de la extensión → Conexión** con la nueva dirección, y acepta el permiso.                                                                           |
+| Quiero volver a la versión anterior             | Pon `CHAMBAPP_TAG=<versión anterior>` (p. ej. `1.0.0`) en `docker/.env`, `pull` y `up -d`. Si la versión nueva ya migró la base, restaura la copia del paso 0. |
 
 ## Parar, arrancar y desinstalar
 
@@ -158,7 +158,7 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 
 La imagen incluye siempre la extensión para descargar. Sin más, es una extensión **solo local**. Si exportas antes `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (valores públicos del proyecto en la nube), también podrá usar la nube.
 
-Las imágenes se publican solas en GitHub Container Registry al subir a `main` (`.github/workflows/release.yml`, solo si el CI de ese commit ha pasado): `chambapp-local-db`, `chambapp-local-web` y `chambapp-local-mcp`, con las etiquetas `latest` y `sha-<commit>`, para `linux/amd64` y `linux/arm64`. Siempre incluyen la extensión. Si defines en el repositorio las variables de Actions `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`, esa extensión también podrá usar la nube. La visibilidad del paquete (público o privado) se elige en GitHub → Packages.
+Las imágenes se publican solas en GitHub Container Registry al subir a `main` (`.github/workflows/release.yml`, solo si el CI de ese commit ha pasado): `chambapp-local-db`, `chambapp-local-web` y `chambapp-local-mcp`, con las etiquetas `sha-<commit>` (cada commit), `X.Y.Z`, `X.Y` y `X` (cada versión publicada) y `latest` (último commit de `main`), para `linux/amd64` y `linux/arm64`. Siempre incluyen la extensión. Si defines en el repositorio las variables de Actions `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY`, esa extensión también podrá usar la nube. La visibilidad del paquete (público o privado) se elige en GitHub → Packages.
 
 ## Cómo funciona
 

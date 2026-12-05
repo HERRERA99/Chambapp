@@ -24,6 +24,7 @@ import { CloudCopilotSettings } from './components/CloudCopilotSettings';
 import { StorageSettings } from './components/StorageSettings';
 import { ServerBackupSettings } from './components/ServerBackupSettings';
 import { isLocalEdition } from '../../lib/edition';
+import { APP_VERSION } from '../../lib/appVersion';
 import { useExtension } from '../extension/useExtension';
 import '../vault/vault.css';
 import {
@@ -303,7 +304,7 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
       aria-busy={saving}
     >
       <PageHeader
-        eyebrow="Sistema & cuenta"
+        eyebrow={`Sistema & cuenta · Chambapp ${APP_VERSION}`}
         title="Ajustes"
         description="Elige una sección para ver y cambiar sus preferencias."
       />

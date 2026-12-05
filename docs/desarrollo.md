@@ -136,6 +136,8 @@ Se ejecuta en cada pull request, en cada subida a `main` y en la cola de merge. 
 | Tests de base de datos    | Todas las migraciones (nube y local) sobre PostgreSQL 17 embebido (`npm run db:test`). |
 | Build                     | Web de la nube con la extensión, web local y paquete del servidor MCP.                 |
 | Imagen `chambapp-local-*` | Construye las tres imágenes Docker (`linux/amd64`) sin publicarlas.                    |
+| Secretos (gitleaks)       | Busca claves y credenciales en todo el historial de git.                               |
+| End-to-end (Playwright)   | Levanta Chambapp local desde el checkout y recorre los flujos clave en Chromium.       |
 | Workflows                 | `actionlint` sobre `.github/workflows`.                                                |
 | **CI**                    | Agrega los anteriores: es el único check obligatorio de la rama `main`.                |
 
@@ -149,13 +151,23 @@ Además, en cada pull request:
 
 Cuando el CI pasa en un commit de `main`, se publica ese mismo commit:
 
-| Qué                        | Dónde                                                                                                                                                    |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Imágenes de Chambapp local | GHCR: `chambapp-local-db`, `chambapp-local-web` y `chambapp-local-mcp` (`latest` y `sha-<commit>`, amd64 y arm64), con SBOM y atestación de procedencia. |
-| Extensión de navegador     | Release [`extension-latest`](https://github.com/HERRERA99/Chambapp/releases/tag/extension-latest) (zip y xpi).                                           |
-| Web en la nube             | Vercel despliega `main` (https://chambapp-tracker.vercel.app) y crea vistas previas de cada pull request.                                                |
+| Qué                        | Dónde                                                                                                                                                                       |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Imágenes de Chambapp local | GHCR: `chambapp-local-db`, `chambapp-local-web` y `chambapp-local-mcp` (`latest`, `X.Y.Z`/`X.Y`/`X` y `sha-<commit>`, amd64 y arm64), con SBOM y atestación de procedencia. |
+| Extensión de navegador     | Release [`extension-latest`](https://github.com/HERRERA99/Chambapp/releases/tag/extension-latest) (zip y xpi).                                                              |
+| Web en la nube             | Vercel despliega `main` (https://chambapp-tracker.vercel.app) y crea vistas previas de cada pull request.                                                                   |
 
-Se puede relanzar a mano desde **Actions → Publicación → Run workflow** (solo sobre `main`).
+Se puede relanzar a mano desde **Actions → Publicación → Run workflow** indicando el SHA de un commit de `main` cuyo CI esté en verde.
+
+### Versiones (release-please)
+
+La app sigue [versionado semántico](https://semver.org/lang/es/) a partir de **1.0.0** y los commits siguen [Conventional Commits](https://www.conventionalcommits.org/es/). Tras cada subida a `main`, [release-please](https://github.com/googleapis/release-please) mantiene abierto un pull request **«chore: release X.Y.Z»** que sube la versión de `package.json` y añade la sección a `CHANGELOG.md` (`feat` → versión menor, `fix` → parche, `!` o `BREAKING CHANGE` → mayor). El CI de ese pull request se lanza solo.
+
+Al mergearlo, la publicación de ese commit crea el tag `vX.Y.Z`, la release de GitHub con sus notas y las imágenes `X.Y.Z`, `X.Y` y `X`. Las decisiones las toma `tools/release/release.mjs` a partir del estado de git en ese SHA, así que un reintento no duplica nada y una ejecución atrasada nunca mueve `latest`, `X.Y` ni `X` hacia atrás.
+
+Requisito del repositorio: **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**.
+
+La extensión tiene su propia versión en `extension/manifest.json` (release-please no la toca).
 
 Las migraciones de la nube **no** se aplican solas: ejecuta `npm run db:migrate` cuando haya migraciones nuevas. Para una versión nueva de la extensión, sube `version` en `extension/manifest.json`, firma con `npm run ext:sign:firefox` y haz commit del `.xpi` de `extension/signed/`.
 

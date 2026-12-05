@@ -1,9 +1,21 @@
-# Continuous delivery. When the CI passes on a commit of main, publishes:
-#  - the Chambapp local images (db, web, mcp) to GitHub Container Registry, tagged
-#    `latest` and `sha-<commit>`, for linux/amd64 and linux/arm64;
-#  - the browser extension (Chrome/Edge zip and Firefox xpi) in the rolling GitHub release
-#    "extension-latest", which the web app falls back to for downloads.
+# Continuous delivery. When the CI passes on a commit of main (or a maintainer dispatches a
+# commit of main whose CI is green), this workflow:
+#  - keeps the release pull request up to date (release-please, CHANGELOG.md) and runs the
+#    CI on it, so the required "CI" check exists without bypassing the ruleset;
+#  - when the commit is the merge of a release pull request, tags it vX.Y.Z and creates the
+#    GitHub release with its CHANGELOG section;
+#  - publishes the Chambapp local images (db, web, mcp) to GitHub Container Registry for
+#    linux/amd64 and linux/arm64: `sha-<commit>` always, `X.Y.Z` for releases, and the
+#    mutable aliases `latest` (head of main) and `X.Y` / `X` (newest release) only when they
+#    would not move backwards;
+#  - publishes the browser extension in the rolling release "extension-latest".
 # The cloud web app is deployed by Vercel from main.
+#
+# The decisions are taken by tools/release/release.mjs from the git state at the published
+# SHA, so a failed run can be retried and an old run never overwrites a newer release.
+#
+# Requirement: Settings → Actions → General → "Allow GitHub Actions to create and approve
+# pull requests" (release-please opens the release pull request with GITHUB_TOKEN).
 #
 # Optional repository variables (Settings → Secrets and variables → Actions → Variables),
 # public values that let the extension and the local image also use the cloud:
@@ -16,33 +28,159 @@ on:
     types: [completed]
     branches: [main]
   workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit de main a publicar (su CI debe estar en verde)
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
   group: release
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   context:
     name: Commit a publicar
-    # Only a green CI run of a push to main (or a manual run from main).
+    # Only a green CI run of a push to main, or a manual run (validated by release.mjs).
     if: >-
-      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' ||
+      github.event_name == 'workflow_dispatch' ||
       github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     outputs:
-      sha: ${{ steps.sha.outputs.sha }}
-      short: ${{ steps.sha.outputs.short }}
+      sha: ${{ steps.context.outputs.sha }}
+      short: ${{ steps.context.outputs.short }}
+      version: ${{ steps.context.outputs.version }}
+      is_release: ${{ steps.context.outputs.is_release }}
+      is_head: ${{ steps.context.outputs.is_head }}
+      is_newest: ${{ steps.context.outputs.is_newest }}
     steps:
-      - id: sha
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - id: context
         env:
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_SHA: ${{ inputs.sha }}
         run: |
-          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-          echo "short=${SHA::7}" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = workflow_dispatch ]; then
+            node tools/release/release.mjs context "$INPUT_SHA" --dispatch
+          else
+            node tools/release/release.mjs context "$RUN_SHA"
+          fi
+
+  release-pr:
+    name: Pull request de release
+    needs: context
+    # Only from the head of main: an old run must not rewind the release pull request.
+    if: needs.context.outputs.is_head == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - id: please
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ github.token }}
+          skip-github-release: true
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+      - name: Ejecutar el CI en el pull request de release
+        if: steps.please.outputs.pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.please.outputs.pr }}
+        run: |
+          branch=$(jq -r .headBranchName <<<"$PR")
+          # Pushes made with GITHUB_TOKEN do not trigger workflows: dispatch the CI explicitly
+          # so the required "CI" check runs on the real commit of the release pull request.
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$branch"
+          for _ in 1 2 3 4 5 6; do
+            sleep 5
+            if gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch "$branch" \
+              --event workflow_dispatch --limit 1 --json databaseId --jq '.[0].databaseId' | grep -q .; then
+              echo "CI lanzado en $branch."
+              exit 0
+            fi
+          done
+          echo "::error::No aparece la ejecución del CI en $branch: cierra y reabre el pull request de release."
+          exit 1
+
+  tag:
+    name: Tag y release
+    needs: context
+    if: needs.context.outputs.is_release == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.context.outputs.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Comprobar la release
+        env:
+          SHA: ${{ needs.context.outputs.sha }}
+          VERSION: ${{ needs.context.outputs.version }}
+        run: node tools/release/release.mjs check-release "$SHA" "$VERSION"
+      - name: Crear el tag y la release (idempotente)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.context.outputs.sha }}
+          VERSION: ${{ needs.context.outputs.version }}
+          IS_NEWEST: ${{ needs.context.outputs.is_newest }}
+        run: |
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "La release $tag ya existe."
+          else
+            node tools/release/release.mjs notes "$VERSION" > notes.md
+            latest=false
+            [ "$IS_NEWEST" = true ] && latest=true
+            gh release create "$tag" --target "$SHA" --title "Chambapp $VERSION" \
+              --notes-file notes.md --latest="$latest"
+          fi
+          tagged=$(git ls-remote origin "refs/tags/$tag^{}" "refs/tags/$tag" | head -1 | cut -f1)
+          git fetch --quiet origin "refs/tags/$tag:refs/tags/$tag"
+          if [ "$(git rev-parse "$tag^{commit}")" != "$SHA" ]; then
+            echo "::error::$tag no apunta a $SHA ($tagged)."
+            exit 1
+          fi
+      - name: Marcar el pull request de release como publicado
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.context.outputs.sha }}
+        run: |
+          # With skip-github-release, release-please leaves "autorelease: pending" on the merged
+          # pull request and would not open the next one. Do what its release step does.
+          gh label create "autorelease: tagged" --repo "$GITHUB_REPOSITORY" --color ededed \
+            --description "Release publicada" 2>/dev/null || true
+          for pr in $(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" \
+            --jq '.[] | select(.merged_at != null) | select(any(.labels[]; .name == "autorelease: pending")) | .number'); do
+            gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" \
+              --remove-label "autorelease: pending" --add-label "autorelease: tagged"
+            echo "Pull request #$pr marcado como publicado."
+          done
 
   images:
     name: Imagen ${{ matrix.image }}
@@ -79,10 +217,16 @@ jobs:
         uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
         with:
           images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
+          # Immutable: sha-<commit> and X.Y.Z. Mutable aliases only when they move forward.
           tags: |
-            type=raw,value=latest
             type=raw,value=sha-${{ needs.context.outputs.short }}
+            type=raw,value=${{ needs.context.outputs.version }},enable=${{ needs.context.outputs.is_release == 'true' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.context.outputs.version }},enable=${{ needs.context.outputs.is_release == 'true' && needs.context.outputs.is_newest == 'true' }}
+            type=semver,pattern={{major}},value=${{ needs.context.outputs.version }},enable=${{ needs.context.outputs.is_release == 'true' && needs.context.outputs.is_newest == 'true' }}
+            type=raw,value=latest,enable=${{ needs.context.outputs.is_head == 'true' }}
+          flavor: latest=false
           labels: |
+            org.opencontainers.image.version=${{ needs.context.outputs.version || needs.context.outputs.short }}
             org.opencontainers.image.revision=${{ needs.context.outputs.sha }}
             org.opencontainers.image.licenses=PolyForm-Noncommercial-1.0.0
       - id: push
@@ -111,6 +255,8 @@ jobs:
   extension:
     name: Extensión de navegador
     needs: context
+    # extension-latest is a mutable alias: only the head of main moves it.
+    if: needs.context.outputs.is_head == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
