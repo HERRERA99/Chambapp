@@ -149,7 +149,10 @@ test('paleta de comandos: Ctrl+K abre tareas y el formulario de partes', async (
   await page.goto('/resumen');
   const palette = page.getByRole('dialog', { name: 'Paleta de comandos' });
   const search = palette.getByRole('combobox');
+  const trigger = page.getByRole('button', { name: 'Buscar acciones, páginas y tareas' });
 
+  // The shortcut is listened for once the workspace has loaded.
+  await expect(trigger).toBeVisible();
   await page.keyboard.press('Control+k');
   await expect(search).toBeFocused();
   // Local edition: there is no session to close.
@@ -164,7 +167,7 @@ test('paleta de comandos: Ctrl+K abre tareas y el formulario de partes', async (
   await expect(page.getByRole('dialog').getByText('Tarea E2E').first()).toBeVisible();
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: 'Buscar acciones, páginas y tareas' }).click();
+  await trigger.click();
   await search.fill('nuevo parte');
   await search.press('Enter');
   await expect(page).toHaveURL(/\/partes-de-horas/);
