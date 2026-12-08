@@ -16,11 +16,10 @@ ARG VITE_SUPABASE_PUBLISHABLE_KEY=""
 # 1 in release builds: fail if the Firefox build signed by Mozilla cannot be downloaded
 # (extension/scripts/signed-store.mjs) instead of shipping an unsigned one.
 ARG CHAMBAPP_REQUIRE_SIGNED=""
-RUN VITE_SUPABASE_URL="$VITE_SUPABASE_URL" VITE_SUPABASE_PUBLISHABLE_KEY="$VITE_SUPABASE_PUBLISHABLE_KEY" \
-      CHAMBAPP_REQUIRE_SIGNED="$CHAMBAPP_REQUIRE_SIGNED" \
-      VITE_EXTENSION_DEFAULT_BACKEND=local npm run ext:pack:local
-# The extension's values must not leak into the app build (the local edition has no cloud).
-RUN VITE_SUPABASE_URL= VITE_SUPABASE_PUBLISHABLE_KEY= npm run build:local
+# The two build steps (extension with the cloud values above, then the app with them
+# emptied so they do not leak into the local edition) live in tools/build-local-web.mjs,
+# which the desktop app's build shares; it also writes dist/BUILD-DIGEST.txt.
+RUN node tools/build-local-web.mjs
 
 FROM nginxinc/nginx-unprivileged:1.31-alpine
 COPY docker/web/default.conf.template /etc/nginx/templates/default.conf.template

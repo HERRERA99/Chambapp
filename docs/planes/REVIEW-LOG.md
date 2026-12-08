@@ -425,3 +425,31 @@ Resultado: scratchpad/p16r1b/claudex-qmjpva9i/result.json (fuera del repo). CLI 
 - P16-12 (medium) chambapp-servidor sin paquete definido. ACEPTADO.
 - P16-13 (low) nombres duplicados de proyecto son válidos. ACEPTADO.
 Plan revisado sha256 a41c4927…09fe71.
+
+## Ronda 2 — Codex — REVISE
+Resultado: scratchpad/p16r2/claudex-2lro5n9i/result.json. gpt-6.2-sol (high), 159 s. Plan sha256 d10e37fd…. (Un intento anterior se cortó al reiniciarse la sesión, sin veredicto.)
+Antes de esta ronda se incorporó el objetivo nuevo del usuario (decisiones 6–8, D1–D10 tomadas, una sola rama).
+- P16-14 (high) instaladores sin firmar publicados. ACEPTADO.
+- P16-15 (high) Win32 de la Store sin actualizaciones. ACEPTADO → updater en todas las builds de Windows.
+- P16-16 (medium) clave y firma del updater de Tauri. ACEPTADO.
+- P16-17 (medium) CI no corre en push a la rama. ACEPTADO.
+- P16-18 (medium) transporte de /mcp. ACEPTADO.
+- P16-19 (medium) instructions y anotaciones MCP. ACEPTADO.
+- P16-20 (high) carrera de generación en herramientas MCP de varias escrituras (existe en Node). ACEPTADO → corrección compartida.
+- P16-21 (high) synchronous=NORMAL pierde commits. ACEPTADO → FULL.
+- P16-22 (high) regla de árbol al restaurar mal descrita. ACEPTADO.
+- P16-23 (medium) vaciado de registros de operaciones al restaurar. ACEPTADO.
+- P16-24 (medium) recordatorios duplicados ventana+extensión. ACEPTADO → un solo emisor.
+- P16-25 (medium) 23P01 es 400 en PostgREST 13. ACEPTADO.
+- P16-26 (medium) lecturas de recordatorios de la extensión sin orden ni paginación. ACEPTADO → corrección compartida.
+
+## Ronda 3 — Codex — REVISE
+Resultado: scratchpad/p16r3/claudex-8eltuuss/result.json. gpt-6.2-sol, 250 s. Plan sha256 32a183b9….
+- P16-17 (medium, reabierto) CI en push desde 0b, no desde 1. ACEPTADO.
+- P16-20 (high, reabierto) la carga de la instantánea en Node no es atómica. ACEPTADO → generación antes/después + reintento.
+- P16-24 (medium, reabierto) lecturas de la extensión ≠ capacidad de notificar. ACEPTADO → señal explícita + todas las notificaciones por el lado nativo.
+- P16-27 (medium) fixtures de lectura dependían de copia_importar. ACEPTADO → cargador solo para pruebas.
+- P16-28 (medium) normalizador de marcas de tiempo en ida y vuelta. ACEPTADO (código en curso).
+- P16-29 (medium) permisos del directorio de datos. ACEPTADO (código en curso).
+- P16-30 (medium) validación firmada antes de la PR. ACEPTADO → claves aisladas de prueba.
+- P16-31 (medium) instalación silenciosa de la Store. ACEPTADO.

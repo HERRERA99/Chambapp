@@ -141,7 +141,10 @@ consigue el firmado en una build no estricta. Por eso:
   caliente de SQLite (`rusqlite::backup`, que incluye lo confirmado que siga en el `-wal`), se comprueba con
   `PRAGMA integrity_check` y con el número de filas por tabla, y solo entonces se migra dentro de una
   transacción. Si la migración falla, la base queda intacta y la instantánea se conserva junto a ella.
-- **Pragmas**: `journal_mode=WAL`, `foreign_keys=ON`, `synchronous=NORMAL`, `busy_timeout`.
+- **Pragmas**: `journal_mode=WAL`, `foreign_keys=ON`, **`synchronous=FULL`** en la conexión de escritura (con
+  `NORMAL` un apagón puede perder un commit ya confirmado, y el cronómetro borra su operación pendiente al
+  recibir el OK; Postgres en Docker usa el `synchronous_commit` duradero por defecto), `busy_timeout`. Ninguna
+  respuesta de escritura, restauraciones incluidas, se envía antes del commit duradero.
 - **Reloj y UUID inyectables** (`Reloj`, `GeneradorId`) para pruebas deterministas.
 - **Tipos**: tabla de equivalencias del anexo §4 (µs UTC en `INTEGER`, fechas en `TEXT`, JSON en `TEXT`).
   La salida reproduce el formato de PostgREST.
@@ -185,15 +188,21 @@ consigue el firmado en una build no estricta. Por eso:
 - Cerrar la ventana: en Windows se queda en la bandeja (para que la extensión siga funcionando); en Linux/WSL,
   si no hay bandeja disponible (WSLg no tiene), cerrar = salir.
 - Menú "Ayuda": abrir carpeta de datos, abrir carpeta de registros (`tracing` con rotación), versión.
-- Sin `updater` en la build de Store; con `updater` en la build directa de Windows y no en Linux (lo actualiza
-  el gestor de paquetes).
+- **Actualizaciones en Windows**: `tauri-plugin-updater` activo en **todas** las builds de Windows, también la
+  de la Store. Las apps Win32 (MSI/EXE) de la Store no reciben actualizaciones de la Store: Microsoft entrega el
+  instalador nuevo a clientes nuevos, no a los existentes, así que sin updater propio una instalación se quedaría
+  en una versión vulnerable. El updater usa su **propia clave** (distinta de la de Authenticode): clave privada en
+  un secreto protegido del entorno `release`, clave pública incrustada en la app, firma de los bytes **finales**
+  del instalador (después de Authenticode). `latest.json` se publica solo cuando instaladores y firmas ya están
+  subidos. En Linux no hay updater (lo actualiza el gestor de paquetes).
 
 ## Fases e hitos
 
 Todo se desarrolla en la rama **`feat/escritorio-rust`** (decisión 7). Lo que abajo se llama "PR N" es un
 **hito**: uno o varios commits en esa rama, con su verificación en verde antes de pasar al siguiente. La única PR
 a `main` se abre al final (Verificación global) y no se mergea sin el visto bueno del usuario. La CI de la rama
-corre en cada push. La columna "Rama" de las tablas es solo el nombre corto del hito (se usa como ámbito en
+corre en cada push. La CI (solo lectura) se activa también con `push` a `feat/escritorio-rust` desde el hito 0b (antes de su job de conformidad); `release.yml`
+sigue restringido a commits verificados de `main`. La columna "Rama" de las tablas es solo el nombre corto del hito (se usa como ámbito en
 los mensajes de commit, p. ej. `feat(escritorio-operar): …`); no se crean esas ramas.
 Tamaño orientativo: S (< 500 líneas), M (500–2 000), L (> 2 000).
 
@@ -222,12 +231,19 @@ edición Docker.
     clasificados como **fixture especial** con su fixture (datos sembrados por SQL en la pila Docker de prueba);
     los **solo nube** quedan fuera, y cada fila de la tabla de §3 (para fijar los estados HTTP reales: 401 o 403
     en `42501`, 409 en solapes…);
+  - las lecturas de recordatorios de la extensión (`extension/src/background/reminders.ts:165–178`) van sin orden
+    ni paginación y dependen del tope de 1000 filas: fixture por encima del tope que comprueba qué recordatorios
+    salen. Corrección compartida: la extensión pasa a leer esas tablas con orden estable y paginación (versión
+    nueva del manifiesto y firma en AMO antes de publicarla, regla del PLAN-15);
   - lecturas por encima de una página: más de 500 filas (páginas de la app) y más de 1000 (páginas del MCP y
     tope de PostgREST) con orden estable, comprobando que no faltan ni se repiten filas entre páginas;
   - lecturas vacías y de una fila con `maybeSingle` (200 con array) y con `single` (objeto; 406 si la
     cardinalidad no es 1), según el cable real del anexo §1.4;
   - cabeceras y reglas de nginx: `Host` ajeno → 403, `Origin` de web → 403, `Origin` de extensión → OK,
     `/mcp` con `Origin` → 403, CSP y demás cabeceras;
+  - un `23P01` real (solape que llega a la restricción `EXCLUDE`; PostgREST v13.0.7 lo devuelve con **400**), aparte
+    de los solapes que detecta la aplicación y de los conflictos de índice único (409);
+  - `/mcp`: transporte (cuerpo > 1 MiB, JSON inválido, métodos no POST), `initialize` y `tools/list` completos;
   - formato de marcas de tiempo y numéricos en lecturas y en respuestas de RPC;
   - copias: exportar, importar (combinar no existe en servidor: solo reemplazar), generación cambiada, cada
     motivo de `COPIA_INVALIDA` del anexo §2 (incluidos `tabla desconocida`, `referencia rota` y los errores al
@@ -264,11 +280,11 @@ bundle sin cambios" y se volvería a consultar al usuario.
 | PR | Rama | Contenido | Tamaño |
 | --- | --- | --- | --- |
 | 1 | `feat/escritorio-esqueleto` | workspace, `tools/build-local-web.mjs` (y el Dockerfile lo usa), `chambapp-server` con estáticos y todas las reglas de nginx, `chambapp-servidor`, cerrojo de directorio de datos, CI Rust | M |
-| 2 | `feat/escritorio-esquema-lecturas` | esquema SQLite inicial, migraciones con instantánea previa y caso de recuperación (datos confirmados solo en el `-wal` + migración forzada a fallar), tabla `instalacion` y `chambapp_copia_estado` (la app lo llama antes de su primera lectura), `chambapp-rest` (gramática completa del anexo §1.4), las 8 vistas, lecturas en conformidad, comprobador de inventario | L |
+| 2 | `feat/escritorio-esquema-lecturas` | cargador de fixtures **solo para pruebas**, fuera de la API HTTP (`chambapp-servidor fixture cargar <copia.json> --datos <dir>`, mismo formato que las copias; en Docker las mismas semillas se cargan con `chambapp_copia_importar`), para que las lecturas de conformidad (incluidas las de más de 1000 filas) no dependan de RPC que llegan después; esquema SQLite inicial, migraciones con instantánea previa y caso de recuperación (datos confirmados solo en el `-wal` + migración forzada a fallar), tabla `instalacion` y `chambapp_copia_estado` (la app lo llama antes de su primera lectura), `chambapp-rest` (gramática completa del anexo §1.4), las 8 vistas, lecturas en conformidad, comprobador de inventario | L |
 | 3 | `feat/escritorio-operar` | comprobación de generación en escrituras (dentro de la transacción); `operar_legacy`: perfil, proyectos, tareas, configuración semanal, semana, jornada, partes, cronómetro, consultas de operación; `validar_fila`, `validar_arbol`, `validar_configuracion`, `configuracion_inmutable`, `validar_dia_nuevo`, Odoo (`sincronizar_imputacion_odoo` en **alta y edición** de partes, incluido `crear_parte` con `imputado_en_odoo: true`; `limpiar_imputacion_odoo`), `borrar_credenciales_proyecto`; casos de `tools/db-tests/odoo-status.mjs` | L |
 | 4 | `feat/escritorio-fichajes-calendario` | `operar` (fichajes y `validar_fichaje`), `descansos`, `chambapp_calendario`, `imputaciones` | L |
 | 5 | `feat/escritorio-boveda-notas` | `boveda`, `notas`, `notas_tarea`, `credenciales`, `enlace_propio`, `notas_cifrado_obligatorio` (solo al escribir), versiones | M |
-| 6 | `feat/escritorio-copias` | `copia_exportar/importar`, cerrojo exclusivo de importación, reglas de restauración propias (anexo §8: no son las de escritura; p. ej. notas en claro con bóveda se aceptan y se comprueba la generación de la bóveda), carreras de generación | M |
+| 6 | `feat/escritorio-copias` | `copia_exportar/importar`, cerrojo exclusivo de importación, reglas de restauración propias (anexo §8: no son las de escritura; p. ej. notas en claro con bóveda se aceptan y se comprueba la generación de la bóveda), carreras de generación; vaciado de `operaciones_cronometro` y `operaciones_fichajes` dentro de la transacción de restauración | M |
 
 Reglas comunes de la Fase 1:
 
@@ -301,18 +317,33 @@ según D9, envío a Odoo desde la app abierta en el navegador ("Abrir en el nave
 
 | PR | Rama | Contenido | Tamaño |
 | --- | --- | --- | --- |
-| 8 | `feat/escritorio-mcp` | crate `chambapp-mcp` con `rmcp`: las mismas herramientas, nombres, esquemas de entrada, textos y errores que `tools/mcp/tools.ts` + `insights.ts`; transporte Streamable HTTP sin estado en `/mcp` (mismas reglas de `Origin` que nginx); usa el núcleo en proceso con las mismas reglas que el MCP de Node (rechaza acciones de bóveda, generación) | L |
+| 8 | `feat/escritorio-mcp` | crate `chambapp-mcp` con `rmcp`: las mismas herramientas, nombres, esquemas de entrada, textos y errores que `tools/mcp/tools.ts` + `insights.ts`; transporte Streamable HTTP sin estado en `/mcp` (mismas reglas de `Origin` que nginx); usa el núcleo en proceso con las mismas reglas que el MCP de Node (rechaza acciones de bóveda); mismo comportamiento de transporte que `tools/mcp/http.ts` (cuerpo máx. 1 MiB, JSON inválido o cuerpo grande → 400 con error JSON-RPC, método distinto de POST → 405 con `Allow: POST`, respuestas JSON sin estado); mismas `instructions` de inicialización y **mismas anotaciones** de cada herramienta (`readOnlyHint`, `destructiveHint`, `openWorldHint`); cada invocación de herramienta fija la **generación de su instantánea** y la usa en todas sus escrituras | L |
 
-Verificación del MCP: `tools/mcp/smoke.mjs --http` contra el escritorio sin cambios; un escenario de
-conformidad que llama `tools/list` en Docker y en Rust y compara nombres, descripciones y esquemas; y cada
-herramienta ejecutada en ambas ediciones con la misma semilla comparando el resultado. Documentación:
+Verificación del MCP: `tools/mcp/smoke.mjs --http` contra el escritorio sin cambios (puerta propia del hito 8,
+distinta del humo stdio del hito 6); escenarios de conformidad que comparan en Docker y en Rust la respuesta de
+`initialize` (incluidas `instructions`) y `tools/list` **completo** (nombres, descripciones, esquemas y
+anotaciones), el transporte (límite de 1 MiB, JSON inválido, `GET`/`DELETE` → 405) y cada herramienta ejecutada
+con la misma semilla; un caso "restauración entre pasos" de una herramienta con varias escrituras; y un humo
+manual en VS Code con Copilot: una herramienta de lectura, una destructiva con su confirmación, y una vista
+previa de solape sin confirmar que no cambia los datos.
+
+**Corrección compartida con Docker (P16-20).** El MCP de Node calcula cambios sobre una instantánea y pide la
+generación vigente antes de **cada** escritura (`tools/mcp/api.ts:143–168`, `tools/mcp/tools.ts:290–317,
+1145–1160`): si una restauración ocurre entre dos escrituras de la misma herramienta, la segunda se aplica sobre
+los datos restaurados con un plan antiguo. Se corrige en los dos: la generación se lee junto con la instantánea y
+se envía en todas las escrituras de esa invocación (Node) / se fija al empezar la invocación (Rust). Además la
+**carga** de la instantánea debe ser coherente: en Node la carga son varias peticiones independientes
+(`tools/mcp/api.ts:132–139,183–225`), así que se lee la generación **antes y después** de cargar y, si difiere, se
+descarta y se reintenta (máx. 3 veces, luego error); en Rust filas y generación se leen en la misma transacción de
+lectura. Escenarios: restauración entre dos escrituras y restauración **durante la carga**; en ambos la
+herramienta no escribe nada a partir de un estado mezclado. Va en este hito. Documentación:
 `docs/copilot-mcp.md` con la configuración de VS Code para el escritorio.
 
 ### Fase 4 — Distribución
 
 | PR | Rama | Contenido | Tamaño |
 | --- | --- | --- | --- |
-| 9 | `feat/escritorio-windows-store` | bundles NSIS y MSI; build Store (`offlineInstaller`, sin updater) y build directa (con updater); firma (D7); `docs/escritorio/microsoft-store.md` | M |
+| 9 | `feat/escritorio-windows-store` | bundles NSIS y MSI con `offlineInstaller` y updater firmado; firma Authenticode (D7) de instalador y ejecutables con verificación (`signtool verify /pa`) obligatoria; prueba de actualización desde la versión anterior instalada con datos SQLite existentes; **validación previa a la PR** con claves aisladas de prueba (certificado autofirmado de un solo uso de confianza solo en el runner, clave de updater efímera y feed de actualización local), sin credenciales de producción, que siguen reservadas a `release.yml` en `main`; `docs/escritorio/microsoft-store.md` | M |
 | 10 | `feat/escritorio-linux` | `.deb` y `.rpm` en `ubuntu-22.04` que instalan la app (`/usr/bin/chambapp`) **y** `chambapp-servidor` (`/usr/bin/chambapp-servidor`); dependencias declaradas; `docs/escritorio/linux-wsl.md` | S |
 | 11 | `feat/escritorio-release` | release-please y `release.yml`: instaladores firmados, SBOM (`cargo cyclonedx`), atestación, `latest.json` del updater; descargas en la landing | M |
 
@@ -323,7 +354,9 @@ Detalles de distribución:
   (`PRAGMA user_version`) y el formato de copia sigue siendo `chambapp-servidor-datos` v1.
 - **Microsoft Store**: envío como app Win32 (MSI o EXE) con URL de descarga versionada e inmutable (release de
   GitHub); nombre del editor distinto del producto; política de privacidad (la de la landing); capturas;
-  clasificación de edad. Validación con el Windows App Certification Kit antes de cada envío.
+  clasificación de edad. Validación con el Windows App Certification Kit antes de cada envío. Instalación
+  silenciosa: el runbook fija los argumentos que usará Partner Center (NSIS `/S`; MSI `/qn`) y se verifica el
+  artefacto exacto a enviar en un Windows limpio (Windows Sandbox o VM) con esos argumentos y **sin red**.
 - **Linux/WSL**: compilar en `ubuntu-22.04` (glibc válida para Ubuntu 22.04+ y Debian 12). Dependencias:
   `libwebkit2gtk-4.1-0`, `libgtk-3-0`, y `libayatana-appindicator3-1` como recomendada. Instalación:
   `sudo apt install ./chambapp_<v>_amd64.deb`. Sin AppImage (FUSE no está en WSL por defecto). Documentar
@@ -370,9 +403,9 @@ Detalles de distribución:
 | D4 | ¿Iniciar/parar el cronómetro desde la bandeja en v1? | No en v1 (la página abierta no se enteraría hasta recargar); solo mostrarlo |
 | D5 | Autoarranque con el sistema | Opcional, apagado por defecto, activable desde el menú de la bandeja |
 | D6 | Nombre del producto, del editor e identificador (`com.<editor>.chambapp`) | Provisional: producto "Chambapp", identificador `io.github.herrera99.chambapp`; el nombre de editor de la Store queda para el envío (no bloquea el desarrollo) |
-| D7 | Firma de código | Azure Trusted Signing; la CI firma solo si existen los secretos y, si no, publica sin firmar marcándolo |
+| D7 | Firma de código | Firma de confianza obligatoria para publicar: si la firma o su verificación fallan, **no** se publica nada oficial (las builds sin firmar solo quedan como artefactos de CI). Candidatos: Azure Artifact Signing (antes Trusted Signing) si el editor cumple sus requisitos de identidad y región, o un certificado OV de una CA (p. ej. el programa de código abierto de Certum). Se confirma la elegibilidad antes del hito 9 |
 | D8 | Restos de Electron en `desktop/` (sin versionar) | Se apartan a `desktop.electron-old/` (sin borrar, ignorado por git) antes del hito 1 |
-| D9 | Funciones que dependen de la extensión (envío a Odoo/Hera) no funcionan en la ventana de Tauri porque allí no hay extensiones. Opciones: (a) la ventana sirve para el día a día y "Abrir en el navegador" para esas funciones, sin tocar el frontend; (b) el escritorio no abre ventana propia: solo servidor + bandeja y abre la app en el navegador; (c) llevar el envío a Odoo/Hera al núcleo Rust (cambia el frontend y es trabajo nuevo) | (a): ventana Tauri + "Abrir en el navegador" para lo que necesita la extensión; la extensión funciona igual que con Docker |
+| D9 | Funciones que dependen de la extensión (envío a Odoo/Hera) no funcionan en la ventana de Tauri porque allí no hay extensiones. Opciones: (a) la ventana sirve para el día a día y "Abrir en el navegador" para esas funciones, sin tocar el frontend; (b) el escritorio no abre ventana propia: solo servidor + bandeja y abre la app en el navegador; (c) llevar el envío a Odoo/Hera al núcleo Rust (cambia el frontend y es trabajo nuevo) | (a): ventana Tauri + "Abrir en el navegador" para lo que necesita la extensión; la extensión funciona igual que con Docker. **Un solo emisor de recordatorios**: la ventana de Tauri no puede coordinarse con la extensión (no hay puente). Corrección compartida en la extensión: cuando tiene permiso de notificaciones y los recordatorios activos, envía en sus lecturas de recordatorios una señal explícita (`X-Chambapp-Recordatorios: emisor`) ligada a la generación vigente; el servidor la recuerda 10 minutos. Todas las notificaciones de la webview pasan **siempre** por el lado nativo (polyfill de `tauri-plugin-notification`, también donde `Notification` nativo funcionaría), que las suprime solo mientras esa señal está vigente. S2 lo verifica: ambas activas sin duplicados, permiso denegado en la extensión (la ventana emite), extensión cerrada (la ventana vuelve a emitir al caducar la señal), descartar y posponer |
 | D10 | Alcance de la paridad con Docker: todo lo que expone PostgREST o el tráfico real de app, extensión y MCP | El tráfico real, con dos diferencias aceptadas y documentadas: `chambapp_traspasos` y escrituras REST directas sobre `ausencias` |
 
 ## No objetivos

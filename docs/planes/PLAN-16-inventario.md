@@ -183,7 +183,7 @@ y ≥500 se reintentan). Por tanto el servidor Rust debe devolver exactamente:
 | `raise exception 'CODIGO'` (P0001) | 400 | `{"code":"P0001","message":"CODIGO","details":null,"hint":null}` |
 | `errcode = '42501'` (9 sitios: falta de sesión/permiso) | 401 sin JWT / 403 con JWT; en la edición local no hay JWT → se fija en Fase 0 | `code: "42501"` (ambos estados son reintentables para el cliente) |
 | `PT409` (`GENERACION_CAMBIADA`) | 409 | `code: "PT409"`, `message: "GENERACION_CAMBIADA"` |
-| Violación de `EXCLUDE` (solapes de partes/fichajes/descansos) | 409 | `code: "23P01"`, `message` con `conflicting key value violates exclusion constraint "<nombre>"` |
+| Violación de `EXCLUDE` (solapes de partes/fichajes/descansos) | **400** (PostgREST v13.0.7 solo mapea `23503`/`23505` a 409; se confirma en Fase 0) | `code: "23P01"`, `message` con `conflicting key value violates exclusion constraint "<nombre>"` |
 | Violación de `UNIQUE` | 409 | `code: "23505"`, `duplicate key value violates unique constraint "<nombre>"` |
 | Violación de `CHECK` | 400 | `code: "23514"`, `message` con el **nombre de la restricción** (la app busca `tareas_odoo_id_formato`, `tareas_odoo_url_formato`, `fichajes_intervalo_valido`) |
 | Índices únicos parciales `un_fichaje_abierto_por_usuario` (`fichajes`) y `un_cronometro_por_usuario` (`partes_horas`), `WHERE fin_en IS NULL AND eliminado_en IS NULL` | 409 | `23505` con ese nombre. SQLite admite índices únicos parciales: se declaran igual |
@@ -1092,11 +1092,20 @@ marcas de tiempo o efectos secundarios, que la importación no ejecuta.
 
 `chambapp_copia_importar` no ejecuta los triggers: inserta sin ellos y después comprueba un conjunto propio de
 reglas sobre el estado restaurado (`docker/db/local/20261109000000_local_edition.sql`, pasos 3a–3f): perfil y
-zona horaria válidos, reparto semanal, ningún hijo activo con padre borrado o archivado, ningún intervalo
+zona horaria válidos, reparto semanal, **árbol** (paso 3d: ninguna tarea no borrada bajo un proyecto borrado; ningún
+parte no borrado bajo tarea o proyecto borrados; ningún parte **en curso** bajo tarea o proyecto **archivados** —
+las tareas no borradas y los partes terminados bajo un proyecto archivado son válidos), ningún intervalo
 futuro, **generación de la bóveda** de notas cifradas y credenciales igual a la de la bóveda, enlaces propios, y
 ninguna FK rota. Las notas **en claro** pueden convivir con una bóveda (crear la bóveda no las cifra), así que
 `notas_cifrado_obligatorio` no se aplica al importar. En Rust, `rpc::copias` implementa esas reglas como un
 módulo propio (`validar::restauracion`), no reutilizando los validadores de escritura.
+
+Además, antes de reemplazar las filas y rotar la generación, la restauración **vacía** `operaciones_cronometro` y
+`operaciones_fichajes` (y `traspasos`) dentro de la misma transacción (`chambapp_local.tablas_vaciadas`), para que
+`consultar_operacion` no devuelva una operación posterior a la copia; si la restauración se rechaza, esos
+registros siguen intactos (`tools/db-tests/local-edition.mjs:348–375`). Escenarios: proyecto archivado con tarea
+no borrada y parte terminado (válido) y parte en curso bajo padre archivado (rechazado); operación registrada
+tras la copia que pasa a desconocida tras restaurar y se conserva tras un rechazo.
 
 Regla de diseño: los ganchos son funciones del repositorio de cada tabla (`repo::partes::actualizar` llama a
 `validar::fila`, sincroniza Odoo, comprueba solapes y registra para la validación diferida). Ninguna RPC

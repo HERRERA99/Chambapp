@@ -5,7 +5,9 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main]
+    # feat/escritorio-rust: the desktop app's development branch (PLAN-16); read-only CI on
+    # every push until its single PR. Releases still run only from main (release.yml).
+    branches: [main, feat/escritorio-rust]
   merge_group:
   workflow_dispatch:
 
@@ -171,10 +173,53 @@ jobs:
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
           ./actionlint -color
 
+  desktop:
+    name: Escritorio (Rust, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - name: Dependencias del sistema (Tauri, solo Linux)
+        if: runner.os == 'Linux'
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - name: Instalar la versión de Rust fijada en rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: desktop
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+
+  desktop-seguridad:
+    name: Escritorio (cargo-deny y cargo-audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: cargo-deny,cargo-audit
+      - run: cargo deny check
+      - run: cargo audit
+
   ci:
     name: CI
     if: always()
-    needs: [lint, typecheck, test, db, build, docker, e2e, secrets, actionlint]
+    needs: [lint, typecheck, test, db, build, docker, e2e, secrets, actionlint, desktop, desktop-seguridad]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

@@ -1,0 +1,35 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/HERRERA99/chambapp"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Documentación de errores/pánicos: se exigirá cuando el núcleo tenga API real.
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+# Documentación en español con nombres propios (PostgREST, SQLite...).
+doc_markdown = "allow"
+
+[workspace.dependencies]
+chambapp-core = { path = "crates/core" }
+chambapp-rest = { path = "crates/rest" }
+chambapp-mcp = { path = "crates/mcp" }
+chambapp-server = { path = "crates/server" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
