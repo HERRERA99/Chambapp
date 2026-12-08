@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "puerto",
+  "description": "Ventana local de elección de puerto. Solo usa los comandos propios de la app (sin permisos de plugins). La ventana principal (URL externa) NO tiene capability estática: ver docs/escritorio/README.md.",
+  "windows": ["puerto"],
+  "permissions": []
+}

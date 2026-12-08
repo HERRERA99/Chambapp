@@ -18,7 +18,10 @@
 //! ([`estaticos::DirEstaticos`]) o `dist/` incrustado con la feature `incrustar`.
 
 mod app;
+pub mod config;
+pub mod emisor;
 pub mod estaticos;
 pub mod reglas;
 
 pub use app::{ConfigServidor, ErrorServidor, construir_router, enlazar, servir};
+pub use emisor::EmisorRecordatorios;

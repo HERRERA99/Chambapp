@@ -41,6 +41,7 @@ fn entorno() -> Entorno {
         puerto: PUERTO,
         estaticos: Arc::new(DirEstaticos::new(raiz)),
         nucleo: None,
+        emisor: chambapp_server::EmisorRecordatorios::default(),
     });
     Entorno { _tmp: tmp, router }
 }
@@ -517,6 +518,7 @@ async fn escucha_solo_en_loopback_y_atiende_peticiones() {
         puerto,
         estaticos: Arc::new(DirEstaticos::new(tmp.path())),
         nucleo: None,
+        emisor: chambapp_server::EmisorRecordatorios::default(),
     };
     let tarea = tokio::spawn(servir(listener, config, async {
         let _ = esperar.await;
@@ -543,6 +545,7 @@ async fn rechaza_escuchar_fuera_de_loopback_o_en_otro_puerto() {
         puerto,
         estaticos: Arc::new(DirEstaticos::new(tmp.path())),
         nucleo: None,
+        emisor: chambapp_server::EmisorRecordatorios::default(),
     };
     let publico = tokio::net::TcpListener::bind(("0.0.0.0", 0)).await.unwrap();
     let puerto = publico.local_addr().unwrap().port();

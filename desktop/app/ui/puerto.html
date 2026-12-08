@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Chambapp: elegir puerto</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="puerto.css" />
+  </head>
+  <body>
+    <main>
+      <h1>El puerto <span id="actual">47800</span> no está disponible</h1>
+      <p id="motivo"></p>
+      <p class="aviso">
+        Cambiar de puerto cambia el <strong>origen</strong> de la app: el navegador y la ventana
+        guardan sus datos locales (<code>localStorage</code>) por origen, así que se perderán los
+        ajustes guardados en el origen anterior y las intenciones pendientes. Los datos de
+        Chambapp (la base) no se tocan. La extensión del navegador usa el puerto 47800 por
+        defecto.
+      </p>
+      <form id="formulario">
+        <label for="puerto">Puerto nuevo (1024 a 65535)</label>
+        <input id="puerto" type="number" min="1024" max="65535" step="1" required />
+        <p id="error" role="alert"></p>
+        <div class="botones">
+          <button type="button" id="cancelar">Salir</button>
+          <button type="submit" id="aceptar">Usar este puerto</button>
+        </div>
+      </form>
+    </main>
+    <script src="puerto.js"></script>
+  </body>
+</html>

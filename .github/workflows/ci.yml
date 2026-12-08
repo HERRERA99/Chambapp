@@ -201,6 +201,34 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
 
+  desktop-build:
+    name: Escritorio (app con el dist/ real, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Dependencias del sistema (Tauri, solo Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
+      - name: Instalar la versión de Rust fijada en rust-toolchain.toml
+        working-directory: desktop
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: desktop
+      - name: Web local (dist/ con la extensión y BUILD-DIGEST.txt)
+        run: node tools/build-local-web.mjs
+      - name: Compilar la app y el servidor con el dist/ incrustado
+        working-directory: desktop
+        run: cargo build --release -p chambapp-desktop -p chambapp-servidor-cli --features chambapp-desktop/incrustar,chambapp-desktop/custom-protocol,chambapp-servidor-cli/incrustar
+
   desktop-seguridad:
     name: Escritorio (cargo-deny y cargo-audit)
     runs-on: ubuntu-latest
@@ -231,6 +259,7 @@ jobs:
         secrets,
         actionlint,
         desktop,
+        desktop-build,
         desktop-seguridad,
       ]
     runs-on: ubuntu-latest
