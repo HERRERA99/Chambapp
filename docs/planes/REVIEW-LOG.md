@@ -397,3 +397,31 @@ Result: scratchpad claudex/i1/claudex-9hitji39/result.json. All 6 accepted and f
 
 ## Inspection 2 — fresh Codex session — FAILED (operational)
 Codex usage limit reached (resets 2026-11-10 00:41). Not a verdict. Fix-round-1 edits (I01–I06) are therefore NOT independently inspected yet; host proof checks rerun and pass.
+
+# PLAN-16 — Chambapp escritorio en Rust (revisión del plan)
+
+- Fecha: 2026-12-08
+- Host/planificador: Claude Code (Opus 5.5). Revisor del plan: Codex (CLI 0.164.0, modelo por defecto de su CLI, sin override). Builder previsto: Claude. Inspector final: Codex (sesión nueva).
+- Plan: docs/planes/PLAN-16.md (anexo docs/planes/PLAN-16-inventario.md). Modo: review. Rondas máx.: 5.
+- Autorización: solo planificar; no se autoriza construir, commit ni push.
+
+## Ronda 1 — Codex — FALLIDA (operativa)
+Resultado: scratchpad/p16r1/claudex-zq3lvvu2/result.json (fuera del repo). Plan sha256 d11f0e28…4cb730.
+- La CLI usa el modelo de `~/.codex/config.toml` (`gpt-6.2-sol`) y la API respondió 400 `model_not_found`: «not supported when using Codex with a ChatGPT account». No cuenta como revisión ni consume ronda. Pendiente de que el usuario elija modelo.
+
+## Ronda 1 (reintento) — Codex — REVISE
+Resultado: scratchpad/p16r1b/claudex-qmjpva9i/result.json (fuera del repo). CLI de la app de Codex 0.174.0-alpha.17 (la del PATH, 0.164.0, no conoce el modelo). Modelo pedido y efectivo: gpt-6.2-sol (high), sandbox read-only. Plan sha256 d11f0e28…4cb730. 318 s.
+- P16-01 (high) el puente de la extensión no llega a la ventana de Tauri → Odoo desactivado. ACEPTADO → S6 ampliada, "Abrir en el navegador", D9.
+- P16-02 (high) notas_cifrado_obligatorio aplicado al importar rechazaría copias válidas. ACEPTADO → reglas de restauración propias + escenario.
+- P16-03 (high) copiar chambapp.db sin el -wal pierde filas. ACEPTADO → API de copia de SQLite verificada + caso de recuperación.
+- P16-04 (medium) carrera generación/restauración y dueño de la base entre app y CLI. ACEPTADO → generación dentro de la transacción, cerrojo de fichero, casos de carrera.
+- P16-05 (medium) un script común no garantiza bytes idénticos. ACEPTADO → un dist/ de release con digest.
+- P16-06 (medium) copia_estado necesario desde la primera lectura. ACEPTADO → PR 2/PR 3.
+- P16-07 (medium) maybeSingle no usa Accept de objeto. ACEPTADO.
+- P16-08 (medium) faltaban 5 lecturas del MCP y páginas de 1000. ACEPTADO.
+- P16-09 (medium) errores inalcanzables y de restauración no listados. ACEPTADO → clasificación HTTP/fixture/inalcanzable.
+- P16-10 (medium) crear_parte con Odoo omitido. ACEPTADO.
+- P16-11 (medium) ausencias admite escrituras REST en Docker. ACEPTADO → D10, diferencias aceptadas documentadas.
+- P16-12 (medium) chambapp-servidor sin paquete definido. ACEPTADO.
+- P16-13 (low) nombres duplicados de proyecto son válidos. ACEPTADO.
+Plan revisado sha256 a41c4927…09fe71.

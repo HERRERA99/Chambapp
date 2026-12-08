@@ -14,3 +14,7 @@ extension/.signed-cache/
 test-results/
 playwright-report/
 blob-report/
+
+# Restos del prototipo Electron (PLAN-16, D8)
+/desktop.electron-old/
+/desktop/release*/
