@@ -132,7 +132,7 @@ fn rpc(bd: &BaseDatos, p: &PeticionRest<'_>, funcion: &str) -> Result<Respuesta,
     {
         return llamar_accion(bd, p, rpc_accion.ejecutar);
     }
-    // TODO(hitos 5-6): _notas, _notas_tarea, _credenciales, _boveda y las copias.
+    // TODO(hito 6): las copias (`chambapp_copia_exportar` / `_importar`).
     let mut error = ErrorRest::funcion_inexistente(funcion, &argumentos);
     if RPC_ACCION.iter().any(|r| r.nombre == funcion) {
         // PostgREST sugiere la firma real cuando el nombre existe con otros argumentos.
@@ -157,7 +157,7 @@ struct RpcAccion {
     ejecutar: EjecutarAccion,
 }
 
-const RPC_ACCION: [RpcAccion; 4] = [
+const RPC_ACCION: [RpcAccion; 8] = [
     RpcAccion {
         nombre: "chambapp_operar",
         ejecutar: chambapp_core::rpc::operar::operar,
@@ -173,6 +173,22 @@ const RPC_ACCION: [RpcAccion; 4] = [
     RpcAccion {
         nombre: "chambapp_calendario",
         ejecutar: chambapp_core::rpc::calendario::calendario,
+    },
+    RpcAccion {
+        nombre: "chambapp_boveda",
+        ejecutar: chambapp_core::rpc::boveda::boveda,
+    },
+    RpcAccion {
+        nombre: "chambapp_notas",
+        ejecutar: chambapp_core::rpc::notas::notas,
+    },
+    RpcAccion {
+        nombre: "chambapp_notas_tarea",
+        ejecutar: chambapp_core::rpc::notas::notas_tarea,
+    },
+    RpcAccion {
+        nombre: "chambapp_credenciales",
+        ejecutar: chambapp_core::rpc::credenciales::credenciales,
     },
 ];
 

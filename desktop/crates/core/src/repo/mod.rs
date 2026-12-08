@@ -11,11 +11,14 @@
 //! (`Failing row contains (...)`).
 
 pub mod ausencias;
+pub mod bovedas;
 pub mod configuraciones;
+pub mod credenciales;
 pub mod descansos;
 pub mod fichajes;
 pub mod imputaciones_odoo;
 pub mod jornadas;
+pub mod notas;
 pub mod operaciones;
 pub mod partes;
 pub mod perfiles;
@@ -279,7 +282,9 @@ fn json_de(tipo: Tipo, v: &Valor) -> Value {
         (Tipo::Ts, Valor::Entero(n)) => {
             formatear_timestamptz(*n).map_or(Value::Null, Value::String)
         }
-        (Tipo::Json, Valor::Texto(t)) => serde_json::from_str(t).unwrap_or(Value::Null),
+        (Tipo::Json | Tipo::ArrUuid, Valor::Texto(t)) => {
+            serde_json::from_str(t).unwrap_or(Value::Null)
+        }
         (_, Valor::Entero(n)) => Value::from(*n),
         (_, Valor::Texto(t)) => Value::String(t.clone()),
     }

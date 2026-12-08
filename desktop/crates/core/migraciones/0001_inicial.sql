@@ -271,7 +271,7 @@ CREATE TABLE bovedas (
   actualizado_en INTEGER NOT NULL,
   version INTEGER NOT NULL DEFAULT 1,
   CONSTRAINT bovedas_pkey PRIMARY KEY (usuario_id),
-  -- TODO(hito 5): formato (regex) de `sal` y `clave_envuelta` en Rust; aquí solo la longitud.
+  -- hito 5: el formato (regex) de `sal` y `clave_envuelta` lo comprueba `repo::bovedas` en Rust; aquí solo la longitud.
   CONSTRAINT bovedas_clave_envuelta_check CHECK (length(clave_envuelta) <= 200),
   CONSTRAINT bovedas_iteraciones_check CHECK (iteraciones >= 100000 AND iteraciones <= 10000000),
   CONSTRAINT bovedas_version_check CHECK (version > 0),
@@ -291,7 +291,7 @@ CREATE TABLE notas (
   CONSTRAINT notas_pkey PRIMARY KEY (id),
   CONSTRAINT notas_id_usuario_id_key UNIQUE (id, usuario_id),
   CONSTRAINT notas_contenido_md_check CHECK (length(CAST(contenido_md AS BLOB)) <= 1000000),
-  -- TODO(hito 5): el formato (regex) de `cifrado` se valida en Rust; aquí el resto de la regla.
+  -- hito 5: el formato (regex) de `cifrado` lo valida `repo::notas` en Rust; aquí el resto de la regla.
   CONSTRAINT notas_contenido_o_cifrado CHECK (
     (cifrado IS NULL AND boveda_generacion IS NULL AND length(trim(titulo)) >= 1 AND length(trim(titulo)) <= 200)
     OR (cifrado IS NOT NULL AND boveda_generacion IS NOT NULL AND titulo = '' AND contenido_md = ''
@@ -332,7 +332,7 @@ CREATE TABLE credenciales (
   version INTEGER NOT NULL DEFAULT 1,
   CONSTRAINT credenciales_pkey PRIMARY KEY (id),
   CONSTRAINT credenciales_id_usuario_id_key UNIQUE (id, usuario_id),
-  -- TODO(hito 5): el formato (regex) de `cifrado` se valida en Rust; aquí solo el tamaño.
+  -- hito 5: el formato (regex) de `cifrado` lo valida `repo::credenciales` en Rust; aquí solo el tamaño.
   CONSTRAINT credenciales_cifrado_check CHECK (length(CAST(cifrado AS BLOB)) <= 262144),
   CONSTRAINT credenciales_version_check CHECK (version > 0),
   CONSTRAINT credenciales_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES perfiles (id) ON DELETE CASCADE

@@ -2,7 +2,7 @@
 
 La edición local de Chambapp sin Docker: un único proceso Rust que sirve la web local, la API REST
 compatible con PostgREST y el MCP, con los datos en SQLite. Es el trabajo de
-[PLAN-16](../docs/planes/PLAN-16.md); este directorio contiene los **hitos 1 a 3** (esqueleto; esquema SQLite, migraciones y
+[PLAN-16](../docs/planes/PLAN-16.md); este directorio contiene los **hitos 1 a 5** (esqueleto; esquema SQLite, migraciones y
 lecturas REST; `chambapp_operar` con el marco de escritura). La especificación de comportamiento es la edición Docker (`docker/`).
 
 ## Crates (`crates/`)
@@ -94,6 +94,32 @@ con `ctx.encolar_*`) -> `COMMIT` duradero -> solo entonces se responde.
   las violaciones de restricción de `ausencias` salen **sin `details`** (RLS + invoker en Postgres);
   `22008` por mes fuera de rango lleva el `hint` del `datestyle`; los reintentos de descansos solo comparan el
   intervalo (no la nota).
+
+## Bóveda, notas, notas de tarea y credenciales (hito 5)
+
+- **`chambapp_boveda`** (`crear_boveda`, `cambiar_clave`, `restablecer_boveda`; `core/src/rpc/boveda.rs`, repo
+  `bovedas`), **`chambapp_notas`** (`guardar_nota`, `eliminar_nota`), **`chambapp_notas_tarea`**
+  (`guardar_notas_tarea`; `core/src/rpc/notas.rs`, repo `notas` con `nota_proyectos` y `nota_tareas`) y
+  **`chambapp_credenciales`** (`guardar_credencial`, `eliminar_credencial`; repo `credenciales`). Se enrutan en
+  `chambapp-rest` con la firma `(p_accion, p_datos)`. El servidor **nunca descifra**: guarda y devuelve el sobre
+  `v1.<iv>.<datos>` que cifra la app; solo comprueba el formato (`validar::cifrado`: `^v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22,}$`),
+  los máximos (bóveda 200 octetos, credencial 262144, nota cifrada 1 400 000, nota en claro 1 000 000), la sal
+  (22 caracteres) y las iteraciones (100 000-10 000 000).
+- **Triggers** (`validar::enlaces`): `notas_cifrado_obligatorio` es de **solo escritura** (lo ejecutan `repo::notas::insertar/actualizar`;
+  las notas en claro ya guardadas conviven con la bóveda y solo se rechazan al volver a escribirlas, y la importación de
+  copias del hito 6 no lo aplicará); `enlace_propio` (`ENLACE_AJENO`) en `nota_proyectos`, `nota_tareas` y
+  `credenciales`; `actualizar_version_nota` (`repo::notas::version_nota`, también para credenciales). Los `CHECK` con
+  regex (`bovedas_sal_check`, `bovedas_clave_envuelta_check`, `notas_contenido_o_cifrado`, `credenciales_cifrado_check`)
+  se comprueban en Rust con el nombre de Postgres.
+- Rarezas conservadas: en `chambapp_notas`, `chambapp_credenciales` y `chambapp_boveda` el `id`/`generacion` se valida
+  **antes** que la acción (acción desconocida + id inválido = `*_DATOS_INVALIDOS`); `p_accion` nulo en `chambapp_boveda` no da
+  `ACCION_NO_ADMITIDA`, sigue por `cambiar_clave`; `p_datos ? 'cifrado'` (aunque valga `null`) elige la rama cifrada;
+  vínculos ordenados y sin repetidos, ids desconocidos admitidos (proyectos y tareas que viven en el navegador) y
+  ajenos o borrados rechazados; un reintento solo devuelve la fila guardada si es idéntico (`NOTA_ID_REUTILIZADO`,
+  `CREDENCIAL_ID_REUTILIZADO`; `crear_boveda` idéntica devuelve la bóveda, distinta `BOVEDA_EXISTENTE`);
+  `restablecer_boveda` borra credenciales, notas cifradas y bóveda y comprueba `confirmacion` antes que la generación;
+  `guardar_notas_tarea` valida la lista (<= 200, `texto` 1-4000 caracteres) **después** de la acción y **antes** de buscar la tarea.
+- Pruebas: `crates/rest/tests/boveda_notas.rs` (50 pruebas por acción y por código de error); conformidad c04, d03 y d04.
 
 ## Esquema, migraciones y datos (hito 2)
 
