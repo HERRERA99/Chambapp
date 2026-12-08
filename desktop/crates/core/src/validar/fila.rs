@@ -125,6 +125,20 @@ pub fn tarea(ctx: &Ctx<'_>, antigua: Option<&Fila>, nueva: &mut Fila) -> Result<
     Ok(())
 }
 
+/// `chambapp_private.validar_fichaje` (BEFORE INSERT/UPDATE de `fichajes`): identidad inmutable,
+/// fichaje borrado, versión y marcas de tiempo, e `INTERVALO_REAL_FUTURO` mientras no esté borrado.
+pub fn fichaje(ctx: &Ctx<'_>, antigua: Option<&Fila>, nueva: &mut Fila) -> Result<(), ErrorRpc> {
+    comun(ctx, false, antigua, nueva, true)?;
+    let ahora = ctx.ahora();
+    if nueva.es_nulo("eliminado_en")
+        && (nueva.entero("inicio_en").is_some_and(|i| i > ahora)
+            || nueva.entero("fin_en").is_some_and(|f| f > ahora))
+    {
+        return exc("INTERVALO_REAL_FUTURO");
+    }
+    Ok(())
+}
+
 type Padre = (Option<i64>, Option<i64>, Option<i64>, Option<i64>);
 
 /// `validar_fila` sobre `partes_horas`.

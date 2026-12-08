@@ -83,3 +83,13 @@ pub fn borrar_si_huerfana(ctx: &Ctx<'_>, id: &str) -> Result<(), ErrorRpc> {
     )?;
     Ok(())
 }
+
+/// `select * from imputaciones_odoo where id = ? and usuario_id = ?`.
+pub fn obtener(ctx: &Ctx<'_>, id: &str, usuario: &str) -> Result<Option<Fila>, ErrorRpc> {
+    Fila::leer(
+        ctx.tx,
+        relacion("imputaciones_odoo").expect("imputaciones_odoo"),
+        "WHERE id = ? AND usuario_id = ?",
+        &[Valor::texto(id), Valor::texto(usuario)],
+    )
+}

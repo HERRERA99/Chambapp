@@ -10,7 +10,10 @@
 //! ([`crate::catalogo`]), con salida JSON (`to_jsonb`) y texto de registro de Postgres
 //! (`Failing row contains (...)`).
 
+pub mod ausencias;
 pub mod configuraciones;
+pub mod descansos;
+pub mod fichajes;
 pub mod imputaciones_odoo;
 pub mod jornadas;
 pub mod operaciones;

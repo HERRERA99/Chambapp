@@ -18,6 +18,7 @@ pub(crate) fn dia_de(micros: i64, zona: &str) -> Result<String, ErrorRpc> {
     fecha_local(micros, zona).ok_or_else(|| ErrorRpc::Tipo {
         code: "22008",
         mensaje: "timestamp out of range".into(),
+        pista: None,
     })
 }
 

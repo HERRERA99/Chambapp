@@ -23,12 +23,14 @@ fn dias_de(datos: &Value) -> Result<Vec<Option<i64>>, ErrorRpc> {
             return Err(ErrorRpc::Tipo {
                 code: "22023",
                 mensaje: "cannot extract elements from an object".into(),
+                pista: None,
             });
         }
         Some(_) => {
             return Err(ErrorRpc::Tipo {
                 code: "22023",
                 mensaje: "cannot extract elements from a scalar".into(),
+                pista: None,
             });
         }
     };

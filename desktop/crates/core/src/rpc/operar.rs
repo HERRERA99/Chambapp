@@ -1,6 +1,6 @@
 //! `chambapp_operar` -> `chambapp_private.operar` -> `operar_legacy`.
 //!
-//! Despacho (el de `operar`): las acciones de fichajes son del hito 4; `crear_tarea` y
+//! Despacho (el de `operar`): las acciones de fichajes ([`fichajes`]); `crear_tarea` y
 //! `editar_tarea` las resuelve el propio `operar` (con `odoo_id` / `odoo_url`; las versiones de
 //! `operar_legacy` son código inalcanzable por esta vía y no se portan); el resto pasa a
 //! `operar_legacy`.
@@ -14,9 +14,9 @@ use crate::pg::tiene;
 use crate::repo::{Fila, operaciones, perfiles};
 use crate::rpc::args::uuid_de;
 use crate::rpc::error::ErrorRpc;
-use crate::rpc::{cronometro, eliminar, partes, perfil, proyectos, semana, tareas};
+use crate::rpc::{cronometro, eliminar, fichajes, partes, perfil, proyectos, semana, tareas};
 
-/// Acciones de fichajes de `operar` (hito 4).
+/// Acciones de fichajes de `operar` (las resuelve el propio `operar`, no `operar_legacy`).
 const ACCIONES_FICHAJES: [&str; 5] = [
     "fichar_entrada",
     "fichar_salida",
@@ -49,13 +49,8 @@ pub fn ejecutar(
         return Err(ErrorRpc::excepcion("DATOS_INVALIDOS"));
     };
     let perfil = perfiles::bloquear(ctx)?;
-    if accion.is_some_and(|a| ACCIONES_FICHAJES.contains(&a)) {
-        // TODO(hito 4): fichar_entrada, fichar_salida, crear/editar/eliminar_fichaje
-        // (`operar`, `validar_fichaje`, `operaciones_fichajes`).
-        return Err(ErrorRpc::NoImplementada(format!(
-            "ACCION_NO_IMPLEMENTADA: TODO(hito 4) la acción {} (fichajes) aún no está portada al escritorio",
-            accion.unwrap_or_default()
-        )));
+    if let Some(a) = accion.filter(|a| ACCIONES_FICHAJES.contains(a)) {
+        return fichajes::ejecutar(ctx, &perfil, a, datos);
     }
     match accion {
         Some("crear_tarea") => tareas::crear(ctx, datos),

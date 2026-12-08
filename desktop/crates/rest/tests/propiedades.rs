@@ -41,6 +41,54 @@ proptest! {
     }
 }
 
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(24))]
+
+    /// Un fichaje (`crear_fichaje`) se acepta si y solo si no solapa con ninguno aceptado.
+    #[test]
+    fn solapes_de_fichajes_como_el_modelo(intervalos in proptest::collection::vec((0i64..200, 1i64..30), 1..12)) {
+        let b = banco();
+        con(&b, json!({}));
+        let base = 1_780_000_000i64;
+        let mut aceptados: Vec<(i64, i64)> = Vec::new();
+        for (n, (ini, dur)) in intervalos.into_iter().enumerate() {
+            let (i, f) = (base + ini * 60, base + (ini + dur) * 60);
+            let esperado = aceptados.iter().all(|&(a, c)| f <= a || c <= i);
+            let r = operar(&b, "crear_fichaje", json!({
+                "id": uuid(100 + n as u64), "inicio_en": chrono_iso(i), "fin_en": chrono_iso(f)}));
+            if esperado {
+                prop_assert_eq!(r.estado, 200, "{}", r.json);
+                aceptados.push((i, f));
+            } else {
+                prop_assert_eq!(r.estado, 400);
+                prop_assert_eq!(&r.json["code"], "23P01");
+            }
+        }
+    }
+
+    /// Un descanso se acepta si y solo si no solapa con ninguno aceptado (`DESCANSOS_SOLAPADOS`).
+    #[test]
+    fn solapes_de_descansos_como_el_modelo(intervalos in proptest::collection::vec((0i64..200, 1i64..30), 1..12)) {
+        let b = banco();
+        con(&b, json!({}));
+        let base = 1_780_000_000i64;
+        let mut aceptados: Vec<(i64, i64)> = Vec::new();
+        for (n, (ini, dur)) in intervalos.into_iter().enumerate() {
+            let (i, f) = (base + ini * 60, base + (ini + dur) * 60);
+            let esperado = aceptados.iter().all(|&(a, c)| f <= a || c <= i);
+            let r = descansos(&b, "guardar_descanso", json!({
+                "id": uuid(100 + n as u64), "inicio_en": chrono_iso(i), "fin_en": chrono_iso(f)}));
+            if esperado {
+                prop_assert_eq!(r.estado, 200, "{}", r.json);
+                aceptados.push((i, f));
+            } else {
+                prop_assert_eq!(r.estado, 400);
+                prop_assert_eq!(&r.json["message"], "DESCANSOS_SOLAPADOS");
+            }
+        }
+    }
+}
+
 fn chrono_iso(segundos: i64) -> String {
     let dias = segundos.div_euclid(86_400);
     let resto = segundos.rem_euclid(86_400);

@@ -19,18 +19,28 @@ pub fn uuid(n: u64) -> String {
 
 pub struct Banco {
     pub bd: BaseDatos,
+    /// Reloj de la base: `reloj.avanzar(µs)` / `reloj.fijar(µs)` mueven el "ahora" del servidor.
+    pub reloj: Arc<RelojFijo>,
     _tmp: tempfile::TempDir,
 }
 
+/// Instante inicial del reloj de las pruebas (2027-01-15T08:00:00Z).
+pub const AHORA_MICROS: i64 = 1_800_000_000_000_000;
+
 pub fn banco() -> Banco {
     let tmp = tempfile::tempdir().unwrap();
+    let reloj = Arc::new(RelojFijo::nuevo(AHORA_MICROS));
     let bd = BaseDatos::abrir_en(
         &tmp.path().join("chambapp.db"),
-        Arc::new(RelojFijo::nuevo(1_800_000_000_000_000)),
+        reloj.clone(),
         Arc::new(GeneradorSecuencial::desde(1)),
     )
     .unwrap();
-    Banco { bd, _tmp: tmp }
+    Banco {
+        bd,
+        reloj,
+        _tmp: tmp,
+    }
 }
 
 /// Copia con el perfil por defecto y las filas dadas (claves sin `public.`).
@@ -184,6 +194,35 @@ pub fn operar(b: &Banco, accion: &str, datos: Value) -> Resp {
         Some(&generacion),
         &json!({"p_accion": accion, "p_datos": datos}).to_string(),
     )
+}
+
+/// `POST /rest/v1/rpc/<funcion>` con `{p_accion, p_datos}` y la generación vigente.
+pub fn rpc(b: &Banco, funcion: &str, accion: Value, datos: Value) -> Resp {
+    let generacion = b.bd.copia_estado().unwrap().generacion;
+    pedir_con_generacion(
+        b,
+        "POST",
+        &format!("rpc/{funcion}"),
+        "",
+        None,
+        Some(&generacion),
+        &json!({"p_accion": accion, "p_datos": datos}).to_string(),
+    )
+}
+
+/// `chambapp_descansos`.
+pub fn descansos(b: &Banco, accion: &str, datos: Value) -> Resp {
+    rpc(b, "chambapp_descansos", json!(accion), datos)
+}
+
+/// `chambapp_calendario`.
+pub fn calendario(b: &Banco, accion: &str, datos: Value) -> Resp {
+    rpc(b, "chambapp_calendario", json!(accion), datos)
+}
+
+/// `chambapp_imputaciones`.
+pub fn imputaciones(b: &Banco, accion: &str, datos: Value) -> Resp {
+    rpc(b, "chambapp_imputaciones", json!(accion), datos)
 }
 
 /// Comprueba un error `raise exception` (400 `P0001`) con su código en `message`.

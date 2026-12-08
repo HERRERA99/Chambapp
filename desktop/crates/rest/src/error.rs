@@ -175,7 +175,7 @@ impl ErrorRest {
             code,
             message: e.mensaje(),
             details: e.detalle(),
-            hint: None,
+            hint: e.pista(),
         }
     }
 

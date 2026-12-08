@@ -65,3 +65,63 @@ pub fn registrar(
     )?;
     Ok(())
 }
+
+/// Una operación de fichajes registrada (`chambapp_private.operaciones_fichajes`).
+#[derive(Debug, Clone)]
+pub struct OperacionFichaje {
+    /// `p_datos` de la primera llamada.
+    pub parametros: Value,
+    /// Respuesta que se devolvió.
+    pub resultado: Value,
+}
+
+/// `select * from operaciones_fichajes where usuario_id = u and fichaje_id = ? and tipo = ?
+/// and version_solicitada = ?`.
+pub fn buscar_fichaje(
+    ctx: &Ctx<'_>,
+    usuario: &str,
+    fichaje_id: &str,
+    tipo: &str,
+    version: i64,
+) -> Result<Option<OperacionFichaje>, ErrorRpc> {
+    let fila: Option<(String, String)> = ctx
+        .tx
+        .query_row(
+            "SELECT parametros, resultado FROM privado_operaciones_fichajes
+             WHERE usuario_id = ?1 AND fichaje_id = ?2 AND tipo = ?3 AND version_solicitada = ?4",
+            (usuario, fichaje_id, tipo, version),
+            |f| Ok((f.get(0)?, f.get(1)?)),
+        )
+        .optional()?;
+    Ok(fila.map(|(p, r)| OperacionFichaje {
+        parametros: serde_json::from_str(&p).unwrap_or(Value::Null),
+        resultado: serde_json::from_str(&r).unwrap_or(Value::Null),
+    }))
+}
+
+/// `insert into operaciones_fichajes(usuario_id, fichaje_id, tipo, version_solicitada,
+/// parametros, resultado)`.
+pub fn registrar_fichaje(
+    ctx: &Ctx<'_>,
+    usuario: &str,
+    fichaje_id: &str,
+    tipo: &str,
+    version: i64,
+    parametros: &Value,
+    resultado: &Value,
+) -> Result<(), ErrorRpc> {
+    ctx.tx.execute(
+        "INSERT INTO privado_operaciones_fichajes(usuario_id, fichaje_id, tipo, version_solicitada, parametros, resultado, creado_en)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        (
+            usuario,
+            fichaje_id,
+            tipo,
+            version,
+            jsonb::texto(parametros),
+            jsonb::texto(resultado),
+            ctx.ahora(),
+        ),
+    )?;
+    Ok(())
+}

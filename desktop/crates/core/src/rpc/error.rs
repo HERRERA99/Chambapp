@@ -19,6 +19,8 @@ pub enum ErrorRpc {
         code: &'static str,
         /// Mensaje de Postgres.
         mensaje: String,
+        /// `hint` de Postgres (`Perhaps you need a different "datestyle" setting.`).
+        pista: Option<&'static str>,
     },
     /// Acción reconocida pero aún sin portar. `TODO(hito 4)`: los fichajes de `operar`.
     NoImplementada(String),
@@ -121,12 +123,32 @@ impl ErrorRpc {
         }
     }
 
+    /// `hint` del cuerpo.
+    #[must_use]
+    pub fn pista(&self) -> Option<String> {
+        match self {
+            Self::Tipo { pista, .. } => pista.map(str::to_owned),
+            _ => None,
+        }
+    }
+
     /// `details` del cuerpo.
     #[must_use]
     pub fn detalle(&self) -> Option<String> {
         match self {
             Self::Restriccion(v) => v.detalle.clone(),
             _ => None,
+        }
+    }
+
+    /// Quita el `details` de una violación de restricción: Postgres no lo emite cuando la
+    /// tabla tiene seguridad por filas y la función se ejecuta con el rol del llamante
+    /// (`ausencias` en `chambapp_calendario`).
+    #[must_use]
+    pub fn sin_detalle(self) -> Self {
+        match self {
+            Self::Restriccion(v) => Self::Restriccion(Violacion { detalle: None, ..v }),
+            otro => otro,
         }
     }
 

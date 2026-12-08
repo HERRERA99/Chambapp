@@ -243,22 +243,6 @@ fn cronometro_idempotente_y_consultas() {
 }
 
 #[test]
-fn fichajes_son_del_hito_4() {
-    let b = base();
-    for a in [
-        "fichar_entrada",
-        "fichar_salida",
-        "crear_fichaje",
-        "editar_fichaje",
-        "eliminar_fichaje",
-    ] {
-        let r = operar(&b, a, json!({"id": uuid(1)}));
-        assert_eq!(r.estado, 501, "{a}");
-        assert!(r.json["message"].as_str().unwrap().contains("TODO(hito 4)"));
-    }
-}
-
-#[test]
 fn semana_y_configuracion() {
     let b = banco();
     let c = operar(

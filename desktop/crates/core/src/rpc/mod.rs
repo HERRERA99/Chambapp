@@ -6,9 +6,13 @@
 //! (más `eliminar`, las tres bajas con cascada).
 
 pub mod args;
+pub mod calendario;
 mod cronometro;
+pub mod descansos;
 mod eliminar;
 pub mod error;
+mod fichajes;
+pub mod imputaciones;
 pub mod operar;
 mod partes;
 mod perfil;

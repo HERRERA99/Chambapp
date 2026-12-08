@@ -71,13 +71,29 @@ con `ctx.encolar_*`) -> `COMMIT` duradero -> solo entonces se responde.
 - **Errores** (`core/src/rpc/error.rs` -> `ErrorRest::de_rpc`): `raise exception` -> 400 `P0001` con el código en
   `message`; `42501` (perfil) -> 401; `23505`/`23503` -> 409; `23514`, `23502`, `23P01` y errores de tipo
   (`22P02`, `22007`, `22008`, `22003`, `22023`) -> 400, con el nombre de la restricción y `details` de Postgres.
-  Una acción reconocida pero sin portar (`fichar_*`, `*_fichaje`) -> 501 `CHAMBAPP501`, marcada `TODO(hito 4)`.
+  `ErrorRpc::NoImplementada` (501 `CHAMBAPP501`) queda para acciones reconocidas aún sin portar (ahora ninguna).
 - **Textos de Postgres**: `core/src/pg.rs` (conversiones `::uuid`, `::integer`, `::boolean`, `::date`,
   `::timestamptz`) y `core/src/jsonb.rs` (texto y orden de claves de `jsonb`, igualdad semántica).
 - **Para añadir una RPC**: función en `core/src/rpc/<modulo>.rs` que recibe `&Ctx` y solo escribe vía `repo::*`;
   se enruta desde `chambapp-rest` y se llama con `escribir_rpc`. Pruebas: `crates/rest/tests/operar*.rs` y
   `propiedades.rs`; conformidad: `node tools/conformance/run.mjs --contra rust:./desktop/target/debug/chambapp-servidor.exe --categoria c`
   (binario con `--features fixtures`).
+
+## Fichajes, descansos, calendario e imputaciones (hito 4)
+
+- **`chambapp_operar`**: `fichar_entrada`, `fichar_salida`, `crear_fichaje`, `editar_fichaje` y `eliminar_fichaje`
+  (`core/src/rpc/fichajes.rs`, repositorio `repo/fichajes.rs`, `validar::fila::fichaje` = `validar_fichaje`,
+  idempotencia en `privado_operaciones_fichajes`). `EXCLUDE fichajes_usuario_id_tstzrange_excl` antes que el único
+  parcial `un_fichaje_abierto_por_usuario`: dos fichajes abiertos dan `23P01`, no `23505` (como Postgres).
+- **`chambapp_descansos`** (`guardar_descanso`, `eliminar_descanso`; `descansos_sin_solape`),
+  **`chambapp_calendario`** (`guardar_ausencia`, `eliminar_ausencia`, `sincronizar_festivos`; trigger
+  `ausencias_version`) y **`chambapp_imputaciones`** (`imputar_partes`, `deshacer_imputacion`; reutilizan
+  `sincronizar_/limpiar_imputacion_odoo` de `repo::partes`). Las tres se enrutan en `chambapp-rest` con la misma
+  firma `(p_accion, p_datos)` que `chambapp_operar`.
+- Rarezas conservadas: `chambapp_calendario` no bloquea el perfil y su mensaje `Ausencia no disponible` es literal;
+  las violaciones de restricción de `ausencias` salen **sin `details`** (RLS + invoker en Postgres);
+  `22008` por mes fuera de rango lleva el `hint` del `datestyle`; los reintentos de descansos solo comparan el
+  intervalo (no la nota).
 
 ## Esquema, migraciones y datos (hito 2)
 

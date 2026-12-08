@@ -126,25 +126,58 @@ fn rpc(bd: &BaseDatos, p: &PeticionRest<'_>, funcion: &str) -> Result<Respuesta,
             extra: Vec::new(),
         });
     }
-    if funcion == "chambapp_operar" && p.metodo == "POST" && argumentos_operar_validos(&argumentos)
+    if let Some(rpc_accion) = RPC_ACCION.iter().find(|r| r.nombre == funcion)
+        && p.metodo == "POST"
+        && argumentos_accion_validos(&argumentos)
     {
-        return operar(bd, p);
+        return llamar_accion(bd, p, rpc_accion.ejecutar);
     }
-    // TODO(hitos 4-6): _imputaciones, _notas, _notas_tarea, _credenciales, _boveda, _descansos,
-    // _calendario y las copias.
+    // TODO(hitos 5-6): _notas, _notas_tarea, _credenciales, _boveda y las copias.
     let mut error = ErrorRest::funcion_inexistente(funcion, &argumentos);
-    if funcion == "chambapp_operar" {
+    if RPC_ACCION.iter().any(|r| r.nombre == funcion) {
         // PostgREST sugiere la firma real cuando el nombre existe con otros argumentos.
-        error.hint = Some(
-            "Perhaps you meant to call the function public.chambapp_operar(p_accion, p_datos)"
-                .to_owned(),
-        );
+        error.hint = Some(format!(
+            "Perhaps you meant to call the function public.{funcion}(p_accion, p_datos)"
+        ));
     }
     Err(error)
 }
 
-/// `chambapp_operar(p_accion text, p_datos jsonb default '{}')`: `p_accion` obligatorio.
-fn argumentos_operar_validos(nombres: &[String]) -> bool {
+/// Cuerpo de una RPC `(p_accion, p_datos)`: núcleo de escritura con la generación y los datos.
+type EjecutarAccion = fn(
+    &BaseDatos,
+    Option<&str>,
+    Option<&str>,
+    Option<&serde_json::Value>,
+) -> Result<serde_json::Value, chambapp_core::rpc::ErrorRpc>;
+
+/// RPC públicas con la firma `(p_accion text, p_datos jsonb default '{}')`.
+struct RpcAccion {
+    nombre: &'static str,
+    ejecutar: EjecutarAccion,
+}
+
+const RPC_ACCION: [RpcAccion; 4] = [
+    RpcAccion {
+        nombre: "chambapp_operar",
+        ejecutar: chambapp_core::rpc::operar::operar,
+    },
+    RpcAccion {
+        nombre: "chambapp_imputaciones",
+        ejecutar: chambapp_core::rpc::imputaciones::imputaciones,
+    },
+    RpcAccion {
+        nombre: "chambapp_descansos",
+        ejecutar: chambapp_core::rpc::descansos::descansos,
+    },
+    RpcAccion {
+        nombre: "chambapp_calendario",
+        ejecutar: chambapp_core::rpc::calendario::calendario,
+    },
+];
+
+/// `(p_accion text, p_datos jsonb default '{}')`: `p_accion` obligatorio.
+fn argumentos_accion_validos(nombres: &[String]) -> bool {
     nombres.iter().any(|n| n == "p_accion")
         && nombres.iter().all(|n| n == "p_accion" || n == "p_datos")
 }
@@ -158,7 +191,11 @@ fn texto_accion(v: &serde_json::Value) -> Option<String> {
     }
 }
 
-fn operar(bd: &BaseDatos, p: &PeticionRest<'_>) -> Result<Respuesta, ErrorRest> {
+fn llamar_accion(
+    bd: &BaseDatos,
+    p: &PeticionRest<'_>,
+    ejecutar: EjecutarAccion,
+) -> Result<Respuesta, ErrorRest> {
     let cuerpo: serde_json::Value =
         serde_json::from_slice(p.cuerpo).map_err(|_| ErrorRest::json_invalido())?;
     let accion = cuerpo.get("p_accion").and_then(texto_accion);
@@ -167,9 +204,8 @@ fn operar(bd: &BaseDatos, p: &PeticionRest<'_>) -> Result<Respuesta, ErrorRest> 
         Some(serde_json::Value::Null) => None,
         Some(d) => Some(d.clone()),
     };
-    let resultado =
-        chambapp_core::rpc::operar::operar(bd, p.generacion, accion.as_deref(), datos.as_ref())
-            .map_err(|e| ErrorRest::de_rpc(&e))?;
+    let resultado = ejecutar(bd, p.generacion, accion.as_deref(), datos.as_ref())
+        .map_err(|e| ErrorRest::de_rpc(&e))?;
     Ok(Respuesta {
         estado: 200,
         content_type: respuesta::CONTENT_TYPE_JSON,

@@ -35,7 +35,26 @@ pub fn tiene(datos: &Value, clave: &str) -> bool {
 }
 
 fn tipo(code: &'static str, mensaje: String) -> ErrorRpc {
-    ErrorRpc::Tipo { code, mensaje }
+    ErrorRpc::Tipo {
+        code,
+        mensaje,
+        pista: None,
+    }
+}
+
+/// Error `22008` de una fecha: Postgres añade el `hint` del `datestyle` solo cuando se desborda
+/// el mes (`DTERR_MD_FIELD_OVERFLOW`), no el día.
+fn fuera_de_rango(texto: &str) -> ErrorRpc {
+    let t = texto.trim();
+    let mes_fuera = t
+        .get(5..7)
+        .and_then(|m| m.parse::<u32>().ok())
+        .is_some_and(|m| !(1..=12).contains(&m));
+    ErrorRpc::Tipo {
+        code: "22008",
+        mensaje: format!("date/time field value out of range: \"{texto}\""),
+        pista: mes_fuera.then_some("Perhaps you need a different \"datestyle\" setting."),
+    }
 }
 
 fn sintaxis(tipo_pg: &str, texto: &str) -> ErrorRpc {
@@ -156,10 +175,7 @@ pub fn a_fecha(texto: &str) -> Result<String, ErrorRpc> {
     let f = &t[..10];
     match chrono::NaiveDate::parse_from_str(f, "%Y-%m-%d") {
         Ok(d) => Ok(d.format("%Y-%m-%d").to_string()),
-        Err(_) => Err(tipo(
-            "22008",
-            format!("date/time field value out of range: \"{texto}\""),
-        )),
+        Err(_) => Err(fuera_de_rango(texto)),
     }
 }
 
@@ -179,10 +195,7 @@ pub fn a_timestamptz(texto: &str) -> Result<i64, ErrorRpc> {
             }
         });
     if forma_fecha && a_fecha(&t[..10]).is_err() {
-        return Err(tipo(
-            "22008",
-            format!("date/time field value out of range: \"{texto}\""),
-        ));
+        return Err(fuera_de_rango(texto));
     }
     Err(tipo(
         "22007",
