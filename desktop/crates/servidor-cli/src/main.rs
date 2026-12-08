@@ -4,8 +4,6 @@
 //! web local en `127.0.0.1:<puerto>`. Sirve para CI, pruebas extremo a extremo y
 //! entornos sin interfaz gráfica (por ejemplo WSL sin WSLg).
 
-mod config;
-
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -13,6 +11,7 @@ use anyhow::{Context, Result, bail};
 use chambapp_core::BaseDatos;
 use chambapp_core::datos::DirectorioDatos;
 use chambapp_core::reloj::{GeneradorAleatorio, RelojSistema};
+use chambapp_server::config;
 use chambapp_server::estaticos::{DirEstaticos, Estaticos};
 use chambapp_server::{ConfigServidor, enlazar, servir};
 use clap::Parser;
@@ -155,6 +154,7 @@ async fn main() -> Result<()> {
             puerto,
             estaticos,
             nucleo: Some(nucleo),
+            emisor: chambapp_server::EmisorRecordatorios::default(),
         },
         apagado,
     )

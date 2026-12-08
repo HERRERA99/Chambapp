@@ -17,6 +17,7 @@ struct Config {
 }
 
 /// Directorios estándar de la app (`None` si el sistema no tiene directorio personal).
+#[must_use]
 pub fn directorios_app() -> Option<ProjectDirs> {
     ProjectDirs::from("", "", "Chambapp")
 }
@@ -35,6 +36,23 @@ pub fn puerto_configurado(dir_config: Option<&Path>) -> Result<Option<u16>> {
     let config: Config = toml::from_str(&texto)
         .with_context(|| format!("{} no es un TOML válido", ruta.display()))?;
     Ok(config.puerto)
+}
+
+/// Guarda `puerto` en `config.toml` (lo crea si hace falta) conservando las demás claves.
+/// Lo usa la app cuando la persona elige otro puerto porque el configurado estaba ocupado.
+pub fn guardar_puerto(dir_config: &Path, puerto: u16) -> Result<()> {
+    fs::create_dir_all(dir_config)
+        .with_context(|| format!("no se puede crear {}", dir_config.display()))?;
+    let ruta = dir_config.join(NOMBRE_CONFIG);
+    let mut tabla: toml::Table = match fs::read_to_string(&ruta) {
+        Ok(t) => toml::from_str(&t)
+            .with_context(|| format!("{} no es un TOML válido", ruta.display()))?,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => toml::Table::new(),
+        Err(e) => return Err(e).with_context(|| format!("no se puede leer {}", ruta.display())),
+    };
+    tabla.insert("puerto".to_owned(), toml::Value::Integer(i64::from(puerto)));
+    fs::write(&ruta, toml::to_string(&tabla)?)
+        .with_context(|| format!("no se puede escribir {}", ruta.display()))
 }
 
 #[cfg(test)]
@@ -62,5 +80,27 @@ mod tests {
         assert_eq!(puerto_configurado(Some(tmp.path())).unwrap(), None);
         fs::write(tmp.path().join(NOMBRE_CONFIG), "puerto = \"x\"\n").unwrap();
         assert!(puerto_configurado(Some(tmp.path())).is_err());
+    }
+
+    #[test]
+    fn guardar_puerto_crea_y_conserva_otras_claves() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("nuevo");
+        guardar_puerto(&dir, 48000).unwrap();
+        assert_eq!(puerto_configurado(Some(&dir)).unwrap(), Some(48000));
+        fs::write(
+            dir.join(NOMBRE_CONFIG),
+            "otra = \"x\"
+puerto = 1
+",
+        )
+        .unwrap();
+        guardar_puerto(&dir, 48001).unwrap();
+        assert_eq!(puerto_configurado(Some(&dir)).unwrap(), Some(48001));
+        assert!(
+            fs::read_to_string(dir.join(NOMBRE_CONFIG))
+                .unwrap()
+                .contains("otra = \"x\"")
+        );
     }
 }

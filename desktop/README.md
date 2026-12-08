@@ -13,10 +13,10 @@ lecturas REST; `chambapp_operar` con el marco de escritura). La especificación 
 | `chambapp-permisos` | DACL del directorio de datos en Windows (comprobar y reparar); es el único crate con `unsafe` (aislado en `windows_impl.rs`) | — |
 | `chambapp-rest` | gramática PostgREST cerrada (§1.4), ejecución sobre las 16 tablas y las 8 vistas, `Content-Range`, `.single()`, errores con el cuerpo de PostgREST, RPC `chambapp_copia_estado` | `chambapp_operar` y los errores de escritura (hito 3); resto de RPC (hitos 4-6) |
 | `chambapp-mcp` | vacío documentado | el MCP portado a Rust, servido en `/mcp` |
-| `chambapp-server` | axum con **todas** las reglas de `docker/web/default.conf.template` (Host, Origin, cabeceras, CSP, límites, caché, SPA, `/downloads/`); `/rest/v1/*` se sirve desde el núcleo (`Authorization`/`apikey` se ignoran); `/mcp` responde 503 | enrutar `/mcp` |
+| `chambapp-server` | `config` (config.toml y directorios), `emisor` (estado «ventana capaz de notificar», D9), axum con **todas** las reglas de `docker/web/default.conf.template` (Host, Origin, cabeceras, CSP, límites, caché, SPA, `/downloads/`); `/rest/v1/*` se sirve desde el núcleo (`Authorization`/`apikey` se ignoran); `/mcp` responde 503 | enrutar `/mcp` |
 | `chambapp-servidor-cli` | binario `chambapp-servidor` (clap, `tracing`) | — |
 
-La app Tauri (`app/`) llega en la fase 2.
+La app Tauri (`app/`, crate `chambapp-desktop`, hito 7) se describe más abajo.
 
 ## Compilar y probar
 
@@ -145,3 +145,28 @@ foráneas y se rota la generación.
 `deny.toml` configura `cargo deny` (licencias compatibles con AGPL-3.0-or-later, avisos, orígenes solo
 crates.io). El CI (`.github/workflows/ci.yml`) ejecuta los jobs `desktop` (Windows y Ubuntu 22.04) y
 `desktop-seguridad` (`cargo deny check` y `cargo audit`).
+
+## App de escritorio (hito 7)
+
+`app/` es la app Tauri 2 (`chambapp-desktop`): toma el directorio de datos, arranca en proceso el
+servidor (`chambapp-server` con el `dist/` incrustado), abre una ventana a `http://127.0.0.1:<puerto>/`
+sin IPC expuesto a la página (solo el permiso de notificación, limitado a ese origen), bandeja,
+instancia única, autoarranque opcional y menú Ayuda. Documentación completa, con el diagrama de
+arquitectura: [`docs/escritorio/README.md`](../docs/escritorio/README.md).
+
+```sh
+node tools/build-local-web.mjs        # raíz: genera dist/ (app + extensión)
+cd desktop
+# desarrollo (sin incrustar): CHAMBAPP_DIST apunta al dist/
+CHAMBAPP_DIST=../dist cargo run -p chambapp-desktop
+# build real, con la web dentro del binario
+cargo build --release -p chambapp-desktop --features incrustar,custom-protocol
+```
+
+- `incrustar` no es una feature por defecto: así `cargo clippy/test --workspace` funcionan en CI sin `dist/`.
+- `custom-protocol` es obligatoria en las builds que se distribuyen (`cargo tauri build` la activa).
+- La configuración de Tauri está en `app/tauri.conf.json` (identificador `io.github.herrera99.chambapp`,
+  versión = la del `package.json` raíz; una prueba lo comprueba y `release-please` la actualiza). Updater
+  con clave pública de ejemplo hasta el hito 9. Iconos generados con
+  `npx @tauri-apps/cli icon public/brand/favicon.svg -o desktop/app/icons`.
+- El job `desktop-build` de CI compila la app con el `dist/` real en Windows y Ubuntu 22.04.

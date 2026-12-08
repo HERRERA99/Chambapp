@@ -31,6 +31,7 @@ fn entorno() -> Entorno {
         puerto: PUERTO,
         estaticos: Arc::new(DirEstaticos::new(tmp.path())),
         nucleo: Some(Arc::new(bd)),
+        emisor: chambapp_server::EmisorRecordatorios::default(),
     });
     Entorno { _tmp: tmp, router }
 }

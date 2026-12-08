@@ -20,6 +20,9 @@ use chambapp_rest::{PeticionRest, Respuesta};
 use tokio::net::TcpListener;
 use tower_http::limit::RequestBodyLimitLayer;
 
+use crate::emisor::{
+    CABECERA_EMISOR, EmisorRecordatorios, VALOR_EMISOR_ESCRITORIO, origen_de_extension,
+};
 use crate::estaticos::Estaticos;
 use crate::reglas;
 
@@ -32,6 +35,9 @@ pub struct ConfigServidor {
     pub estaticos: Arc<dyn Estaticos>,
     /// Núcleo de datos. Con `None`, `/rest/v1/*` responde 503 (como en el hito 1).
     pub nucleo: Option<Arc<BaseDatos>>,
+    /// Estado «ventana de escritorio capaz de notificar» (D9). Con el valor por defecto
+    /// (siempre apagado) la cabecera de emisor nunca se envía.
+    pub emisor: EmisorRecordatorios,
 }
 
 /// Errores de arranque del servidor.
@@ -92,6 +98,7 @@ struct Estado {
     puerto: u16,
     estaticos: Arc<dyn Estaticos>,
     nucleo: Option<Arc<BaseDatos>>,
+    emisor: EmisorRecordatorios,
 }
 
 /// Ruta ya normalizada (ver [`reglas::normalizar_ruta`]) de la petición.
@@ -108,6 +115,7 @@ pub fn construir_router(config: ConfigServidor) -> Router {
         puerto: config.puerto,
         estaticos: config.estaticos,
         nucleo: config.nucleo,
+        emisor: config.emisor,
     };
     Router::new()
         .fallback(despachar)
@@ -121,6 +129,10 @@ pub fn construir_router(config: ConfigServidor) -> Router {
             comprobar_host,
         ))
         .layer(middleware::from_fn(cabeceras_seguridad))
+        .layer(middleware::from_fn_with_state(
+            estado.clone(),
+            cabecera_emisor,
+        ))
         .with_state(estado)
 }
 
@@ -134,6 +146,25 @@ async fn cabeceras_seguridad(peticion: Request, siguiente: Next) -> Response {
     let cabeceras = respuesta.headers_mut();
     for (nombre, contenido) in reglas::CABECERAS_SEGURIDAD {
         cabeceras.insert(HeaderName::from_static(nombre), valor(contenido));
+    }
+    respuesta
+}
+
+/// D9: mientras una ventana de escritorio pueda notificar, todas las respuestas a peticiones
+/// con `Origin` de extensión (también 403 o 404) llevan `X-Chambapp-Emisor-Recordatorios`.
+async fn cabecera_emisor(
+    State(estado): State<Estado>,
+    peticion: Request,
+    siguiente: Next,
+) -> Response {
+    let de_extension =
+        origen_de_extension(peticion.headers().get(ORIGIN).and_then(|v| v.to_str().ok()));
+    let mut respuesta = siguiente.run(peticion).await;
+    if de_extension && estado.emisor.activo() {
+        respuesta.headers_mut().insert(
+            HeaderName::from_static(CABECERA_EMISOR),
+            valor(VALOR_EMISOR_ESCRITORIO),
+        );
     }
     respuesta
 }

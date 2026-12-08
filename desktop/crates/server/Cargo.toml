@@ -18,12 +18,16 @@ incrustar = ["dep:rust-embed"]
 [dependencies]
 chambapp-core.workspace = true
 chambapp-rest.workspace = true
+anyhow = "1.0.105"
 axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
+directories = "6.0.0"
 httpdate = "1.0.3"
 mime_guess = "2.0.5"
 rust-embed = { version = "8.14.0", optional = true }
+serde = { version = "1.0.229", features = ["derive"] }
 thiserror = "2.0.21"
 tokio = { version = "1.54.1", features = ["net", "rt", "macros", "sync"] }
+toml = "1.2.3"
 tower-http = { version = "0.7.1", default-features = false, features = ["limit"] }
 tracing = "0.1.44"
 
