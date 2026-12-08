@@ -14,7 +14,7 @@ use crate::rpc::error::ErrorRpc;
 use crate::validar::cifrado::sobre_valido;
 use crate::validar::enlaces;
 
-const NULABLES: &[&str] = &["cifrado", "boveda_generacion"];
+pub const NULABLES: &[&str] = &["cifrado", "boveda_generacion"];
 
 fn octetos(t: &str) -> usize {
     t.len()

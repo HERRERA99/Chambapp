@@ -15,7 +15,7 @@ use crate::repo::{
 use crate::rpc::error::ErrorRpc;
 use crate::validar;
 
-const NULABLES: &[&str] = &["fin_en", "eliminado_en"];
+pub const NULABLES: &[&str] = &["fin_en", "eliminado_en"];
 
 /// Restricciones `CHECK` de `fichajes`, por orden alfabético.
 pub const CHECKS: &[Comprobacion] = &[

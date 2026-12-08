@@ -10,7 +10,7 @@ use crate::repo::{
 };
 use crate::rpc::error::ErrorRpc;
 
-const CHECKS: &[Comprobacion] = &[Comprobacion {
+pub const CHECKS: &[Comprobacion] = &[Comprobacion {
     nombre: "imputaciones_odoo_estado_check",
     ok: |f| f.texto("estado").is_none_or(|e| e == "manual"),
 }];

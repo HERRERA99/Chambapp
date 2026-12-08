@@ -1,0 +1,28 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "ui-smoke",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "tools/ui-smoke",
+        "--config",
+        "tools/ui-smoke/vite.config.ts"
+      ],
+      "port": 5174
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "5173"
+      ],
+      "port": 5173
+    }
+  ]
+}

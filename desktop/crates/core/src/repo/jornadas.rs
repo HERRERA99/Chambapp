@@ -9,7 +9,7 @@ use crate::rpc::error::ErrorRpc;
 use crate::validar;
 use crate::validar::zona::{dia_iso, lunes_de};
 
-const NULABLES: &[&str] = &["configuracion_id", "notas"];
+pub const NULABLES: &[&str] = &["configuracion_id", "notas"];
 
 /// Restricciones `CHECK` de `jornadas`, por orden alfabético.
 pub const CHECKS: &[Comprobacion] = &[

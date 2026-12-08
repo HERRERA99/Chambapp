@@ -10,7 +10,7 @@ use crate::repo::{
 };
 use crate::rpc::error::ErrorRpc;
 
-const NULABLES: &[&str] = &["nota"];
+pub const NULABLES: &[&str] = &["nota"];
 
 /// 24 horas en microsegundos (`interval '24 hours'`).
 pub const VEINTICUATRO_HORAS: i64 = 86_400_000_000;

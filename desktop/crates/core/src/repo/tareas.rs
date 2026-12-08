@@ -10,7 +10,7 @@ use crate::rpc::error::ErrorRpc;
 use crate::validar;
 use crate::validar::odoo_url::{odoo_id_valido, odoo_url_valida};
 
-const NULABLES: &[&str] = &[
+pub const NULABLES: &[&str] = &[
     "descripcion",
     "estimacion_minutos",
     "archivado_en",

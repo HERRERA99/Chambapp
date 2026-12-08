@@ -13,7 +13,7 @@ use crate::repo::{
 };
 use crate::rpc::error::ErrorRpc;
 
-const NULABLES: &[&str] = &["ambito", "minutos"];
+pub const NULABLES: &[&str] = &["ambito", "minutos"];
 
 /// `ausencias_minutos_coherentes`.
 fn minutos_coherentes(f: &Fila) -> bool {

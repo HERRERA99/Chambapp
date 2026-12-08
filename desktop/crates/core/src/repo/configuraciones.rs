@@ -13,7 +13,7 @@ use crate::rpc::error::ErrorRpc;
 use crate::validar;
 use crate::validar::zona::dia_iso;
 
-const CHECKS_CONFIGURACION: &[Comprobacion] = &[
+pub const CHECKS_CONFIGURACION: &[Comprobacion] = &[
     Comprobacion {
         nombre: "configuraciones_semanales_minutos_semanales_check",
         ok: |f| f.entero("minutos_semanales").is_none_or(|n| n > 0),
@@ -27,7 +27,7 @@ const CHECKS_CONFIGURACION: &[Comprobacion] = &[
     },
 ];
 
-const CHECKS_DIA: &[Comprobacion] = &[
+pub const CHECKS_DIA: &[Comprobacion] = &[
     Comprobacion {
         nombre: "dias_configuracion_semanal_dia_semana_check",
         ok: |f| f.entero("dia_semana").is_none_or(|d| (1..=7).contains(&d)),

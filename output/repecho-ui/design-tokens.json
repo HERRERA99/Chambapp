@@ -1,0 +1,39 @@
+{
+  "name": "REPECHO Dark Red",
+  "version": 1,
+  "colors": {
+    "background": "#0B0D10",
+    "surface": "#15191F",
+    "border": "#292F38",
+    "accent": "#F33240",
+    "primaryButton": "#D92538",
+    "text": "#F4F5F7",
+    "textMuted": "#929BA8",
+    "zone1": "#929BA8",
+    "zone2": "#399BE5",
+    "zone3": "#4BB562",
+    "zone4": "#F4C62B",
+    "zone5": "#F28A2B",
+    "zone6": "#EF4035",
+    "zone7": "#A46AD3"
+  },
+  "radius": { "panel": 10, "control": 8, "badge": 4 },
+  "spacing": [4, 8, 12, 16, 24, 32, 48, 64],
+  "typography": {
+    "fontFamily": "Inter, sans-serif",
+    "bodyPx": 16,
+    "labelPx": 14,
+    "headingPx": 32,
+    "hudLabelPx": 18,
+    "hudPrimaryNumberPx": 64,
+    "hudSecondaryNumberPx": 36,
+    "numericVariant": "tabular-nums"
+  },
+  "hud": {
+    "referenceWidthPx": 1920,
+    "referenceHeightPx": 1080,
+    "safeMarginPx": 32,
+    "panelOpacity": 0.88,
+    "modes": ["route", "erg", "climb", "immersive"]
+  }
+}

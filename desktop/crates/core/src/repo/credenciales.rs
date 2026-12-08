@@ -12,7 +12,7 @@ use crate::rpc::error::ErrorRpc;
 use crate::validar::cifrado::sobre_valido;
 use crate::validar::enlaces;
 
-const NULABLES: &[&str] = &[];
+pub const NULABLES: &[&str] = &[];
 
 /// Restricciones `CHECK` de `credenciales`, por orden alfabético.
 pub const CHECKS: &[Comprobacion] = &[

@@ -9,7 +9,7 @@ use crate::repo::{
 use crate::rpc::error::ErrorRpc;
 use crate::validar::cifrado::{sal_valida, sobre_valido};
 
-const NULABLES: &[&str] = &[];
+pub const NULABLES: &[&str] = &[];
 
 /// Restricciones `CHECK` de `bovedas`, por orden alfabético.
 pub const CHECKS: &[Comprobacion] = &[

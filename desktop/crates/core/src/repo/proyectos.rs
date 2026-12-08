@@ -9,7 +9,7 @@ use crate::repo::{
 use crate::rpc::error::ErrorRpc;
 use crate::validar;
 
-const NULABLES: &[&str] = &[
+pub const NULABLES: &[&str] = &[
     "descripcion",
     "archivado_en",
     "eliminado_en",
