@@ -1,0 +1,403 @@
+{
+  "categoria": "d",
+  "descripcion": "PERFIL_NO_DISPONIBLE (42501): se borra el perfil por SQL; estado HTTP de un 42501 sin JWT.",
+  "escenario": "d05-errores-sql-fixtures",
+  "peticiones": [
+    {
+      "id": "operar-sin-perfil",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "editar_perfil",
+          "p_datos": {
+            "nombre": "X",
+            "version": 1
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_operar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "www-authenticate": "Bearer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "code": "42501",
+          "details": null,
+          "hint": null,
+          "message": "PERFIL_NO_DISPONIBLE"
+        },
+        "estado": 401
+      }
+    },
+    {
+      "id": "operar-legacy-sin-perfil",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "crear_proyecto",
+          "p_datos": {
+            "nombre": "X"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_operar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "www-authenticate": "Bearer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "code": "42501",
+          "details": null,
+          "hint": null,
+          "message": "PERFIL_NO_DISPONIBLE"
+        },
+        "estado": 401
+      }
+    },
+    {
+      "id": "notas-sin-perfil",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "guardar_nota",
+          "p_datos": {
+            "contenido_md": "",
+            "id": "<uuid:2>",
+            "proyecto_ids": [],
+            "tarea_ids": [],
+            "titulo": "T"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_notas"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "www-authenticate": "Bearer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "code": "42501",
+          "details": null,
+          "hint": null,
+          "message": "PERFIL_NO_DISPONIBLE"
+        },
+        "estado": 401
+      }
+    },
+    {
+      "id": "imputaciones-sin-perfil",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "imputar_partes",
+          "p_datos": {
+            "partes": [
+              {
+                "id": "<uuid:2>",
+                "version": 1
+              }
+            ]
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_imputaciones"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "www-authenticate": "Bearer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "code": "42501",
+          "details": null,
+          "hint": null,
+          "message": "PERFIL_NO_DISPONIBLE"
+        },
+        "estado": 401
+      }
+    },
+    {
+      "id": "credenciales-sin-perfil",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "eliminar_credencial",
+          "p_datos": {
+            "id": "<uuid:2>",
+            "version": 1
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_credenciales"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "www-authenticate": "Bearer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "code": "42501",
+          "details": null,
+          "hint": null,
+          "message": "PERFIL_NO_DISPONIBLE"
+        },
+        "estado": 401
+      }
+    },
+    {
+      "id": "boveda-sin-perfil",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "restablecer_boveda",
+          "p_datos": {
+            "confirmacion": "BORRAR",
+            "generacion": "<uuid:2>"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_boveda"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "www-authenticate": "Bearer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "code": "42501",
+          "details": null,
+          "hint": null,
+          "message": "PERFIL_NO_DISPONIBLE"
+        },
+        "estado": 401
+      }
+    },
+    {
+      "id": "descansos-sin-perfil",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "eliminar_descanso",
+          "p_datos": {
+            "id": "<uuid:2>",
+            "version": 1
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_descansos"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "www-authenticate": "Bearer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "code": "42501",
+          "details": null,
+          "hint": null,
+          "message": "PERFIL_NO_DISPONIBLE"
+        },
+        "estado": 401
+      }
+    },
+    {
+      "id": "notas-tarea-sin-perfil",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "guardar_notas_tarea",
+          "p_datos": {
+            "id": "<uuid:2>",
+            "notas": [],
+            "version": 1
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_notas_tarea"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "www-authenticate": "Bearer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "code": "42501",
+          "details": null,
+          "hint": null,
+          "message": "PERFIL_NO_DISPONIBLE"
+        },
+        "estado": 401
+      }
+    },
+    {
+      "id": "perfil-ausente-lectura",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/perfiles?select=*"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "*/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [],
+        "estado": 200
+      }
+    },
+    {
+      "id": "copia-exportar-sin-perfil",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "cuerpo": {},
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_copia_exportar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "formato": "chambapp-servidor-datos",
+          "generacion": "<uuid:1>",
+          "instalacion": "<uuid:4>",
+          "tablas": {
+            "public.ausencias": [],
+            "public.bovedas": [],
+            "public.configuraciones_semanales": [],
+            "public.credenciales": [],
+            "public.descansos": [],
+            "public.dias_configuracion_semanal": [],
+            "public.fichajes": [],
+            "public.imputaciones_odoo": [],
+            "public.jornadas": [],
+            "public.nota_proyectos": [],
+            "public.nota_tareas": [],
+            "public.notas": [],
+            "public.partes_horas": [],
+            "public.perfiles": [],
+            "public.proyectos": [],
+            "public.tareas": []
+          },
+          "usuario_id": "<uuid:3>",
+          "version": 1
+        },
+        "estado": 200
+      }
+    }
+  ],
+  "version": 1
+}

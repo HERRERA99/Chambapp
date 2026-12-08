@@ -1,0 +1,480 @@
+{
+  "categoria": "e",
+  "descripcion": "Escrituras REST directas sobre ausencias (POST/PATCH/DELETE) con y sin generación.",
+  "escenario": "e04-ausencias-rest-d10",
+  "peticiones": [
+    {
+      "id": "post-sin-generacion-409",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "fin": "2026-09-02",
+          "id": "<uuid:1>",
+          "inicio": "2026-09-01",
+          "tipo": "vacaciones",
+          "titulo": "REST"
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/ausencias"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "code": "PT409",
+          "details": null,
+          "hint": null,
+          "message": "GENERACION_CAMBIADA"
+        },
+        "estado": 409
+      }
+    },
+    {
+      "id": "post-con-generacion",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:2>"
+        },
+        "cuerpo": {
+          "fin": "2026-09-02",
+          "id": "<uuid:1>",
+          "inicio": "2026-09-01",
+          "tipo": "vacaciones",
+          "titulo": "REST"
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/ausencias"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "*/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": null,
+        "estado": 201
+      }
+    },
+    {
+      "id": "post-con-return-representation",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "prefer": "return=representation",
+          "x-chambapp-generacion": "<uuid:2>"
+        },
+        "cuerpo": {
+          "fin": "2026-09-08",
+          "id": "<uuid:3>",
+          "inicio": "2026-09-08",
+          "tipo": "vacaciones",
+          "titulo": "REST 2"
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/ausencias"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "*/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "actualizado_en": "<ts:1>",
+            "ambito": null,
+            "creado_en": "<ts:1>",
+            "fin": "2026-09-08",
+            "fuente": "manual",
+            "id": "<uuid:3>",
+            "inicio": "2026-09-08",
+            "minutos": null,
+            "tipo": "vacaciones",
+            "titulo": "REST 2",
+            "usuario_id": "<uuid:4>",
+            "version": 1
+          }
+        ],
+        "estado": 201
+      }
+    },
+    {
+      "id": "post-duplicado-409",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:2>"
+        },
+        "cuerpo": {
+          "fin": "2026-09-02",
+          "id": "<uuid:1>",
+          "inicio": "2026-09-01",
+          "tipo": "vacaciones",
+          "titulo": "REST"
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/ausencias"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "code": "23505",
+          "details": null,
+          "hint": null,
+          "message": "duplicate key value violates unique constraint \"ausencias_pkey\""
+        },
+        "estado": 409
+      }
+    },
+    {
+      "id": "post-check-violado",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:2>"
+        },
+        "cuerpo": {
+          "fin": "2026-09-02",
+          "inicio": "2026-09-01",
+          "tipo": "otro",
+          "titulo": "Mal"
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/ausencias"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "code": "23514",
+          "details": null,
+          "hint": null,
+          "message": "new row for relation \"ausencias\" violates check constraint \"ausencias_tipo_check\""
+        },
+        "estado": 400
+      }
+    },
+    {
+      "id": "patch-ausencia",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:2>"
+        },
+        "cuerpo": {
+          "titulo": "REST editada"
+        },
+        "metodo": "PATCH",
+        "ruta": "/rest/v1/ausencias?id=eq.<uuid:1>"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": null,
+        "estado": 204
+      }
+    },
+    {
+      "id": "patch-ausencia-version-incrementada",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/ausencias?select=titulo%2Cversion&id=eq.<uuid:1>"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "titulo": "REST editada",
+            "version": 2
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "patch-sin-filas",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:2>"
+        },
+        "cuerpo": {
+          "titulo": "x"
+        },
+        "metodo": "PATCH",
+        "ruta": "/rest/v1/ausencias?id=eq.<uuid:5>"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "*/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": null,
+        "estado": 204
+      }
+    },
+    {
+      "id": "patch-ausencia-sembrada-con-representation",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "prefer": "return=representation",
+          "x-chambapp-generacion": "<uuid:2>"
+        },
+        "cuerpo": {
+          "titulo": "Vacaciones editadas"
+        },
+        "metodo": "PATCH",
+        "ruta": "/rest/v1/ausencias?id=eq.<uuid:6>"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "actualizado_en": "<ts:2>",
+            "ambito": null,
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "fin": "2026-08-07",
+            "fuente": "manual",
+            "id": "<uuid:6>",
+            "inicio": "2026-08-03",
+            "minutos": null,
+            "tipo": "vacaciones",
+            "titulo": "Vacaciones editadas",
+            "usuario_id": "<uuid:4>",
+            "version": 2
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "delete-ausencia",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:2>"
+        },
+        "metodo": "DELETE",
+        "ruta": "/rest/v1/ausencias?id=eq.<uuid:1>"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "*/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": null,
+        "estado": 204
+      }
+    },
+    {
+      "id": "delete-sin-filtro",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:2>"
+        },
+        "metodo": "DELETE",
+        "ruta": "/rest/v1/ausencias"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "*/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": null,
+        "estado": 204
+      }
+    },
+    {
+      "id": "ausencias-despues",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/ausencias?select=titulo%2Ctipo%2Cversion&order=inicio%2Cid"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "*/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [],
+        "estado": 200
+      }
+    },
+    {
+      "id": "post-en-otra-tabla-401",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:2>"
+        },
+        "cuerpo": {
+          "fin_en": "2026-06-03T09:00:00Z",
+          "inicio_en": "2026-06-03T08:00:00Z"
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/descansos"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "www-authenticate": "Bearer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "code": "42501",
+          "details": null,
+          "hint": null,
+          "message": "permission denied for table descansos"
+        },
+        "estado": 401
+      }
+    },
+    {
+      "id": "post-en-vista-401",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:2>"
+        },
+        "cuerpo": {},
+        "metodo": "POST",
+        "ruta": "/rest/v1/partes_detalle"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "code": "55000",
+          "details": "Views that do not select from a single table or view are not automatically updatable.",
+          "hint": "To enable inserting into the view, provide an INSTEAD OF INSERT trigger or an unconditional ON INSERT DO INSTEAD rule.",
+          "message": "cannot insert into view \"partes_detalle\""
+        },
+        "estado": 500
+      }
+    }
+  ],
+  "version": 1
+}

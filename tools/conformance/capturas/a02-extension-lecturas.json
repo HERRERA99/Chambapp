@@ -1,0 +1,1091 @@
+{
+  "categoria": "a",
+  "descripcion": "Cada lectura REST de la extensión del navegador sobre la semilla base.",
+  "escenario": "a02-extension-lecturas",
+  "peticiones": [
+    {
+      "id": "perfil-preferencias-maybesingle",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "chrome-extension://bpaahhebkaiaihnkjhgnkojhagpaepoc"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/perfiles?select=preferencias&id=eq.<uuid:1>"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "preferencias": {
+              "moneda": "EUR"
+            }
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "proyectos-por-nombre",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "chrome-extension://bpaahhebkaiaihnkjhgnkojhagpaepoc"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/proyectos?select=*&usuario_id=eq.<uuid:1>&eliminado_en=is.null&order=nombre%2Cid&offset=0&limit=1000"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-2/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "archivado_en": null,
+            "cliente": "Cliente A",
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "descripcion": "Proyecto principal",
+            "eliminado_en": null,
+            "id": "<uuid:2>",
+            "nombre": "Alfa",
+            "presupuesto_minutos": 6000,
+            "usuario_id": "<uuid:1>",
+            "version": 1
+          },
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "archivado_en": "2026-06-04T10:00:00+00:00",
+            "cliente": null,
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "descripcion": null,
+            "eliminado_en": null,
+            "id": "<uuid:3>",
+            "nombre": "Archivado",
+            "presupuesto_minutos": null,
+            "usuario_id": "<uuid:1>",
+            "version": 1
+          },
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "archivado_en": null,
+            "cliente": null,
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "descripcion": null,
+            "eliminado_en": null,
+            "id": "<uuid:4>",
+            "nombre": "Beta",
+            "presupuesto_minutos": null,
+            "usuario_id": "<uuid:1>",
+            "version": 1
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "tareas-por-fecha",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "chrome-extension://bpaahhebkaiaihnkjhgnkojhagpaepoc"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/tareas?select=*&usuario_id=eq.<uuid:1>&eliminado_en=is.null&order=creado_en.desc%2Cid&offset=0&limit=1000"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-2/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "archivado_en": null,
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "descripcion": null,
+            "eliminado_en": null,
+            "estado": "pendiente",
+            "estimacion_minutos": 600,
+            "id": "<uuid:5>",
+            "notas_temporales": [
+              {
+                "creado_en": "2026-06-01T08:00:00.000Z",
+                "hecha": false,
+                "id": "n-1",
+                "texto": "Llamar"
+              }
+            ],
+            "odoo_id": "T100",
+            "odoo_url": "https://odoo.example.com/web#id=100",
+            "proyecto_id": "<uuid:2>",
+            "titulo": "Diseñar",
+            "usuario_id": "<uuid:1>",
+            "version": 1
+          },
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "archivado_en": null,
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "descripcion": null,
+            "eliminado_en": null,
+            "estado": "en_curso",
+            "estimacion_minutos": null,
+            "id": "<uuid:6>",
+            "notas_temporales": [],
+            "odoo_id": null,
+            "odoo_url": null,
+            "proyecto_id": "<uuid:2>",
+            "titulo": "Implementar",
+            "usuario_id": "<uuid:1>",
+            "version": 1
+          },
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "archivado_en": null,
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "descripcion": null,
+            "eliminado_en": null,
+            "estado": "pendiente",
+            "estimacion_minutos": null,
+            "id": "<uuid:7>",
+            "notas_temporales": [],
+            "odoo_id": null,
+            "odoo_url": null,
+            "proyecto_id": "<uuid:4>",
+            "titulo": "Revisar",
+            "usuario_id": "<uuid:1>",
+            "version": 1
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "partes-detalle-columnas",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "chrome-extension://bpaahhebkaiaihnkjhgnkojhagpaepoc"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/partes_detalle?select=id%2C+usuario_id%2C+version%2C+tarea_id%2C+fecha%2C+fin_en%2C+eliminado_en%2C+imputacion_odoo_id%2C+duracion_real_segundos%2C+intervalo_redondeo_minutos&usuario_id=eq.<uuid:1>&id=in.%28<uuid:8>%2C<uuid:9>%2C<uuid:10>%2C<uuid:11>%29"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-2/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "duracion_real_segundos": 5400,
+            "eliminado_en": null,
+            "fecha": "2026-06-01",
+            "fin_en": "2026-06-01T09:30:00+00:00",
+            "id": "<uuid:8>",
+            "imputacion_odoo_id": null,
+            "intervalo_redondeo_minutos": 15,
+            "tarea_id": "<uuid:5>",
+            "usuario_id": "<uuid:1>",
+            "version": 1
+          },
+          {
+            "duracion_real_segundos": 7200.5,
+            "eliminado_en": null,
+            "fecha": "2026-06-01",
+            "fin_en": "2026-06-01T12:00:00.5+00:00",
+            "id": "<uuid:9>",
+            "imputacion_odoo_id": null,
+            "intervalo_redondeo_minutos": 15,
+            "tarea_id": "<uuid:6>",
+            "usuario_id": "<uuid:1>",
+            "version": 1
+          },
+          {
+            "duracion_real_segundos": 7200,
+            "eliminado_en": null,
+            "fecha": "2026-06-02",
+            "fin_en": "2026-06-02T10:00:00+00:00",
+            "id": "<uuid:10>",
+            "imputacion_odoo_id": "<uuid:12>",
+            "intervalo_redondeo_minutos": 15,
+            "tarea_id": "<uuid:5>",
+            "usuario_id": "<uuid:1>",
+            "version": 1
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "tarea-por-id-maybesingle",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "chrome-extension://bpaahhebkaiaihnkjhgnkojhagpaepoc"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/tareas?select=id%2C+usuario_id%2C+proyecto_id%2C+version%2C+odoo_url%2C+eliminado_en&usuario_id=eq.<uuid:1>&id=eq.<uuid:5>"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "eliminado_en": null,
+            "id": "<uuid:5>",
+            "odoo_url": "https://odoo.example.com/web#id=100",
+            "proyecto_id": "<uuid:2>",
+            "usuario_id": "<uuid:1>",
+            "version": 1
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "proyecto-por-id-maybesingle",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "chrome-extension://bpaahhebkaiaihnkjhgnkojhagpaepoc"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/proyectos?select=id%2C+eliminado_en&usuario_id=eq.<uuid:1>&id=eq.<uuid:13>"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "eliminado_en": "2026-06-05T10:00:00+00:00",
+            "id": "<uuid:13>"
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "proyecto-inexistente-maybesingle",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "chrome-extension://bpaahhebkaiaihnkjhgnkojhagpaepoc"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/proyectos?select=id%2C+eliminado_en&usuario_id=eq.<uuid:1>&id=eq.<uuid:14>"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "*/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [],
+        "estado": 200
+      }
+    },
+    {
+      "id": "hera-fichajes-recientes",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "chrome-extension://bpaahhebkaiaihnkjhgnkojhagpaepoc"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/fichajes?select=id%2Cversion%2Cinicio_en%2Cfin_en&usuario_id=eq.<uuid:1>&eliminado_en=is.null&or=%28fin_en.is.null%2Cfin_en.gte.2026-05-30T08%3A00%3A00.000%2B00%3A00%29&order=inicio_en.desc&limit=200"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-1/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "fin_en": "2026-06-02T15:00:00+00:00",
+            "id": "<uuid:15>",
+            "inicio_en": "2026-06-02T07:00:00.123456+00:00",
+            "version": 1
+          },
+          {
+            "fin_en": "2026-06-01T15:30:00+00:00",
+            "id": "<uuid:16>",
+            "inicio_en": "2026-06-01T07:30:00+00:00",
+            "version": 1
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "hera-zona-horaria-single",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/vnd.pgrst.object+json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "chrome-extension://bpaahhebkaiaihnkjhgnkojhagpaepoc"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/perfiles?select=zona_horaria&id=eq.<uuid:1>"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/vnd.pgrst.object+json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "zona_horaria": "Europe/Madrid"
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "hera-fichajes-rango",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "chrome-extension://bpaahhebkaiaihnkjhgnkojhagpaepoc"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/fichajes?select=id%2Cversion%2Cinicio_en%2Cfin_en&usuario_id=eq.<uuid:1>&eliminado_en=is.null&inicio_en=gte.2026-05-31T00%3A00%3A00.000%2B02%3A00&inicio_en=lt.2026-06-03T00%3A00%3A00.000%2B02%3A00&order=inicio_en%2Cid&offset=0&limit=200"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-1/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "fin_en": "2026-06-01T15:30:00+00:00",
+            "id": "<uuid:16>",
+            "inicio_en": "2026-06-01T07:30:00+00:00",
+            "version": 1
+          },
+          {
+            "fin_en": "2026-06-02T15:00:00+00:00",
+            "id": "<uuid:15>",
+            "inicio_en": "2026-06-02T07:00:00.123456+00:00",
+            "version": 1
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "reminders-perfil-single",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/vnd.pgrst.object+json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "moz-extension://<uuid:17>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/perfiles?select=*&id=eq.<uuid:1>"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/vnd.pgrst.object+json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "actualizado_en": "2026-01-01T00:00:00+00:00",
+          "creado_en": "2026-01-01T00:00:00+00:00",
+          "id": "<uuid:1>",
+          "intervalo_redondeo_minutos": 15,
+          "modo_redondeo": "superior",
+          "nombre": "Ada Prueba",
+          "onboarding_completado": true,
+          "preferencias": {
+            "moneda": "EUR"
+          },
+          "version": 2,
+          "zona_horaria": "Europe/Madrid"
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "reminders-tareas",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "moz-extension://<uuid:17>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/tareas?select=*&eliminado_en=is.null"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-2/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "archivado_en": null,
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "descripcion": null,
+            "eliminado_en": null,
+            "estado": "pendiente",
+            "estimacion_minutos": 600,
+            "id": "<uuid:5>",
+            "notas_temporales": [
+              {
+                "creado_en": "2026-06-01T08:00:00.000Z",
+                "hecha": false,
+                "id": "n-1",
+                "texto": "Llamar"
+              }
+            ],
+            "odoo_id": "T100",
+            "odoo_url": "https://odoo.example.com/web#id=100",
+            "proyecto_id": "<uuid:2>",
+            "titulo": "Diseñar",
+            "usuario_id": "<uuid:1>",
+            "version": 1
+          },
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "archivado_en": null,
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "descripcion": null,
+            "eliminado_en": null,
+            "estado": "en_curso",
+            "estimacion_minutos": null,
+            "id": "<uuid:6>",
+            "notas_temporales": [],
+            "odoo_id": null,
+            "odoo_url": null,
+            "proyecto_id": "<uuid:2>",
+            "titulo": "Implementar",
+            "usuario_id": "<uuid:1>",
+            "version": 1
+          },
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "archivado_en": null,
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "descripcion": null,
+            "eliminado_en": null,
+            "estado": "pendiente",
+            "estimacion_minutos": null,
+            "id": "<uuid:7>",
+            "notas_temporales": [],
+            "odoo_id": null,
+            "odoo_url": null,
+            "proyecto_id": "<uuid:4>",
+            "titulo": "Revisar",
+            "usuario_id": "<uuid:1>",
+            "version": 1
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "reminders-partes",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "moz-extension://<uuid:17>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/partes_detalle?select=*&fecha=gte.2026-05-25"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-3/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "descripcion": "Primera parte",
+            "duracion_imputada_segundos": 5400,
+            "duracion_real_segundos": 5400,
+            "eliminado_en": null,
+            "fecha": "2026-06-01",
+            "fin_en": "2026-06-01T09:30:00+00:00",
+            "fin_imputado_en": "2026-06-01T09:30:00+00:00",
+            "id": "<uuid:8>",
+            "imputacion_odoo_id": null,
+            "imputado_en_odoo": false,
+            "inicio_en": "2026-06-01T08:00:00+00:00",
+            "inicio_imputado_en": "2026-06-01T08:00:00+00:00",
+            "intervalo_redondeo_minutos": 15,
+            "jornada_id": "<uuid:18>",
+            "modo_redondeo": "superior",
+            "odoo_id": "T100",
+            "odoo_url": "https://odoo.example.com/web#id=100",
+            "proyecto_id": "<uuid:2>",
+            "tarea_id": "<uuid:5>",
+            "usuario_id": "<uuid:1>",
+            "version": 1,
+            "zona_horaria": "Europe/Madrid"
+          },
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "descripcion": null,
+            "duracion_imputada_segundos": 8100,
+            "duracion_real_segundos": 7200.5,
+            "eliminado_en": null,
+            "fecha": "2026-06-01",
+            "fin_en": "2026-06-01T12:00:00.5+00:00",
+            "fin_imputado_en": "2026-06-01T12:00:00.5+00:00",
+            "id": "<uuid:9>",
+            "imputacion_odoo_id": null,
+            "imputado_en_odoo": false,
+            "inicio_en": "2026-06-01T10:00:00+00:00",
+            "inicio_imputado_en": "2026-06-01T10:00:00+00:00",
+            "intervalo_redondeo_minutos": 15,
+            "jornada_id": "<uuid:18>",
+            "modo_redondeo": "superior",
+            "odoo_id": null,
+            "odoo_url": null,
+            "proyecto_id": "<uuid:2>",
+            "tarea_id": "<uuid:6>",
+            "usuario_id": "<uuid:1>",
+            "version": 1,
+            "zona_horaria": "Europe/Madrid"
+          },
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "descripcion": null,
+            "duracion_imputada_segundos": 7200,
+            "duracion_real_segundos": 7200,
+            "eliminado_en": null,
+            "fecha": "2026-06-02",
+            "fin_en": "2026-06-02T10:00:00+00:00",
+            "fin_imputado_en": "2026-06-02T10:00:00+00:00",
+            "id": "<uuid:10>",
+            "imputacion_odoo_id": "<uuid:12>",
+            "imputado_en_odoo": true,
+            "inicio_en": "2026-06-02T08:00:00+00:00",
+            "inicio_imputado_en": "2026-06-02T08:00:00+00:00",
+            "intervalo_redondeo_minutos": 15,
+            "jornada_id": "<uuid:19>",
+            "modo_redondeo": "superior",
+            "odoo_id": "T100",
+            "odoo_url": "https://odoo.example.com/web#id=100",
+            "proyecto_id": "<uuid:2>",
+            "tarea_id": "<uuid:5>",
+            "usuario_id": "<uuid:1>",
+            "version": 1,
+            "zona_horaria": "Europe/Madrid"
+          },
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "descripcion": null,
+            "duracion_imputada_segundos": 900,
+            "duracion_real_segundos": 900,
+            "eliminado_en": null,
+            "fecha": "2026-06-01",
+            "fin_en": "2026-06-01T09:45:00+00:00",
+            "fin_imputado_en": "2026-06-01T09:45:00+00:00",
+            "id": "<uuid:20>",
+            "imputacion_odoo_id": null,
+            "imputado_en_odoo": false,
+            "inicio_en": "2026-06-01T09:30:00+00:00",
+            "inicio_imputado_en": "2026-06-01T09:30:00+00:00",
+            "intervalo_redondeo_minutos": 15,
+            "jornada_id": "<uuid:18>",
+            "modo_redondeo": "superior",
+            "odoo_id": "T100",
+            "odoo_url": "https://odoo.example.com/web#id=100",
+            "proyecto_id": "<uuid:2>",
+            "tarea_id": "<uuid:5>",
+            "usuario_id": "<uuid:1>",
+            "version": 1,
+            "zona_horaria": "Europe/Madrid"
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "reminders-configuraciones",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "moz-extension://<uuid:17>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/configuraciones_semanales?select=*"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "id": "<uuid:21>",
+            "minutos_semanales": 2400,
+            "usuario_id": "<uuid:1>",
+            "vigente_desde": "2026-01-05"
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "reminders-dias",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "moz-extension://<uuid:17>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/dias_configuracion_semanal?select=*"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-4/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "configuracion_id": "<uuid:21>",
+            "dia_semana": 1,
+            "minutos_objetivo": 480
+          },
+          {
+            "configuracion_id": "<uuid:21>",
+            "dia_semana": 2,
+            "minutos_objetivo": 480
+          },
+          {
+            "configuracion_id": "<uuid:21>",
+            "dia_semana": 3,
+            "minutos_objetivo": 480
+          },
+          {
+            "configuracion_id": "<uuid:21>",
+            "dia_semana": 4,
+            "minutos_objetivo": 480
+          },
+          {
+            "configuracion_id": "<uuid:21>",
+            "dia_semana": 5,
+            "minutos_objetivo": 480
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "reminders-jornadas",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "moz-extension://<uuid:17>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/jornadas?select=*&fecha=gte.2026-05-25"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-2/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "configuracion_id": "<uuid:21>",
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "fecha": "2026-06-01",
+            "id": "<uuid:18>",
+            "minutos_objetivo": 480,
+            "notas": null,
+            "usuario_id": "<uuid:1>",
+            "version": 1,
+            "zona_horaria": "Europe/Madrid"
+          },
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "configuracion_id": "<uuid:21>",
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "fecha": "2026-06-02",
+            "id": "<uuid:19>",
+            "minutos_objetivo": 480,
+            "notas": "Día con notas",
+            "usuario_id": "<uuid:1>",
+            "version": 1,
+            "zona_horaria": "Europe/Madrid"
+          },
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "configuracion_id": "<uuid:21>",
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "fecha": "2026-06-03",
+            "id": "<uuid:22>",
+            "minutos_objetivo": 240,
+            "notas": null,
+            "usuario_id": "<uuid:1>",
+            "version": 1,
+            "zona_horaria": "Europe/Madrid"
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "reminders-fichajes-detalle",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "moz-extension://<uuid:17>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/fichajes_detalle?select=*&fecha=gte.2026-05-25"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-1/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "duracion_segundos": 28800,
+            "eliminado_en": null,
+            "fecha": "2026-06-01",
+            "fin_en": "2026-06-01T15:30:00+00:00",
+            "id": "<uuid:16>",
+            "inicio_en": "2026-06-01T07:30:00+00:00",
+            "jornada_id": "<uuid:18>",
+            "usuario_id": "<uuid:1>",
+            "version": 1,
+            "zona_horaria": "Europe/Madrid"
+          },
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "duracion_segundos": 28799.876544,
+            "eliminado_en": null,
+            "fecha": "2026-06-02",
+            "fin_en": "2026-06-02T15:00:00+00:00",
+            "id": "<uuid:15>",
+            "inicio_en": "2026-06-02T07:00:00.123456+00:00",
+            "jornada_id": "<uuid:19>",
+            "usuario_id": "<uuid:1>",
+            "version": 1,
+            "zona_horaria": "Europe/Madrid"
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "reminders-ausencias",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "moz-extension://<uuid:17>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/ausencias?select=*"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-1/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "ambito": null,
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "fin": "2026-08-07",
+            "fuente": "manual",
+            "id": "<uuid:23>",
+            "inicio": "2026-08-03",
+            "minutos": null,
+            "tipo": "vacaciones",
+            "titulo": "Vacaciones",
+            "usuario_id": "<uuid:1>",
+            "version": 1
+          },
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "ambito": null,
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "fin": "2026-06-10",
+            "fuente": "manual",
+            "id": "<uuid:24>",
+            "inicio": "2026-06-10",
+            "minutos": 120,
+            "tipo": "asuntos_propios",
+            "titulo": "Médico",
+            "usuario_id": "<uuid:1>",
+            "version": 1
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "reminders-descansos",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "moz-extension://<uuid:17>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/descansos?select=*"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "fin_en": "2026-06-01T11:30:00+00:00",
+            "id": "<uuid:25>",
+            "inicio_en": "2026-06-01T11:00:00+00:00",
+            "nota": "Café",
+            "usuario_id": "<uuid:1>",
+            "version": 1
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "boveda-maybesingle-vacia",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "chrome-extension://bpaahhebkaiaihnkjhgnkojhagpaepoc"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/bovedas?select=*&usuario_id=eq.<uuid:1>"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "*/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [],
+        "estado": 200
+      }
+    },
+    {
+      "id": "credenciales-detalle",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "chrome-extension://bpaahhebkaiaihnkjhgnkojhagpaepoc"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/credenciales_detalle?select=*&usuario_id=eq.<uuid:1>&order=creado_en%2Cid&offset=0&limit=1000"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "*/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [],
+        "estado": 200
+      }
+    },
+    {
+      "id": "credencial-por-id",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "chrome-extension://bpaahhebkaiaihnkjhgnkojhagpaepoc"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/credenciales?select=*&usuario_id=eq.<uuid:1>&id=eq.<uuid:26>"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "*/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [],
+        "estado": 200
+      }
+    },
+    {
+      "id": "rpc-estado",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "chrome-extension://bpaahhebkaiaihnkjhgnkojhagpaepoc"
+        },
+        "cuerpo": {},
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_copia_estado"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "generacion": "<uuid:27>",
+          "instalacion": "<uuid:28>"
+        },
+        "estado": 200
+      }
+    }
+  ],
+  "version": 1
+}

@@ -143,6 +143,29 @@ jobs:
         if: always()
         run: npm run e2e:down
 
+  conformidad:
+    # Contrato capturado de la edición Docker (PLAN-16, hito 0b): las capturas deben seguir
+    # reproduciéndose contra Docker y el inventario de cobertura no debe quedar desfasado.
+    # Runner propio: comparte con e2e el puerto 47890, pero no la máquina.
+    name: Conformidad (contrato de Docker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Levantar Chambapp local desde el checkout
+        run: npm run e2e:up
+      - name: Reproducir las capturas contra Docker
+        run: npm run conformance -- --contra docker
+      - name: Cobertura del inventario al día
+        run: npm run conformance:cobertura -- --comprobar
+      - name: Registros de los contenedores
+        if: failure()
+        run: docker compose -p chambapp-e2e logs --no-color --tail 200
+      - name: Parar el entorno
+        if: always()
+        run: npm run e2e:down
+
   secrets:
     name: Secretos (gitleaks)
     runs-on: ubuntu-latest
@@ -256,6 +279,7 @@ jobs:
         build,
         docker,
         e2e,
+        conformidad,
         secrets,
         actionlint,
         desktop,

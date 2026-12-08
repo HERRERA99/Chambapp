@@ -1,0 +1,612 @@
+{
+  "categoria": "c",
+  "descripcion": "editar_perfil, crear/editar/eliminar proyecto y tarea.",
+  "escenario": "c01-acciones-perfil-proyectos-tareas",
+  "peticiones": [
+    {
+      "id": "editar-perfil",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "editar_perfil",
+          "p_datos": {
+            "intervalo_redondeo_minutos": 30,
+            "nombre": "Ada Nueva",
+            "onboarding_completado": true,
+            "preferencias": {
+              "moneda": "USD"
+            },
+            "version": 2
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_operar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "actualizado_en": "<ts:1>",
+          "creado_en": "2026-01-01T00:00:00+00:00",
+          "id": "<uuid:2>",
+          "intervalo_redondeo_minutos": 30,
+          "modo_redondeo": "superior",
+          "nombre": "Ada Nueva",
+          "onboarding_completado": true,
+          "preferencias": {
+            "moneda": "USD"
+          },
+          "version": 3,
+          "zona_horaria": "Europe/Madrid"
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "crear-proyecto",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "crear_proyecto",
+          "p_datos": {
+            "cliente": "Cliente G",
+            "descripcion": "Desc",
+            "nombre": "  Gamma ",
+            "presupuesto_minutos": 120
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_operar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "actualizado_en": "<ts:2>",
+          "archivado_en": null,
+          "cliente": "Cliente G",
+          "creado_en": "<ts:2>",
+          "descripcion": "Desc",
+          "eliminado_en": null,
+          "id": "<uuid:3>",
+          "nombre": "  Gamma ",
+          "presupuesto_minutos": 120,
+          "usuario_id": "<uuid:2>",
+          "version": 1
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "crear-tarea-legacy-sin-odoo",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "crear_tarea",
+          "p_datos": {
+            "estado": "en_curso",
+            "estimacion_minutos": 45,
+            "proyecto_id": "<uuid:3>",
+            "titulo": "Tarea G"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_operar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "actualizado_en": "<ts:3>",
+          "archivado_en": null,
+          "creado_en": "<ts:3>",
+          "descripcion": null,
+          "eliminado_en": null,
+          "estado": "en_curso",
+          "estimacion_minutos": 45,
+          "id": "<uuid:4>",
+          "notas_temporales": [],
+          "odoo_id": null,
+          "odoo_url": null,
+          "proyecto_id": "<uuid:3>",
+          "titulo": "Tarea G",
+          "usuario_id": "<uuid:2>",
+          "version": 1
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "editar-proyecto",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "editar_proyecto",
+          "p_datos": {
+            "archivado": true,
+            "id": "<uuid:3>",
+            "nombre": "Gamma 2",
+            "version": 1
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_operar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "actualizado_en": "<ts:5>",
+          "archivado_en": "<ts:4>",
+          "cliente": "Cliente G",
+          "creado_en": "<ts:2>",
+          "descripcion": "Desc",
+          "eliminado_en": null,
+          "id": "<uuid:3>",
+          "nombre": "Gamma 2",
+          "presupuesto_minutos": 120,
+          "usuario_id": "<uuid:2>",
+          "version": 2
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "crear-tarea-con-odoo",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "crear_tarea",
+          "p_datos": {
+            "odoo_id": "T9",
+            "odoo_url": "https://odoo.example.com/web#id=9",
+            "proyecto_id": "<uuid:5>",
+            "titulo": "Con Odoo"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_operar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "actualizado_en": "<ts:6>",
+          "archivado_en": null,
+          "creado_en": "<ts:6>",
+          "descripcion": null,
+          "eliminado_en": null,
+          "estado": "pendiente",
+          "estimacion_minutos": null,
+          "id": "<uuid:6>",
+          "notas_temporales": [],
+          "odoo_id": "T9",
+          "odoo_url": "https://odoo.example.com/web#id=9",
+          "proyecto_id": "<uuid:5>",
+          "titulo": "Con Odoo",
+          "usuario_id": "<uuid:2>",
+          "version": 1
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "editar-tarea",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "editar_tarea",
+          "p_datos": {
+            "archivado": true,
+            "estado": "completada",
+            "id": "<uuid:6>",
+            "odoo_id": null,
+            "titulo": "Con Odoo 2",
+            "version": 1
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_operar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "actualizado_en": "<ts:8>",
+          "archivado_en": "<ts:7>",
+          "creado_en": "<ts:6>",
+          "descripcion": null,
+          "eliminado_en": null,
+          "estado": "completada",
+          "estimacion_minutos": null,
+          "id": "<uuid:6>",
+          "notas_temporales": [],
+          "odoo_id": null,
+          "odoo_url": "https://odoo.example.com/web#id=9",
+          "proyecto_id": "<uuid:5>",
+          "titulo": "Con Odoo 2",
+          "usuario_id": "<uuid:2>",
+          "version": 2
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "eliminar-tarea",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "eliminar_tarea",
+          "p_datos": {
+            "confirmar_cascada": true,
+            "id": "<uuid:4>",
+            "version": 1
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_operar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "actualizado_en": "<ts:10>",
+          "archivado_en": null,
+          "creado_en": "<ts:3>",
+          "descripcion": null,
+          "eliminado_en": "<ts:9>",
+          "estado": "en_curso",
+          "estimacion_minutos": 45,
+          "id": "<uuid:4>",
+          "notas_temporales": [],
+          "odoo_id": null,
+          "odoo_url": null,
+          "proyecto_id": "<uuid:3>",
+          "titulo": "Tarea G",
+          "usuario_id": "<uuid:2>",
+          "version": 2
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "eliminar-tarea-repetida-devuelve-la-borrada",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "eliminar_tarea",
+          "p_datos": {
+            "confirmar_cascada": true,
+            "id": "<uuid:4>",
+            "version": 99
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_operar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "actualizado_en": "<ts:10>",
+          "archivado_en": null,
+          "creado_en": "<ts:3>",
+          "descripcion": null,
+          "eliminado_en": "<ts:9>",
+          "estado": "en_curso",
+          "estimacion_minutos": 45,
+          "id": "<uuid:4>",
+          "notas_temporales": [],
+          "odoo_id": null,
+          "odoo_url": null,
+          "proyecto_id": "<uuid:3>",
+          "titulo": "Tarea G",
+          "usuario_id": "<uuid:2>",
+          "version": 2
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "eliminar-proyecto",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "eliminar_proyecto",
+          "p_datos": {
+            "confirmar_cascada": true,
+            "id": "<uuid:3>",
+            "version": 2
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_operar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "actualizado_en": "<ts:12>",
+          "archivado_en": "<ts:4>",
+          "cliente": "Cliente G",
+          "creado_en": "<ts:2>",
+          "descripcion": "Desc",
+          "eliminado_en": "<ts:11>",
+          "id": "<uuid:3>",
+          "nombre": "Gamma 2",
+          "presupuesto_minutos": 120,
+          "usuario_id": "<uuid:2>",
+          "version": 3
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "eliminar-proyecto-con-tareas-y-partes",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "eliminar_proyecto",
+          "p_datos": {
+            "confirmar_cascada": true,
+            "id": "<uuid:7>",
+            "version": 1
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_operar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "actualizado_en": "<ts:14>",
+          "archivado_en": null,
+          "cliente": "Cliente A",
+          "creado_en": "2026-01-01T00:00:00+00:00",
+          "descripcion": "Proyecto principal",
+          "eliminado_en": "<ts:13>",
+          "id": "<uuid:7>",
+          "nombre": "Alfa",
+          "presupuesto_minutos": 6000,
+          "usuario_id": "<uuid:2>",
+          "version": 2
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "proyectos-despues",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/proyectos?select=nombre%2Cversion%2Carchivado_en%2Celiminado_en&order=nombre%2Cid"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-4/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "archivado_en": null,
+            "eliminado_en": "<ts:13>",
+            "nombre": "Alfa",
+            "version": 2
+          },
+          {
+            "archivado_en": "2026-06-04T10:00:00+00:00",
+            "eliminado_en": null,
+            "nombre": "Archivado",
+            "version": 1
+          },
+          {
+            "archivado_en": null,
+            "eliminado_en": null,
+            "nombre": "Beta",
+            "version": 1
+          },
+          {
+            "archivado_en": null,
+            "eliminado_en": "2026-06-05T10:00:00+00:00",
+            "nombre": "Borrado",
+            "version": 1
+          },
+          {
+            "archivado_en": "<ts:4>",
+            "eliminado_en": "<ts:11>",
+            "nombre": "Gamma 2",
+            "version": 3
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "partes-despues",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/partes_horas?select=id%2Celiminado_en&order=inicio_en%2Cid"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-4/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "eliminado_en": "<ts:13>",
+            "id": "<uuid:8>"
+          },
+          {
+            "eliminado_en": "<ts:13>",
+            "id": "<uuid:9>"
+          },
+          {
+            "eliminado_en": "<ts:13>",
+            "id": "<uuid:10>"
+          },
+          {
+            "eliminado_en": "<ts:13>",
+            "id": "<uuid:11>"
+          },
+          {
+            "eliminado_en": "2026-06-02T15:00:00+00:00",
+            "id": "<uuid:12>"
+          }
+        ],
+        "estado": 200
+      }
+    }
+  ],
+  "version": 1
+}

@@ -1,0 +1,63 @@
+{
+  "categoria": "e",
+  "descripcion": "Dos importaciones simultáneas y una escritura durante una importación.",
+  "escenario": "e05-copias-carreras",
+  "peticiones": [
+    {
+      "id": "dos-importaciones-simultaneas",
+      "sintetico": {
+        "estados": [
+          200,
+          409
+        ],
+        "la_generacion_cambia": true,
+        "perdedor": {
+          "code": "PT409",
+          "details": null,
+          "hint": null,
+          "message": "GENERACION_CAMBIADA"
+        }
+      }
+    },
+    {
+      "id": "escritura-durante-importacion",
+      "sintetico": {
+        "escritura_acaba_en_200_o_409": true,
+        "importacion_ok": true,
+        "la_generacion_cambia": true,
+        "proyecto_carrera_sobrevive": false
+      }
+    },
+    {
+      "id": "estado-final",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "cuerpo": {},
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_copia_estado"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "generacion": "<uuid:1>",
+          "instalacion": "<uuid:2>"
+        },
+        "estado": 200
+      }
+    }
+  ],
+  "version": 1
+}

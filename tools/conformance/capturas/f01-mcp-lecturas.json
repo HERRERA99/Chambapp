@@ -1,0 +1,3227 @@
+{
+  "categoria": "f",
+  "descripcion": "initialize, tools/list y las herramientas de solo lectura del servidor MCP.",
+  "escenario": "f01-mcp-lecturas",
+  "peticiones": [
+    {
+      "id": "initialize",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "initialize",
+          "params": {
+            "capabilities": {},
+            "clientInfo": {
+              "name": "conformidad",
+              "version": "1"
+            },
+            "protocolVersion": "2025-03-26"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "capabilities": {
+              "tools": {
+                "listChanged": true
+              }
+            },
+            "instructions": "Chambapp: fichajes (asistencia), partes de horas por tarea, cronómetro, descansos, proyectos, tareas, calendario y jornada.\nLas horas se interpretan en la zona horaria del perfil. Acepta \"HH:mm\" (hoy), \"AAAA-MM-DD HH:mm\" o ISO 8601.\nTareas y proyectos se pueden indicar por id o por nombre (si el nombre es ambiguo la herramienta pide el id).\nLos partes no se pueden solapar: si un cambio recorta o divide otros partes, la herramienta devuelve los cambios sin guardar y hay que repetirla con confirmar: true tras enseñárselos al usuario.\nAntes de borrar algo, pide confirmación al usuario.\nEl envío real a Odoo lo hace la extensión del navegador; aquí solo se marca o desmarca un parte como imputado.\nLas notas cifradas y las contraseñas no están disponibles.",
+            "protocolVersion": "2025-03-26",
+            "serverInfo": {
+              "name": "chambapp",
+              "version": "1.1.0"
+            }
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "tools-list",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/list",
+          "params": {}
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "tools": [
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": true
+                },
+                "description": "Qué está pasando ahora: cronómetro en marcha, fichaje abierto, resumen de hoy (fichado, imputado, %) y avisos de la semana.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {},
+                  "type": "object"
+                },
+                "name": "estado_actual"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": true
+                },
+                "description": "Detalle de un día: objetivo, fichado, imputado, % y semáforo, fichajes, descansos, tareas con sus partes y estado en Odoo, asuntos propios y ausencias.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "fecha": {
+                      "description": "AAAA-MM-DD, \"hoy\" o \"ayer\". Por defecto hoy.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "name": "resumen_dia"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": true
+                },
+                "description": "Semana (lunes a domingo) que contiene la fecha: objetivo, fichado, imputado, %, descansos y una fila por día, como en la pantalla Semana.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "fecha": {
+                      "description": "Cualquier día de la semana (AAAA-MM-DD). Por defecto la actual.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "name": "resumen_semana"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": true
+                },
+                "description": "Huecos de un día: tiempo fichado (asistencia) sin parte ni descanso, con la tarea que probablemente corresponde a cada hueco. Úsala para proponer al usuario los partes que faltan; después créalos con crear_parte si los acepta.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "fecha": {
+                      "description": "AAAA-MM-DD, \"hoy\" o \"ayer\". Por defecto hoy.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "name": "cuadrar_dia"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": true
+                },
+                "description": "Qué falta antes de enviar la semana a Odoo: por día, el tiempo fichado sin parte y los partes aún sin imputar, agrupados por tarea (con su tarea de Odoo si la tiene). El envío lo hace la extensión del navegador.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "fecha": {
+                      "description": "Cualquier día de la semana (AAAA-MM-DD). Por defecto la actual.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "name": "preparar_envio_semana"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": true
+                },
+                "description": "Texto para la daily: lo que se hizo el último día trabajado y lo que se lleva hoy, por tarea con su tiempo y las descripciones de los partes, más las tareas en curso.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "fecha": {
+                      "description": "Día de la daily (AAAA-MM-DD). Por defecto hoy.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "name": "resumen_para_standup"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": true
+                },
+                "description": "Proyectos y clientes con su presupuesto, tiempo consumido y número de tareas.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "incluir_archivados": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                },
+                "name": "listar_proyectos"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": true
+                },
+                "description": "Tareas con proyecto, estado, estimación, tiempo consumido e id de Odoo. Filtra por proyecto, estado o texto.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "buscar": {
+                      "description": "Texto en el título, la descripción o el id de Odoo.",
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "estado": {
+                      "enum": [
+                        "pendiente",
+                        "en_curso",
+                        "completada"
+                      ],
+                      "type": "string"
+                    },
+                    "incluir_archivadas": {
+                      "type": "boolean"
+                    },
+                    "proyecto": {
+                      "description": "Id o nombre del proyecto.",
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "name": "listar_tareas"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": true
+                },
+                "description": "Una tarea con sus notas temporales y sus últimos partes.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "tarea": {
+                      "description": "Id o nombre de la tarea.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tarea"
+                  ],
+                  "type": "object"
+                },
+                "name": "ver_tarea"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": true
+                },
+                "description": "Partes de horas (tiempo por tarea) entre dos fechas, del más reciente al más antiguo.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "buscar": {
+                      "description": "Texto en la descripción o la tarea.",
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "desde": {
+                      "description": "AAAA-MM-DD. Por defecto, el lunes de esta semana.",
+                      "type": "string"
+                    },
+                    "hasta": {
+                      "description": "AAAA-MM-DD. Por defecto, hoy.",
+                      "type": "string"
+                    },
+                    "limite": {
+                      "maximum": 500,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "odoo": {
+                      "enum": [
+                        "imputado",
+                        "sin_imputar"
+                      ],
+                      "type": "string"
+                    },
+                    "proyecto": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "tarea": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "name": "listar_partes"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": true
+                },
+                "description": "Fichajes (entradas y salidas) entre dos fechas.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "desde": {
+                      "description": "AAAA-MM-DD. Por defecto, el lunes de esta semana.",
+                      "type": "string"
+                    },
+                    "hasta": {
+                      "description": "AAAA-MM-DD. Por defecto, hoy.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "name": "listar_fichajes"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": true
+                },
+                "description": "Descansos entre dos fechas.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "desde": {
+                      "description": "AAAA-MM-DD. Por defecto, el lunes de esta semana.",
+                      "type": "string"
+                    },
+                    "hasta": {
+                      "description": "AAAA-MM-DD. Por defecto, hoy.",
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "name": "listar_descansos"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": true
+                },
+                "description": "Festivos, vacaciones y asuntos propios de un año, y la bolsa anual de asuntos propios.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "anio": {
+                      "maximum": 2100,
+                      "minimum": 1900,
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                },
+                "name": "listar_calendario"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": true
+                },
+                "description": "Perfil (nombre, zona horaria, redondeo), jornada semanal vigente y anteriores, umbrales del % imputado y preferencias.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {},
+                  "type": "object"
+                },
+                "name": "ver_ajustes"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Empieza a contar tiempo en una tarea (también con una hora de inicio pasada). Solo puede haber un cronómetro en marcha.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "descripcion": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "inicio": {
+                      "description": "Hora de inicio pasada (\"09:15\"). Por defecto, ahora.",
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "tarea": {
+                      "description": "Id o nombre de la tarea.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tarea"
+                  ],
+                  "type": "object"
+                },
+                "name": "iniciar_cronometro"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Detiene el cronómetro en marcha. Si pasó por encima de un descanso, el parte se recorta a su alrededor.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {},
+                  "type": "object"
+                },
+                "name": "detener_cronometro"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Registra tiempo hecho en una tarea entre dos horas. Si pisa otros partes, el más largo se recorta o divide (pide confirmar).",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "confirmar": {
+                      "description": "true para guardar aunque recorte o divida otros partes (tras confirmarlo con el usuario).",
+                      "type": "boolean"
+                    },
+                    "descripcion": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "fecha": {
+                      "description": "Día para horas sin fecha (AAAA-MM-DD). Por defecto hoy.",
+                      "type": "string"
+                    },
+                    "fin": {
+                      "type": "string"
+                    },
+                    "imputado_en_odoo": {
+                      "description": "Márcalo si ya está imputado en Odoo a mano.",
+                      "type": "boolean"
+                    },
+                    "inicio": {
+                      "description": "\"HH:mm\" (hoy o `fecha`), \"AAAA-MM-DD HH:mm\" o ISO.",
+                      "type": "string"
+                    },
+                    "tarea": {
+                      "description": "Id o nombre de la tarea.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tarea",
+                    "inicio",
+                    "fin"
+                  ],
+                  "type": "object"
+                },
+                "name": "crear_parte"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Cambia un parte: horas, tarea, descripción o la marca de imputado en Odoo.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "confirmar": {
+                      "description": "true para guardar aunque recorte o divida otros partes (tras confirmarlo con el usuario).",
+                      "type": "boolean"
+                    },
+                    "descripcion": {
+                      "type": "string"
+                    },
+                    "fin": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "imputado_en_odoo": {
+                      "type": "boolean"
+                    },
+                    "inicio": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "parte_id": {
+                      "type": "string"
+                    },
+                    "tarea": {
+                      "description": "Id o nombre de la nueva tarea.",
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "parte_id"
+                  ],
+                  "type": "object"
+                },
+                "name": "editar_parte"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": true,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Borra un parte de horas. Confirma antes con el usuario.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "parte_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "parte_id"
+                  ],
+                  "type": "object"
+                },
+                "name": "eliminar_parte"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Marca partes como ya imputados en Odoo (a mano). Los partes de una misma tarea y día se imputan juntos y se redondean una sola vez.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "parte_ids": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 1000,
+                      "minItems": 1,
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "parte_ids"
+                  ],
+                  "type": "object"
+                },
+                "name": "marcar_imputado_odoo"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Quita la marca de imputado en Odoo de un parte (y de los imputados junto a él).",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "parte_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "parte_id"
+                  ],
+                  "type": "object"
+                },
+                "name": "deshacer_imputacion_odoo"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Ficha la entrada ahora (hora del servidor).",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {},
+                  "type": "object"
+                },
+                "name": "fichar_entrada"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Ficha la salida del fichaje abierto ahora.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {},
+                  "type": "object"
+                },
+                "name": "fichar_salida"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Añade un fichaje a mano: entrada y, si se sabe, salida.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "entrada": {
+                      "description": "\"HH:mm\" (hoy o `fecha`), \"AAAA-MM-DD HH:mm\" o ISO.",
+                      "type": "string"
+                    },
+                    "fecha": {
+                      "type": "string"
+                    },
+                    "salida": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "entrada"
+                  ],
+                  "type": "object"
+                },
+                "name": "crear_fichaje"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Corrige la entrada o la salida de un fichaje.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "entrada": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "fichaje_id": {
+                      "type": "string"
+                    },
+                    "salida": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "fichaje_id"
+                  ],
+                  "type": "object"
+                },
+                "name": "editar_fichaje"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": true,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Borra un fichaje. Confirma antes con el usuario.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "fichaje_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "fichaje_id"
+                  ],
+                  "type": "object"
+                },
+                "name": "eliminar_fichaje"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Añade un descanso. Tiene prioridad: recorta o divide los partes que pisa (pide confirmar).",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "confirmar": {
+                      "description": "true para guardar aunque recorte o divida otros partes (tras confirmarlo con el usuario).",
+                      "type": "boolean"
+                    },
+                    "fecha": {
+                      "type": "string"
+                    },
+                    "fin": {
+                      "type": "string"
+                    },
+                    "inicio": {
+                      "type": "string"
+                    },
+                    "nota": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "inicio",
+                    "fin"
+                  ],
+                  "type": "object"
+                },
+                "name": "crear_descanso"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Cambia las horas o la nota de un descanso.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "confirmar": {
+                      "description": "true para guardar aunque recorte o divida otros partes (tras confirmarlo con el usuario).",
+                      "type": "boolean"
+                    },
+                    "descanso_id": {
+                      "type": "string"
+                    },
+                    "fin": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "inicio": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "nota": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "descanso_id"
+                  ],
+                  "type": "object"
+                },
+                "name": "editar_descanso"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": true,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Borra un descanso (los partes que recortó no se restauran).",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "descanso_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "descanso_id"
+                  ],
+                  "type": "object"
+                },
+                "name": "eliminar_descanso"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Crea un proyecto.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "cliente": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "descripcion": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "nombre": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "presupuesto_horas": {
+                      "minimum": 0,
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "nombre"
+                  ],
+                  "type": "object"
+                },
+                "name": "crear_proyecto"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Cambia nombre, cliente, descripción o presupuesto de un proyecto, o lo archiva / restaura.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "archivado": {
+                      "type": "boolean"
+                    },
+                    "cliente": {
+                      "type": "string"
+                    },
+                    "descripcion": {
+                      "type": "string"
+                    },
+                    "nombre": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "presupuesto_horas": {
+                      "anyOf": [
+                        {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "proyecto": {
+                      "description": "Id o nombre.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "proyecto"
+                  ],
+                  "type": "object"
+                },
+                "name": "editar_proyecto"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": true,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Borra un proyecto con todas sus tareas y partes. Confirma antes con el usuario.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "proyecto": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "proyecto"
+                  ],
+                  "type": "object"
+                },
+                "name": "eliminar_proyecto"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Crea una tarea en un proyecto.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "descripcion": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "estado": {
+                      "enum": [
+                        "pendiente",
+                        "en_curso",
+                        "completada"
+                      ],
+                      "type": "string"
+                    },
+                    "estimacion_horas": {
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "odoo_id": {
+                      "description": "T seguido de dígitos, p. ej. T12345.",
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "odoo_url": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "proyecto": {
+                      "description": "Id o nombre del proyecto.",
+                      "type": "string"
+                    },
+                    "titulo": {
+                      "maxLength": 300,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "proyecto",
+                    "titulo"
+                  ],
+                  "type": "object"
+                },
+                "name": "crear_tarea"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Cambia título, descripción, estado, estimación, proyecto o datos de Odoo de una tarea, o la archiva / restaura.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "archivada": {
+                      "type": "boolean"
+                    },
+                    "descripcion": {
+                      "type": "string"
+                    },
+                    "estado": {
+                      "enum": [
+                        "pendiente",
+                        "en_curso",
+                        "completada"
+                      ],
+                      "type": "string"
+                    },
+                    "estimacion_horas": {
+                      "anyOf": [
+                        {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "odoo_id": {
+                      "type": "string"
+                    },
+                    "odoo_url": {
+                      "type": "string"
+                    },
+                    "proyecto": {
+                      "description": "Mover a otro proyecto (id o nombre).",
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "tarea": {
+                      "description": "Id o nombre.",
+                      "type": "string"
+                    },
+                    "titulo": {
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tarea"
+                  ],
+                  "type": "object"
+                },
+                "name": "editar_tarea"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": true,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Borra una tarea con todos sus partes. Confirma antes con el usuario.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "tarea": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tarea"
+                  ],
+                  "type": "object"
+                },
+                "name": "eliminar_tarea"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Notas temporales de una tarea (texto plano, sin cifrar): añadir, cambiar el texto, marcar como hecha / pendiente o borrar.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "accion": {
+                      "enum": [
+                        "anadir",
+                        "editar",
+                        "marcar_hecha",
+                        "marcar_pendiente",
+                        "borrar"
+                      ],
+                      "type": "string"
+                    },
+                    "nota_id": {
+                      "description": "Obligatorio salvo para añadir.",
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "tarea": {
+                      "description": "Id o nombre de la tarea.",
+                      "type": "string"
+                    },
+                    "texto": {
+                      "maxLength": 4000,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tarea",
+                    "accion"
+                  ],
+                  "type": "object"
+                },
+                "name": "nota_temporal"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Crea o cambia un festivo, vacaciones (día entero, objetivo cero) o asuntos propios (horas que se restan del objetivo de un día).",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "ausencia_id": {
+                      "description": "Solo para editar una existente.",
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "fin": {
+                      "description": "AAAA-MM-DD. Por defecto igual que inicio. Asuntos propios: un solo día.",
+                      "type": "string"
+                    },
+                    "horas": {
+                      "description": "Solo asuntos propios.",
+                      "exclusiveMinimum": 0,
+                      "maximum": 24,
+                      "type": "number"
+                    },
+                    "inicio": {
+                      "description": "AAAA-MM-DD.",
+                      "type": "string"
+                    },
+                    "tipo": {
+                      "enum": [
+                        "festivo",
+                        "vacaciones",
+                        "asuntos_propios"
+                      ],
+                      "type": "string"
+                    },
+                    "titulo": {
+                      "maxLength": 200,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "tipo",
+                    "titulo",
+                    "inicio"
+                  ],
+                  "type": "object"
+                },
+                "name": "guardar_ausencia"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": true,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Borra un festivo, vacaciones o asuntos propios.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "ausencia_id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "ausencia_id"
+                  ],
+                  "type": "object"
+                },
+                "name": "eliminar_ausencia"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Cambia el objetivo de horas o las notas de un día concreto.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "fecha": {
+                      "description": "AAAA-MM-DD.",
+                      "type": "string"
+                    },
+                    "notas": {
+                      "type": "string"
+                    },
+                    "objetivo_horas": {
+                      "maximum": 24,
+                      "minimum": 0,
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "fecha"
+                  ],
+                  "type": "object"
+                },
+                "name": "editar_jornada"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Nueva jornada semanal a partir de un lunes: total de horas y días laborables, repartidas por igual o día a día. Las semanas ya generadas conservan su objetivo.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "dias": {
+                      "description": "1 = lunes … 7 = domingo. Por defecto 1–5.",
+                      "items": {
+                        "maximum": 7,
+                        "minimum": 1,
+                        "type": "integer"
+                      },
+                      "maxItems": 7,
+                      "minItems": 1,
+                      "type": "array"
+                    },
+                    "horas_semanales": {
+                      "exclusiveMinimum": 0,
+                      "maximum": 168,
+                      "type": "number"
+                    },
+                    "reparto_horas": {
+                      "additionalProperties": {
+                        "maximum": 24,
+                        "minimum": 0,
+                        "type": "number"
+                      },
+                      "description": "Horas por día, p. ej. {\"1\": 8.5, \"5\": 6}. Debe sumar el total.",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "type": "object"
+                    },
+                    "vigente_desde": {
+                      "description": "Lunes (AAAA-MM-DD) desde el que se aplica.",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "vigente_desde",
+                    "horas_semanales"
+                  ],
+                  "type": "object"
+                },
+                "name": "configurar_jornada_semanal"
+              },
+              {
+                "annotations": {
+                  "destructiveHint": false,
+                  "openWorldHint": false,
+                  "readOnlyHint": false
+                },
+                "description": "Cambia nombre, zona horaria, redondeo de los partes nuevos, umbrales del % imputado o la bolsa anual de asuntos propios.",
+                "execution": {
+                  "taskSupport": "forbidden"
+                },
+                "inputSchema": {
+                  "$schema": "http://json-schema.org/draft-07/schema#",
+                  "properties": {
+                    "bolsa_asuntos_propios_horas": {
+                      "anyOf": [
+                        {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "nombre": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "redondeo_minutos": {
+                      "anyOf": [
+                        {
+                          "const": 0,
+                          "type": "number"
+                        },
+                        {
+                          "const": 5,
+                          "type": "number"
+                        },
+                        {
+                          "const": 10,
+                          "type": "number"
+                        },
+                        {
+                          "const": 15,
+                          "type": "number"
+                        },
+                        {
+                          "const": 30,
+                          "type": "number"
+                        },
+                        {
+                          "const": 60,
+                          "type": "number"
+                        }
+                      ]
+                    },
+                    "umbrales_imputacion": {
+                      "description": "Porcentajes: ámbar < verde ≤ máximo ≤ 200.",
+                      "properties": {
+                        "ambarDesde": {
+                          "type": "number"
+                        },
+                        "maximo": {
+                          "type": "number"
+                        },
+                        "verdeDesde": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "verdeDesde",
+                        "ambarDesde",
+                        "maximo"
+                      ],
+                      "type": "object"
+                    },
+                    "zona_horaria": {
+                      "description": "IANA, p. ej. Europe/Madrid.",
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                },
+                "name": "editar_perfil"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "ping",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "ping",
+          "params": {}
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {}
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "herramienta-inexistente",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {},
+            "name": "no_existe"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "MCP error -32602: Tool no_existe not found",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "argumentos-invalidos",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "fecha": 5
+            },
+            "name": "resumen_dia"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "MCP error -32602: Input validation error: Invalid arguments for tool resumen_dia: Invalid input: expected string, received number at fecha",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "falta-argumento-obligatorio",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {},
+            "name": "ver_tarea"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "MCP error -32602: Input validation error: Invalid arguments for tool ver_tarea: Invalid input: expected string, received undefined at tarea",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "estado_actual",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {},
+            "name": "estado_actual"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "resumen_dia",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "fecha": "2026-06-01"
+            },
+            "name": "resumen_dia"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "asuntos_propios": [],
+                  "ausencias": [],
+                  "descansos": [
+                    {
+                      "fin": "2026-06-01 13:30:00",
+                      "id": "<uuid:2>",
+                      "inicio": "2026-06-01 13:00:00",
+                      "nota": "Café"
+                    }
+                  ],
+                  "descansos_total": "30 min",
+                  "fecha": "2026-06-01",
+                  "fichado": "8 h 00 min",
+                  "fichajes": [
+                    {
+                      "duracion": "8 h 00 min",
+                      "entrada": "2026-06-01 09:30:00",
+                      "id": "<uuid:1>",
+                      "salida": "2026-06-01 17:30:00"
+                    }
+                  ],
+                  "imputado": "4 h 00 min",
+                  "objetivo": "8 h 00 min",
+                  "odoo": "Sin enviar",
+                  "porcentaje_imputado": "50 %",
+                  "provisional": false,
+                  "semaforo": "danger",
+                  "tareas": [
+                    {
+                      "imputado": "1 h 45 min",
+                      "odoo": "pendiente",
+                      "partes": [
+                        {
+                          "descripcion": "Primera parte",
+                          "duracion": "1 h 30 min",
+                          "fecha": "2026-06-01",
+                          "fin": "2026-06-01 11:30:00",
+                          "id": "<uuid:4>",
+                          "inicio": "2026-06-01 10:00:00",
+                          "odoo": "sin imputar",
+                          "proyecto": "Alfa",
+                          "tarea": "Diseñar",
+                          "tarea_id": "<uuid:3>"
+                        },
+                        {
+                          "descripcion": null,
+                          "duracion": "15 min",
+                          "fecha": "2026-06-01",
+                          "fin": "2026-06-01 11:45:00",
+                          "id": "<uuid:5>",
+                          "inicio": "2026-06-01 11:30:00",
+                          "odoo": "sin imputar",
+                          "proyecto": "Alfa",
+                          "tarea": "Diseñar",
+                          "tarea_id": "<uuid:3>"
+                        }
+                      ],
+                      "real": "1 h 45 min",
+                      "tarea": "Diseñar",
+                      "tarea_id": "<uuid:3>"
+                    },
+                    {
+                      "imputado": "2 h 15 min",
+                      "odoo": "pendiente",
+                      "partes": [
+                        {
+                          "descripcion": null,
+                          "duracion": "2 h 00 min",
+                          "fecha": "2026-06-01",
+                          "fin": "2026-06-01 14:00:00",
+                          "id": "<uuid:7>",
+                          "inicio": "2026-06-01 12:00:00",
+                          "odoo": "sin imputar",
+                          "proyecto": "Alfa",
+                          "tarea": "Implementar",
+                          "tarea_id": "<uuid:6>"
+                        }
+                      ],
+                      "real": "2 h 00 min",
+                      "tarea": "Implementar",
+                      "tarea_id": "<uuid:6>"
+                    }
+                  ]
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "resumen_dia-vacio",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "fecha": "2026-06-20"
+            },
+            "name": "resumen_dia"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "asuntos_propios": [],
+                  "ausencias": [],
+                  "descansos": [],
+                  "descansos_total": "0 min",
+                  "fecha": "2026-06-20",
+                  "fichado": "0 min",
+                  "fichajes": [],
+                  "imputado": "0 min",
+                  "objetivo": "0 min",
+                  "odoo": "—",
+                  "porcentaje_imputado": null,
+                  "provisional": false,
+                  "semaforo": null,
+                  "tareas": []
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "resumen_semana",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "fecha": "2026-06-03"
+            },
+            "name": "resumen_semana"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "asuntos_propios": "0 min",
+                  "descansos": "30 min",
+                  "dias": [
+                    {
+                      "descansos": "30 min",
+                      "dia": "Lunes",
+                      "fecha": "2026-06-01",
+                      "fichado": "8 h 00 min",
+                      "imputado": "4 h 00 min",
+                      "objetivo": "8 h 00 min",
+                      "odoo": "Sin enviar",
+                      "porcentaje": "50 %",
+                      "semaforo": "danger"
+                    },
+                    {
+                      "descansos": "0 min",
+                      "dia": "Martes",
+                      "fecha": "2026-06-02",
+                      "fichado": "8 h 00 min",
+                      "imputado": "2 h 00 min",
+                      "objetivo": "8 h 00 min",
+                      "odoo": "Enviado",
+                      "porcentaje": "25 %",
+                      "semaforo": "danger"
+                    },
+                    {
+                      "descansos": "0 min",
+                      "dia": "Miércoles",
+                      "fecha": "2026-06-03",
+                      "fichado": "0 min",
+                      "imputado": "0 min",
+                      "objetivo": "4 h 00 min",
+                      "odoo": "—",
+                      "porcentaje": null,
+                      "semaforo": null
+                    },
+                    {
+                      "descansos": "0 min",
+                      "dia": "Jueves",
+                      "fecha": "2026-06-04",
+                      "fichado": "0 min",
+                      "imputado": "0 min",
+                      "objetivo": "0 min",
+                      "odoo": "—",
+                      "porcentaje": null,
+                      "semaforo": null
+                    },
+                    {
+                      "descansos": "0 min",
+                      "dia": "Viernes",
+                      "fecha": "2026-06-05",
+                      "fichado": "0 min",
+                      "imputado": "0 min",
+                      "objetivo": "0 min",
+                      "odoo": "—",
+                      "porcentaje": null,
+                      "semaforo": null
+                    }
+                  ],
+                  "fichado": "16 h 00 min",
+                  "imputado": "6 h 00 min",
+                  "lunes": "2026-06-01",
+                  "objetivo": "20 h 00 min",
+                  "porcentaje_imputado": "37.5 %",
+                  "semaforo": "danger",
+                  "umbrales": "verde 90–100 %, ámbar desde 85 %"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "cuadrar_dia",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "fecha": "2026-06-01"
+            },
+            "name": "cuadrar_dia"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "fecha": "2026-06-01",
+                  "fichado": "8 h 00 min",
+                  "huecos": [
+                    {
+                      "duracion": "30 min",
+                      "fin": "2026-06-01 10:00:00",
+                      "inicio": "2026-06-01 09:30:00",
+                      "tarea_sugerida": {
+                        "id": "<uuid:3>",
+                        "titulo": "Diseñar"
+                      }
+                    },
+                    {
+                      "duracion": "15 min",
+                      "fin": "2026-06-01 12:00:00",
+                      "inicio": "2026-06-01 11:45:00",
+                      "tarea_sugerida": {
+                        "id": "<uuid:3>",
+                        "titulo": "Diseñar"
+                      }
+                    },
+                    {
+                      "duracion": "3 h 30 min",
+                      "fin": "2026-06-01 17:30:00",
+                      "inicio": "2026-06-01 14:00:00",
+                      "tarea_sugerida": {
+                        "id": "<uuid:6>",
+                        "titulo": "Implementar"
+                      }
+                    }
+                  ],
+                  "imputado": "4 h 00 min",
+                  "siguiente_paso": "Enseña los huecos al usuario y, para los que acepte, llama a crear_parte con su inicio, fin y tarea.",
+                  "sin_parte": "4 h 15 min"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "preparar_envio_semana",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "fecha": "2026-06-01"
+            },
+            "name": "preparar_envio_semana"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "dias": [
+                    {
+                      "dia": "Lunes",
+                      "fecha": "2026-06-01",
+                      "fichado_sin_parte": "4 h 00 min",
+                      "pendiente_odoo": [
+                        {
+                          "partes": [
+                            "<uuid:4>",
+                            "<uuid:5>"
+                          ],
+                          "sin_imputar": "1 h 45 min",
+                          "tarea": "Diseñar",
+                          "tarea_id": "<uuid:3>",
+                          "tarea_odoo": "T100"
+                        },
+                        {
+                          "partes": [
+                            "<uuid:7>"
+                          ],
+                          "sin_imputar": "2 h 15 min",
+                          "tarea": "Implementar",
+                          "tarea_id": "<uuid:6>",
+                          "tarea_odoo": null
+                        }
+                      ]
+                    },
+                    {
+                      "dia": "Martes",
+                      "fecha": "2026-06-02",
+                      "fichado_sin_parte": "6 h 00 min",
+                      "pendiente_odoo": []
+                    }
+                  ],
+                  "lunes": "2026-06-01",
+                  "siguiente_paso": "Cuadra los días con tiempo sin parte (cuadrar_dia) y envía la semana desde Chambapp → Semana con la extensión. Las tareas sin tarea de Odoo no se pueden enviar.",
+                  "tareas_sin_tarea_odoo": [
+                    "Implementar"
+                  ]
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "resumen_para_standup",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "fecha": "2026-06-02"
+            },
+            "name": "resumen_para_standup"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "anterior": {
+                    "fecha": "2026-06-01",
+                    "tareas": [
+                      {
+                        "descripciones": [],
+                        "en_marcha": false,
+                        "proyecto": "Alfa",
+                        "tarea": "Implementar",
+                        "tiempo": "2 h 00 min"
+                      },
+                      {
+                        "descripciones": [
+                          "Primera parte"
+                        ],
+                        "en_marcha": false,
+                        "proyecto": "Alfa",
+                        "tarea": "Diseñar",
+                        "tiempo": "1 h 45 min"
+                      }
+                    ]
+                  },
+                  "hoy": {
+                    "fecha": "2026-06-02",
+                    "tareas": [
+                      {
+                        "descripciones": [],
+                        "en_marcha": false,
+                        "proyecto": "Alfa",
+                        "tarea": "Diseñar",
+                        "tiempo": "2 h 00 min"
+                      }
+                    ]
+                  },
+                  "tareas_en_curso": [
+                    "Implementar"
+                  ],
+                  "texto": "Último día trabajado (2026-06-01):\n- Implementar [Alfa]: 2 h 00 min\n- Diseñar [Alfa]: 1 h 45 min — Primera parte\nHoy (2026-06-02):\n- Diseñar [Alfa]: 2 h 00 min\nEn curso: Implementar"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "listar_proyectos",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {},
+            "name": "listar_proyectos"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": [
+                  {
+                    "archivado": false,
+                    "cliente": "Cliente A",
+                    "consumido": "5 h 45 min",
+                    "descripcion": "Proyecto principal",
+                    "id": "<uuid:8>",
+                    "nombre": "Alfa",
+                    "presupuesto": "100 h 00 min",
+                    "tareas": 2
+                  },
+                  {
+                    "archivado": false,
+                    "cliente": null,
+                    "consumido": "0 min",
+                    "descripcion": null,
+                    "id": "<uuid:9>",
+                    "nombre": "Beta",
+                    "presupuesto": null,
+                    "tareas": 1
+                  }
+                ],
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "listar_proyectos-con-archivados",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "incluir_archivados": true
+            },
+            "name": "listar_proyectos"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": [
+                  {
+                    "archivado": false,
+                    "cliente": "Cliente A",
+                    "consumido": "5 h 45 min",
+                    "descripcion": "Proyecto principal",
+                    "id": "<uuid:8>",
+                    "nombre": "Alfa",
+                    "presupuesto": "100 h 00 min",
+                    "tareas": 2
+                  },
+                  {
+                    "archivado": false,
+                    "cliente": null,
+                    "consumido": "0 min",
+                    "descripcion": null,
+                    "id": "<uuid:9>",
+                    "nombre": "Beta",
+                    "presupuesto": null,
+                    "tareas": 1
+                  },
+                  {
+                    "archivado": true,
+                    "cliente": null,
+                    "consumido": "0 min",
+                    "descripcion": null,
+                    "id": "<uuid:10>",
+                    "nombre": "Archivado",
+                    "presupuesto": null,
+                    "tareas": 0
+                  }
+                ],
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "listar_tareas",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {},
+            "name": "listar_tareas"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": [
+                  {
+                    "archivada": false,
+                    "consumido": "3 h 45 min",
+                    "descripcion": null,
+                    "estado": "pendiente",
+                    "estimacion": "10 h 00 min",
+                    "id": "<uuid:3>",
+                    "notas_temporales_pendientes": 1,
+                    "odoo_id": "T100",
+                    "odoo_url": "https://odoo.example.com/web#id=100",
+                    "proyecto": "Alfa",
+                    "proyecto_id": "<uuid:8>",
+                    "titulo": "Diseñar"
+                  },
+                  {
+                    "archivada": false,
+                    "consumido": "2 h 00 min",
+                    "descripcion": null,
+                    "estado": "en_curso",
+                    "estimacion": null,
+                    "id": "<uuid:6>",
+                    "notas_temporales_pendientes": 0,
+                    "odoo_id": null,
+                    "odoo_url": null,
+                    "proyecto": "Alfa",
+                    "proyecto_id": "<uuid:8>",
+                    "titulo": "Implementar"
+                  },
+                  {
+                    "archivada": false,
+                    "consumido": "0 min",
+                    "descripcion": null,
+                    "estado": "pendiente",
+                    "estimacion": null,
+                    "id": "<uuid:11>",
+                    "notas_temporales_pendientes": 0,
+                    "odoo_id": null,
+                    "odoo_url": null,
+                    "proyecto": "Beta",
+                    "proyecto_id": "<uuid:9>",
+                    "titulo": "Revisar"
+                  }
+                ],
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "listar_tareas-filtradas",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "buscar": "impl",
+              "estado": "en_curso",
+              "proyecto": "Alfa"
+            },
+            "name": "listar_tareas"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": [
+                  {
+                    "archivada": false,
+                    "consumido": "2 h 00 min",
+                    "descripcion": null,
+                    "estado": "en_curso",
+                    "estimacion": null,
+                    "id": "<uuid:6>",
+                    "notas_temporales_pendientes": 0,
+                    "odoo_id": null,
+                    "odoo_url": null,
+                    "proyecto": "Alfa",
+                    "proyecto_id": "<uuid:8>",
+                    "titulo": "Implementar"
+                  }
+                ],
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "ver_tarea",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "tarea": "<uuid:3>"
+            },
+            "name": "ver_tarea"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "archivada": false,
+                  "consumido": "3 h 45 min",
+                  "descripcion": null,
+                  "estado": "pendiente",
+                  "estimacion": "10 h 00 min",
+                  "id": "<uuid:3>",
+                  "notas_temporales": [
+                    {
+                      "creada": "2026-06-01 10:00:00",
+                      "hecha": false,
+                      "id": "n-1",
+                      "texto": "Llamar"
+                    }
+                  ],
+                  "odoo_id": "T100",
+                  "odoo_url": "https://odoo.example.com/web#id=100",
+                  "proyecto": "Alfa",
+                  "proyecto_id": "<uuid:8>",
+                  "titulo": "Diseñar",
+                  "ultimos_partes": [
+                    {
+                      "descripcion": null,
+                      "duracion": "2 h 00 min",
+                      "fecha": "2026-06-02",
+                      "fin": "2026-06-02 12:00:00",
+                      "id": "<uuid:12>",
+                      "inicio": "2026-06-02 10:00:00",
+                      "odoo": "imputado",
+                      "proyecto": "Alfa",
+                      "tarea": "Diseñar",
+                      "tarea_id": "<uuid:3>"
+                    },
+                    {
+                      "descripcion": null,
+                      "duracion": "15 min",
+                      "fecha": "2026-06-01",
+                      "fin": "2026-06-01 11:45:00",
+                      "id": "<uuid:5>",
+                      "inicio": "2026-06-01 11:30:00",
+                      "odoo": "sin imputar",
+                      "proyecto": "Alfa",
+                      "tarea": "Diseñar",
+                      "tarea_id": "<uuid:3>"
+                    },
+                    {
+                      "descripcion": "Primera parte",
+                      "duracion": "1 h 30 min",
+                      "fecha": "2026-06-01",
+                      "fin": "2026-06-01 11:30:00",
+                      "id": "<uuid:4>",
+                      "inicio": "2026-06-01 10:00:00",
+                      "odoo": "sin imputar",
+                      "proyecto": "Alfa",
+                      "tarea": "Diseñar",
+                      "tarea_id": "<uuid:3>"
+                    }
+                  ]
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "ver_tarea-por-titulo",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "tarea": "Diseñar"
+            },
+            "name": "ver_tarea"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "archivada": false,
+                  "consumido": "3 h 45 min",
+                  "descripcion": null,
+                  "estado": "pendiente",
+                  "estimacion": "10 h 00 min",
+                  "id": "<uuid:3>",
+                  "notas_temporales": [
+                    {
+                      "creada": "2026-06-01 10:00:00",
+                      "hecha": false,
+                      "id": "n-1",
+                      "texto": "Llamar"
+                    }
+                  ],
+                  "odoo_id": "T100",
+                  "odoo_url": "https://odoo.example.com/web#id=100",
+                  "proyecto": "Alfa",
+                  "proyecto_id": "<uuid:8>",
+                  "titulo": "Diseñar",
+                  "ultimos_partes": [
+                    {
+                      "descripcion": null,
+                      "duracion": "2 h 00 min",
+                      "fecha": "2026-06-02",
+                      "fin": "2026-06-02 12:00:00",
+                      "id": "<uuid:12>",
+                      "inicio": "2026-06-02 10:00:00",
+                      "odoo": "imputado",
+                      "proyecto": "Alfa",
+                      "tarea": "Diseñar",
+                      "tarea_id": "<uuid:3>"
+                    },
+                    {
+                      "descripcion": null,
+                      "duracion": "15 min",
+                      "fecha": "2026-06-01",
+                      "fin": "2026-06-01 11:45:00",
+                      "id": "<uuid:5>",
+                      "inicio": "2026-06-01 11:30:00",
+                      "odoo": "sin imputar",
+                      "proyecto": "Alfa",
+                      "tarea": "Diseñar",
+                      "tarea_id": "<uuid:3>"
+                    },
+                    {
+                      "descripcion": "Primera parte",
+                      "duracion": "1 h 30 min",
+                      "fecha": "2026-06-01",
+                      "fin": "2026-06-01 11:30:00",
+                      "id": "<uuid:4>",
+                      "inicio": "2026-06-01 10:00:00",
+                      "odoo": "sin imputar",
+                      "proyecto": "Alfa",
+                      "tarea": "Diseñar",
+                      "tarea_id": "<uuid:3>"
+                    }
+                  ]
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "ver_tarea-no-existe",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "tarea": "nada"
+            },
+            "name": "ver_tarea"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "text": "No encuentro la tarea «nada».",
+                "type": "text"
+              }
+            ],
+            "isError": true
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "listar_partes",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "desde": "2026-06-01",
+              "hasta": "2026-06-03"
+            },
+            "name": "listar_partes"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "desde": "2026-06-01",
+                  "hasta": "2026-06-03",
+                  "partes": [
+                    {
+                      "descripcion": null,
+                      "duracion": "2 h 00 min",
+                      "fecha": "2026-06-02",
+                      "fin": "2026-06-02 12:00:00",
+                      "id": "<uuid:12>",
+                      "inicio": "2026-06-02 10:00:00",
+                      "odoo": "imputado",
+                      "proyecto": "Alfa",
+                      "tarea": "Diseñar",
+                      "tarea_id": "<uuid:3>"
+                    },
+                    {
+                      "descripcion": null,
+                      "duracion": "2 h 00 min",
+                      "fecha": "2026-06-01",
+                      "fin": "2026-06-01 14:00:00",
+                      "id": "<uuid:7>",
+                      "inicio": "2026-06-01 12:00:00",
+                      "odoo": "sin imputar",
+                      "proyecto": "Alfa",
+                      "tarea": "Implementar",
+                      "tarea_id": "<uuid:6>"
+                    },
+                    {
+                      "descripcion": null,
+                      "duracion": "15 min",
+                      "fecha": "2026-06-01",
+                      "fin": "2026-06-01 11:45:00",
+                      "id": "<uuid:5>",
+                      "inicio": "2026-06-01 11:30:00",
+                      "odoo": "sin imputar",
+                      "proyecto": "Alfa",
+                      "tarea": "Diseñar",
+                      "tarea_id": "<uuid:3>"
+                    },
+                    {
+                      "descripcion": "Primera parte",
+                      "duracion": "1 h 30 min",
+                      "fecha": "2026-06-01",
+                      "fin": "2026-06-01 11:30:00",
+                      "id": "<uuid:4>",
+                      "inicio": "2026-06-01 10:00:00",
+                      "odoo": "sin imputar",
+                      "proyecto": "Alfa",
+                      "tarea": "Diseñar",
+                      "tarea_id": "<uuid:3>"
+                    }
+                  ],
+                  "total": 4
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "listar_partes-filtrado",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "desde": "2026-06-01",
+              "hasta": "2026-06-03",
+              "limite": 5,
+              "odoo": "imputado"
+            },
+            "name": "listar_partes"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "desde": "2026-06-01",
+                  "hasta": "2026-06-03",
+                  "partes": [
+                    {
+                      "descripcion": null,
+                      "duracion": "2 h 00 min",
+                      "fecha": "2026-06-02",
+                      "fin": "2026-06-02 12:00:00",
+                      "id": "<uuid:12>",
+                      "inicio": "2026-06-02 10:00:00",
+                      "odoo": "imputado",
+                      "proyecto": "Alfa",
+                      "tarea": "Diseñar",
+                      "tarea_id": "<uuid:3>"
+                    }
+                  ],
+                  "total": 1
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "listar_fichajes",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "desde": "2026-06-01",
+              "hasta": "2026-06-03"
+            },
+            "name": "listar_fichajes"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": [
+                  {
+                    "duracion": "8 h 00 min",
+                    "entrada": "2026-06-02 09:00:00",
+                    "fecha": "2026-06-02",
+                    "id": "<uuid:13>",
+                    "salida": "2026-06-02 17:00:00"
+                  },
+                  {
+                    "duracion": "8 h 00 min",
+                    "entrada": "2026-06-01 09:30:00",
+                    "fecha": "2026-06-01",
+                    "id": "<uuid:1>",
+                    "salida": "2026-06-01 17:30:00"
+                  }
+                ],
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "listar_descansos",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "desde": "2026-06-01",
+              "hasta": "2026-06-03"
+            },
+            "name": "listar_descansos"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": [
+                  {
+                    "duracion": "30 min",
+                    "fin": "2026-06-01 13:30:00",
+                    "id": "<uuid:2>",
+                    "inicio": "2026-06-01 13:00:00",
+                    "nota": "Café"
+                  }
+                ],
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "listar_calendario",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "anio": 2026
+            },
+            "name": "listar_calendario"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "anio": 2026,
+                  "asuntos_propios": {
+                    "bolsa_anual": null,
+                    "disponibles": null,
+                    "usados": "2 h 00 min"
+                  },
+                  "ausencias": [
+                    {
+                      "fin": "2026-06-10",
+                      "horas": "2 h 00 min",
+                      "id": "<uuid:14>",
+                      "inicio": "2026-06-10",
+                      "tipo": "asuntos_propios",
+                      "titulo": "Médico"
+                    },
+                    {
+                      "fin": "2026-08-07",
+                      "id": "<uuid:15>",
+                      "inicio": "2026-08-03",
+                      "tipo": "vacaciones",
+                      "titulo": "Vacaciones"
+                    }
+                  ]
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "ver_ajustes",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {},
+            "name": "ver_ajustes"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "jornadas_semanales": [
+                    {
+                      "dias": [
+                        {
+                          "dia": 1,
+                          "objetivo": "8 h 00 min"
+                        },
+                        {
+                          "dia": 2,
+                          "objetivo": "8 h 00 min"
+                        },
+                        {
+                          "dia": 3,
+                          "objetivo": "8 h 00 min"
+                        },
+                        {
+                          "dia": 4,
+                          "objetivo": "8 h 00 min"
+                        },
+                        {
+                          "dia": 5,
+                          "objetivo": "8 h 00 min"
+                        }
+                      ],
+                      "id": "<uuid:16>",
+                      "total": "40 h 00 min",
+                      "vigente_desde": "2026-01-05"
+                    }
+                  ],
+                  "nombre": "Ada Prueba",
+                  "preferencias": {
+                    "moneda": "EUR"
+                  },
+                  "redondeo_minutos": 15,
+                  "umbrales_imputacion": {
+                    "ambarDesde": 85,
+                    "maximo": 100,
+                    "verdeDesde": 90
+                  },
+                  "zona_horaria": "Europe/Madrid"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    }
+  ],
+  "version": 1
+}

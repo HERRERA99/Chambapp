@@ -1,0 +1,1600 @@
+{
+  "categoria": "e",
+  "descripcion": "Exportar, importar la misma exportación y volver a exportar; nota en claro + bóveda + nota cifrada.",
+  "escenario": "e01-copias-ida-y-vuelta",
+  "peticiones": [
+    {
+      "id": "nota-en-claro",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "guardar_nota",
+          "p_datos": {
+            "contenido_md": "visible",
+            "id": "<uuid:2>",
+            "proyecto_ids": [],
+            "tarea_ids": [],
+            "titulo": "En claro"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_notas"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "actualizado_en": "<ts:1>",
+          "boveda_generacion": null,
+          "cifrado": null,
+          "contenido_md": "visible",
+          "creado_en": "<ts:1>",
+          "id": "<uuid:2>",
+          "proyecto_ids": [],
+          "tarea_ids": [],
+          "titulo": "En claro",
+          "usuario_id": "<uuid:3>",
+          "version": 1
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "crear-boveda",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "crear_boveda",
+          "p_datos": {
+            "clave_envuelta": "v1.iviviviviviviviv.BBBBBBBBBBBBBBBBBBBBBBBB",
+            "generacion": "<uuid:4>",
+            "iteraciones": 600000,
+            "sal": "AAAAAAAAAAAAAAAAAAAAAA"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_boveda"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "actualizado_en": "<ts:2>",
+          "clave_envuelta": "v1.iviviviviviviviv.BBBBBBBBBBBBBBBBBBBBBBBB",
+          "creado_en": "<ts:2>",
+          "generacion": "<uuid:4>",
+          "iteraciones": 600000,
+          "sal": "AAAAAAAAAAAAAAAAAAAAAA",
+          "usuario_id": "<uuid:3>",
+          "version": 1
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "nota-cifrada",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "guardar_nota",
+          "p_datos": {
+            "boveda_generacion": "<uuid:4>",
+            "cifrado": "v1.iviviviviviviviv.KKKKKKKKKKKKKKKKKKKKKKKK",
+            "id": "<uuid:5>",
+            "proyecto_ids": [],
+            "tarea_ids": []
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_notas"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "actualizado_en": "<ts:3>",
+          "boveda_generacion": "<uuid:4>",
+          "cifrado": "v1.iviviviviviviviv.KKKKKKKKKKKKKKKKKKKKKKKK",
+          "contenido_md": "",
+          "creado_en": "<ts:3>",
+          "id": "<uuid:5>",
+          "proyecto_ids": [],
+          "tarea_ids": [],
+          "titulo": "",
+          "usuario_id": "<uuid:3>",
+          "version": 1
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "credencial",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "guardar_credencial",
+          "p_datos": {
+            "boveda_generacion": "<uuid:4>",
+            "cifrado": "v1.iviviviviviviviv.LLLLLLLLLLLLLLLLLLLLLLLL",
+            "id": "<uuid:6>",
+            "proyecto_id": "<uuid:7>"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_credenciales"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "actualizado_en": "<ts:4>",
+          "boveda_generacion": "<uuid:4>",
+          "cifrado": "v1.iviviviviviviviv.LLLLLLLLLLLLLLLLLLLLLLLL",
+          "creado_en": "<ts:4>",
+          "id": "<uuid:6>",
+          "proyecto_id": "<uuid:7>",
+          "usuario_id": "<uuid:3>",
+          "version": 1
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "editar-nota-en-claro-no-permitido-con-boveda",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:1>"
+        },
+        "cuerpo": {
+          "p_accion": "guardar_nota",
+          "p_datos": {
+            "contenido_md": "otra",
+            "id": "<uuid:2>",
+            "proyecto_ids": [],
+            "tarea_ids": [],
+            "titulo": "En claro",
+            "version": 1
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_notas"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "code": "P0001",
+          "details": null,
+          "hint": null,
+          "message": "NOTA_DEBE_CIFRARSE"
+        },
+        "estado": 400
+      }
+    },
+    {
+      "id": "estado-antes",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "cuerpo": {},
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_copia_estado"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "generacion": "<uuid:1>",
+          "instalacion": "<uuid:8>"
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "exportar-antes",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "cuerpo": {},
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_copia_exportar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "formato": "chambapp-servidor-datos",
+          "generacion": "<uuid:1>",
+          "instalacion": "<uuid:8>",
+          "tablas": {
+            "public.ausencias": [
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "ambito": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "fin": "2026-06-10",
+                "fuente": "manual",
+                "id": "<uuid:24>",
+                "inicio": "2026-06-10",
+                "minutos": 120,
+                "tipo": "asuntos_propios",
+                "titulo": "Médico",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "ambito": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "fin": "2026-08-07",
+                "fuente": "manual",
+                "id": "<uuid:25>",
+                "inicio": "2026-08-03",
+                "minutos": null,
+                "tipo": "vacaciones",
+                "titulo": "Vacaciones",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ],
+            "public.bovedas": [
+              {
+                "actualizado_en": "<ts:2>",
+                "clave_envuelta": "v1.iviviviviviviviv.BBBBBBBBBBBBBBBBBBBBBBBB",
+                "creado_en": "<ts:2>",
+                "generacion": "<uuid:4>",
+                "iteraciones": 600000,
+                "sal": "AAAAAAAAAAAAAAAAAAAAAA",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ],
+            "public.configuraciones_semanales": [
+              {
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "id": "<uuid:22>",
+                "minutos_semanales": 2400,
+                "usuario_id": "<uuid:3>",
+                "vigente_desde": "2026-01-05"
+              }
+            ],
+            "public.credenciales": [
+              {
+                "actualizado_en": "<ts:4>",
+                "boveda_generacion": "<uuid:4>",
+                "cifrado": "v1.iviviviviviviviv.LLLLLLLLLLLLLLLLLLLLLLLL",
+                "creado_en": "<ts:4>",
+                "id": "<uuid:6>",
+                "proyecto_id": "<uuid:7>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ],
+            "public.descansos": [
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "fin_en": "2026-06-01T11:30:00+00:00",
+                "id": "<uuid:26>",
+                "inicio_en": "2026-06-01T11:00:00+00:00",
+                "nota": "Café",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ],
+            "public.dias_configuracion_semanal": [
+              {
+                "configuracion_id": "<uuid:22>",
+                "dia_semana": 1,
+                "minutos_objetivo": 480
+              },
+              {
+                "configuracion_id": "<uuid:22>",
+                "dia_semana": 2,
+                "minutos_objetivo": 480
+              },
+              {
+                "configuracion_id": "<uuid:22>",
+                "dia_semana": 3,
+                "minutos_objetivo": 480
+              },
+              {
+                "configuracion_id": "<uuid:22>",
+                "dia_semana": 4,
+                "minutos_objetivo": 480
+              },
+              {
+                "configuracion_id": "<uuid:22>",
+                "dia_semana": 5,
+                "minutos_objetivo": 480
+              }
+            ],
+            "public.fichajes": [
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "eliminado_en": null,
+                "fin_en": "2026-06-01T15:30:00+00:00",
+                "id": "<uuid:17>",
+                "inicio_en": "2026-06-01T07:30:00+00:00",
+                "jornada_id": "<uuid:18>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "eliminado_en": null,
+                "fin_en": "2026-06-02T15:00:00+00:00",
+                "id": "<uuid:19>",
+                "inicio_en": "2026-06-02T07:00:00.123456+00:00",
+                "jornada_id": "<uuid:20>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "eliminado_en": "2026-06-02T17:00:00+00:00",
+                "fin_en": "2026-06-02T16:30:00+00:00",
+                "id": "<uuid:21>",
+                "inicio_en": "2026-06-02T16:00:00+00:00",
+                "jornada_id": "<uuid:20>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ],
+            "public.imputaciones_odoo": [
+              {
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "estado": "manual",
+                "id": "<uuid:32>",
+                "jornada_id": "<uuid:20>",
+                "tarea_id": "<uuid:11>",
+                "usuario_id": "<uuid:3>"
+              }
+            ],
+            "public.jornadas": [
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "configuracion_id": "<uuid:22>",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "fecha": "2026-06-01",
+                "id": "<uuid:18>",
+                "minutos_objetivo": 480,
+                "notas": null,
+                "usuario_id": "<uuid:3>",
+                "version": 1,
+                "zona_horaria": "Europe/Madrid"
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "configuracion_id": "<uuid:22>",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "fecha": "2026-06-02",
+                "id": "<uuid:20>",
+                "minutos_objetivo": 480,
+                "notas": "Día con notas",
+                "usuario_id": "<uuid:3>",
+                "version": 1,
+                "zona_horaria": "Europe/Madrid"
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "configuracion_id": "<uuid:22>",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "fecha": "2026-06-03",
+                "id": "<uuid:23>",
+                "minutos_objetivo": 240,
+                "notas": null,
+                "usuario_id": "<uuid:3>",
+                "version": 1,
+                "zona_horaria": "Europe/Madrid"
+              }
+            ],
+            "public.nota_proyectos": [
+              {
+                "nota_id": "<uuid:9>",
+                "proyecto_id": "<uuid:7>",
+                "usuario_id": "<uuid:3>"
+              }
+            ],
+            "public.nota_tareas": [
+              {
+                "nota_id": "<uuid:9>",
+                "tarea_id": "<uuid:11>",
+                "usuario_id": "<uuid:3>"
+              }
+            ],
+            "public.notas": [
+              {
+                "actualizado_en": "<ts:3>",
+                "boveda_generacion": "<uuid:4>",
+                "cifrado": "v1.iviviviviviviviv.KKKKKKKKKKKKKKKKKKKKKKKK",
+                "contenido_md": "",
+                "creado_en": "<ts:3>",
+                "id": "<uuid:5>",
+                "titulo": "",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "<ts:1>",
+                "boveda_generacion": null,
+                "cifrado": null,
+                "contenido_md": "visible",
+                "creado_en": "<ts:1>",
+                "id": "<uuid:2>",
+                "titulo": "En claro",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "boveda_generacion": null,
+                "cifrado": null,
+                "contenido_md": "# Hola\n\nTexto",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "id": "<uuid:9>",
+                "titulo": "Nota uno",
+                "usuario_id": "<uuid:3>",
+                "version": 2
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "boveda_generacion": null,
+                "cifrado": null,
+                "contenido_md": "",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "id": "<uuid:10>",
+                "titulo": "Sin enlaces",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ],
+            "public.partes_horas": [
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": "Primera parte",
+                "eliminado_en": null,
+                "fin_en": "2026-06-01T09:30:00+00:00",
+                "id": "<uuid:28>",
+                "imputacion_odoo_id": null,
+                "imputado_en_odoo": false,
+                "inicio_en": "2026-06-01T08:00:00+00:00",
+                "intervalo_redondeo_minutos": 15,
+                "jornada_id": "<uuid:18>",
+                "modo_redondeo": "superior",
+                "tarea_id": "<uuid:11>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": null,
+                "fin_en": "2026-06-01T09:45:00+00:00",
+                "id": "<uuid:29>",
+                "imputacion_odoo_id": null,
+                "imputado_en_odoo": false,
+                "inicio_en": "2026-06-01T09:30:00+00:00",
+                "intervalo_redondeo_minutos": 15,
+                "jornada_id": "<uuid:18>",
+                "modo_redondeo": "superior",
+                "tarea_id": "<uuid:11>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": null,
+                "fin_en": "2026-06-01T12:00:00.5+00:00",
+                "id": "<uuid:30>",
+                "imputacion_odoo_id": null,
+                "imputado_en_odoo": false,
+                "inicio_en": "2026-06-01T10:00:00+00:00",
+                "intervalo_redondeo_minutos": 15,
+                "jornada_id": "<uuid:18>",
+                "modo_redondeo": "superior",
+                "tarea_id": "<uuid:12>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": null,
+                "fin_en": "2026-06-02T10:00:00+00:00",
+                "id": "<uuid:31>",
+                "imputacion_odoo_id": "<uuid:32>",
+                "imputado_en_odoo": true,
+                "inicio_en": "2026-06-02T08:00:00+00:00",
+                "intervalo_redondeo_minutos": 15,
+                "jornada_id": "<uuid:20>",
+                "modo_redondeo": "superior",
+                "tarea_id": "<uuid:11>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": "2026-06-02T15:00:00+00:00",
+                "fin_en": "2026-06-02T14:00:00+00:00",
+                "id": "<uuid:33>",
+                "imputacion_odoo_id": null,
+                "imputado_en_odoo": false,
+                "inicio_en": "2026-06-02T13:00:00+00:00",
+                "intervalo_redondeo_minutos": 15,
+                "jornada_id": "<uuid:20>",
+                "modo_redondeo": "superior",
+                "tarea_id": "<uuid:11>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ],
+            "public.perfiles": [
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "id": "<uuid:3>",
+                "intervalo_redondeo_minutos": 15,
+                "modo_redondeo": "superior",
+                "nombre": "Ada Prueba",
+                "onboarding_completado": true,
+                "preferencias": {
+                  "moneda": "EUR"
+                },
+                "version": 2,
+                "zona_horaria": "Europe/Madrid"
+              }
+            ],
+            "public.proyectos": [
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "archivado_en": null,
+                "cliente": "Cliente A",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": "Proyecto principal",
+                "eliminado_en": null,
+                "id": "<uuid:7>",
+                "nombre": "Alfa",
+                "presupuesto_minutos": 6000,
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "archivado_en": "2026-06-04T10:00:00+00:00",
+                "cliente": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": null,
+                "id": "<uuid:27>",
+                "nombre": "Archivado",
+                "presupuesto_minutos": null,
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "archivado_en": null,
+                "cliente": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": null,
+                "id": "<uuid:14>",
+                "nombre": "Beta",
+                "presupuesto_minutos": null,
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "archivado_en": null,
+                "cliente": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": "2026-06-05T10:00:00+00:00",
+                "id": "<uuid:16>",
+                "nombre": "Borrado",
+                "presupuesto_minutos": null,
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ],
+            "public.tareas": [
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "archivado_en": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": null,
+                "estado": "pendiente",
+                "estimacion_minutos": 600,
+                "id": "<uuid:11>",
+                "notas_temporales": [
+                  {
+                    "creado_en": "2026-06-01T08:00:00.000Z",
+                    "hecha": false,
+                    "id": "n-1",
+                    "texto": "Llamar"
+                  }
+                ],
+                "odoo_id": "T100",
+                "odoo_url": "https://odoo.example.com/web#id=100",
+                "proyecto_id": "<uuid:7>",
+                "titulo": "Diseñar",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "archivado_en": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": null,
+                "estado": "en_curso",
+                "estimacion_minutos": null,
+                "id": "<uuid:12>",
+                "notas_temporales": [],
+                "odoo_id": null,
+                "odoo_url": null,
+                "proyecto_id": "<uuid:7>",
+                "titulo": "Implementar",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "archivado_en": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": null,
+                "estado": "pendiente",
+                "estimacion_minutos": null,
+                "id": "<uuid:13>",
+                "notas_temporales": [],
+                "odoo_id": null,
+                "odoo_url": null,
+                "proyecto_id": "<uuid:14>",
+                "titulo": "Revisar",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "archivado_en": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": "2026-06-05T10:00:00+00:00",
+                "estado": "pendiente",
+                "estimacion_minutos": null,
+                "id": "<uuid:15>",
+                "notas_temporales": [],
+                "odoo_id": null,
+                "odoo_url": null,
+                "proyecto_id": "<uuid:16>",
+                "titulo": "Tarea de proyecto borrado",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ]
+          },
+          "usuario_id": "<uuid:3>",
+          "version": 1
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "importar-la-exportacion",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "resumen": "13003 bytes"
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_copia_importar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "conteos": {
+            "public.ausencias": 2,
+            "public.bovedas": 1,
+            "public.configuraciones_semanales": 1,
+            "public.credenciales": 1,
+            "public.descansos": 1,
+            "public.dias_configuracion_semanal": 5,
+            "public.fichajes": 3,
+            "public.imputaciones_odoo": 1,
+            "public.jornadas": 3,
+            "public.nota_proyectos": 1,
+            "public.nota_tareas": 1,
+            "public.notas": 4,
+            "public.partes_horas": 5,
+            "public.perfiles": 1,
+            "public.proyectos": 4,
+            "public.tareas": 4
+          },
+          "generacion": "<uuid:34>",
+          "ok": true
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "estado-despues",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "cuerpo": {},
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_copia_estado"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "generacion": "<uuid:34>",
+          "instalacion": "<uuid:8>"
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "exportar-despues",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "cuerpo": {},
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_copia_exportar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "formato": "chambapp-servidor-datos",
+          "generacion": "<uuid:34>",
+          "instalacion": "<uuid:8>",
+          "tablas": {
+            "public.ausencias": [
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "ambito": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "fin": "2026-06-10",
+                "fuente": "manual",
+                "id": "<uuid:24>",
+                "inicio": "2026-06-10",
+                "minutos": 120,
+                "tipo": "asuntos_propios",
+                "titulo": "Médico",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "ambito": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "fin": "2026-08-07",
+                "fuente": "manual",
+                "id": "<uuid:25>",
+                "inicio": "2026-08-03",
+                "minutos": null,
+                "tipo": "vacaciones",
+                "titulo": "Vacaciones",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ],
+            "public.bovedas": [
+              {
+                "actualizado_en": "<ts:2>",
+                "clave_envuelta": "v1.iviviviviviviviv.BBBBBBBBBBBBBBBBBBBBBBBB",
+                "creado_en": "<ts:2>",
+                "generacion": "<uuid:4>",
+                "iteraciones": 600000,
+                "sal": "AAAAAAAAAAAAAAAAAAAAAA",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ],
+            "public.configuraciones_semanales": [
+              {
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "id": "<uuid:22>",
+                "minutos_semanales": 2400,
+                "usuario_id": "<uuid:3>",
+                "vigente_desde": "2026-01-05"
+              }
+            ],
+            "public.credenciales": [
+              {
+                "actualizado_en": "<ts:4>",
+                "boveda_generacion": "<uuid:4>",
+                "cifrado": "v1.iviviviviviviviv.LLLLLLLLLLLLLLLLLLLLLLLL",
+                "creado_en": "<ts:4>",
+                "id": "<uuid:6>",
+                "proyecto_id": "<uuid:7>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ],
+            "public.descansos": [
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "fin_en": "2026-06-01T11:30:00+00:00",
+                "id": "<uuid:26>",
+                "inicio_en": "2026-06-01T11:00:00+00:00",
+                "nota": "Café",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ],
+            "public.dias_configuracion_semanal": [
+              {
+                "configuracion_id": "<uuid:22>",
+                "dia_semana": 1,
+                "minutos_objetivo": 480
+              },
+              {
+                "configuracion_id": "<uuid:22>",
+                "dia_semana": 2,
+                "minutos_objetivo": 480
+              },
+              {
+                "configuracion_id": "<uuid:22>",
+                "dia_semana": 3,
+                "minutos_objetivo": 480
+              },
+              {
+                "configuracion_id": "<uuid:22>",
+                "dia_semana": 4,
+                "minutos_objetivo": 480
+              },
+              {
+                "configuracion_id": "<uuid:22>",
+                "dia_semana": 5,
+                "minutos_objetivo": 480
+              }
+            ],
+            "public.fichajes": [
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "eliminado_en": null,
+                "fin_en": "2026-06-01T15:30:00+00:00",
+                "id": "<uuid:17>",
+                "inicio_en": "2026-06-01T07:30:00+00:00",
+                "jornada_id": "<uuid:18>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "eliminado_en": null,
+                "fin_en": "2026-06-02T15:00:00+00:00",
+                "id": "<uuid:19>",
+                "inicio_en": "2026-06-02T07:00:00.123456+00:00",
+                "jornada_id": "<uuid:20>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "eliminado_en": "2026-06-02T17:00:00+00:00",
+                "fin_en": "2026-06-02T16:30:00+00:00",
+                "id": "<uuid:21>",
+                "inicio_en": "2026-06-02T16:00:00+00:00",
+                "jornada_id": "<uuid:20>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ],
+            "public.imputaciones_odoo": [
+              {
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "estado": "manual",
+                "id": "<uuid:32>",
+                "jornada_id": "<uuid:20>",
+                "tarea_id": "<uuid:11>",
+                "usuario_id": "<uuid:3>"
+              }
+            ],
+            "public.jornadas": [
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "configuracion_id": "<uuid:22>",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "fecha": "2026-06-01",
+                "id": "<uuid:18>",
+                "minutos_objetivo": 480,
+                "notas": null,
+                "usuario_id": "<uuid:3>",
+                "version": 1,
+                "zona_horaria": "Europe/Madrid"
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "configuracion_id": "<uuid:22>",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "fecha": "2026-06-02",
+                "id": "<uuid:20>",
+                "minutos_objetivo": 480,
+                "notas": "Día con notas",
+                "usuario_id": "<uuid:3>",
+                "version": 1,
+                "zona_horaria": "Europe/Madrid"
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "configuracion_id": "<uuid:22>",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "fecha": "2026-06-03",
+                "id": "<uuid:23>",
+                "minutos_objetivo": 240,
+                "notas": null,
+                "usuario_id": "<uuid:3>",
+                "version": 1,
+                "zona_horaria": "Europe/Madrid"
+              }
+            ],
+            "public.nota_proyectos": [
+              {
+                "nota_id": "<uuid:9>",
+                "proyecto_id": "<uuid:7>",
+                "usuario_id": "<uuid:3>"
+              }
+            ],
+            "public.nota_tareas": [
+              {
+                "nota_id": "<uuid:9>",
+                "tarea_id": "<uuid:11>",
+                "usuario_id": "<uuid:3>"
+              }
+            ],
+            "public.notas": [
+              {
+                "actualizado_en": "<ts:3>",
+                "boveda_generacion": "<uuid:4>",
+                "cifrado": "v1.iviviviviviviviv.KKKKKKKKKKKKKKKKKKKKKKKK",
+                "contenido_md": "",
+                "creado_en": "<ts:3>",
+                "id": "<uuid:5>",
+                "titulo": "",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "<ts:1>",
+                "boveda_generacion": null,
+                "cifrado": null,
+                "contenido_md": "visible",
+                "creado_en": "<ts:1>",
+                "id": "<uuid:2>",
+                "titulo": "En claro",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "boveda_generacion": null,
+                "cifrado": null,
+                "contenido_md": "# Hola\n\nTexto",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "id": "<uuid:9>",
+                "titulo": "Nota uno",
+                "usuario_id": "<uuid:3>",
+                "version": 2
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "boveda_generacion": null,
+                "cifrado": null,
+                "contenido_md": "",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "id": "<uuid:10>",
+                "titulo": "Sin enlaces",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ],
+            "public.partes_horas": [
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": "Primera parte",
+                "eliminado_en": null,
+                "fin_en": "2026-06-01T09:30:00+00:00",
+                "id": "<uuid:28>",
+                "imputacion_odoo_id": null,
+                "imputado_en_odoo": false,
+                "inicio_en": "2026-06-01T08:00:00+00:00",
+                "intervalo_redondeo_minutos": 15,
+                "jornada_id": "<uuid:18>",
+                "modo_redondeo": "superior",
+                "tarea_id": "<uuid:11>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": null,
+                "fin_en": "2026-06-01T09:45:00+00:00",
+                "id": "<uuid:29>",
+                "imputacion_odoo_id": null,
+                "imputado_en_odoo": false,
+                "inicio_en": "2026-06-01T09:30:00+00:00",
+                "intervalo_redondeo_minutos": 15,
+                "jornada_id": "<uuid:18>",
+                "modo_redondeo": "superior",
+                "tarea_id": "<uuid:11>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": null,
+                "fin_en": "2026-06-01T12:00:00.5+00:00",
+                "id": "<uuid:30>",
+                "imputacion_odoo_id": null,
+                "imputado_en_odoo": false,
+                "inicio_en": "2026-06-01T10:00:00+00:00",
+                "intervalo_redondeo_minutos": 15,
+                "jornada_id": "<uuid:18>",
+                "modo_redondeo": "superior",
+                "tarea_id": "<uuid:12>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": null,
+                "fin_en": "2026-06-02T10:00:00+00:00",
+                "id": "<uuid:31>",
+                "imputacion_odoo_id": "<uuid:32>",
+                "imputado_en_odoo": true,
+                "inicio_en": "2026-06-02T08:00:00+00:00",
+                "intervalo_redondeo_minutos": 15,
+                "jornada_id": "<uuid:20>",
+                "modo_redondeo": "superior",
+                "tarea_id": "<uuid:11>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": "2026-06-02T15:00:00+00:00",
+                "fin_en": "2026-06-02T14:00:00+00:00",
+                "id": "<uuid:33>",
+                "imputacion_odoo_id": null,
+                "imputado_en_odoo": false,
+                "inicio_en": "2026-06-02T13:00:00+00:00",
+                "intervalo_redondeo_minutos": 15,
+                "jornada_id": "<uuid:20>",
+                "modo_redondeo": "superior",
+                "tarea_id": "<uuid:11>",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ],
+            "public.perfiles": [
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "id": "<uuid:3>",
+                "intervalo_redondeo_minutos": 15,
+                "modo_redondeo": "superior",
+                "nombre": "Ada Prueba",
+                "onboarding_completado": true,
+                "preferencias": {
+                  "moneda": "EUR"
+                },
+                "version": 2,
+                "zona_horaria": "Europe/Madrid"
+              }
+            ],
+            "public.proyectos": [
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "archivado_en": null,
+                "cliente": "Cliente A",
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": "Proyecto principal",
+                "eliminado_en": null,
+                "id": "<uuid:7>",
+                "nombre": "Alfa",
+                "presupuesto_minutos": 6000,
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "archivado_en": "2026-06-04T10:00:00+00:00",
+                "cliente": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": null,
+                "id": "<uuid:27>",
+                "nombre": "Archivado",
+                "presupuesto_minutos": null,
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "archivado_en": null,
+                "cliente": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": null,
+                "id": "<uuid:14>",
+                "nombre": "Beta",
+                "presupuesto_minutos": null,
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "archivado_en": null,
+                "cliente": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": "2026-06-05T10:00:00+00:00",
+                "id": "<uuid:16>",
+                "nombre": "Borrado",
+                "presupuesto_minutos": null,
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ],
+            "public.tareas": [
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "archivado_en": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": null,
+                "estado": "pendiente",
+                "estimacion_minutos": 600,
+                "id": "<uuid:11>",
+                "notas_temporales": [
+                  {
+                    "creado_en": "2026-06-01T08:00:00.000Z",
+                    "hecha": false,
+                    "id": "n-1",
+                    "texto": "Llamar"
+                  }
+                ],
+                "odoo_id": "T100",
+                "odoo_url": "https://odoo.example.com/web#id=100",
+                "proyecto_id": "<uuid:7>",
+                "titulo": "Diseñar",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "archivado_en": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": null,
+                "estado": "en_curso",
+                "estimacion_minutos": null,
+                "id": "<uuid:12>",
+                "notas_temporales": [],
+                "odoo_id": null,
+                "odoo_url": null,
+                "proyecto_id": "<uuid:7>",
+                "titulo": "Implementar",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "archivado_en": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": null,
+                "estado": "pendiente",
+                "estimacion_minutos": null,
+                "id": "<uuid:13>",
+                "notas_temporales": [],
+                "odoo_id": null,
+                "odoo_url": null,
+                "proyecto_id": "<uuid:14>",
+                "titulo": "Revisar",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              },
+              {
+                "actualizado_en": "2026-01-01T00:00:00+00:00",
+                "archivado_en": null,
+                "creado_en": "2026-01-01T00:00:00+00:00",
+                "descripcion": null,
+                "eliminado_en": "2026-06-05T10:00:00+00:00",
+                "estado": "pendiente",
+                "estimacion_minutos": null,
+                "id": "<uuid:15>",
+                "notas_temporales": [],
+                "odoo_id": null,
+                "odoo_url": null,
+                "proyecto_id": "<uuid:16>",
+                "titulo": "Tarea de proyecto borrado",
+                "usuario_id": "<uuid:3>",
+                "version": 1
+              }
+            ]
+          },
+          "usuario_id": "<uuid:3>",
+          "version": 1
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "notas-despues",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/notas_detalle?select=*&order=creado_en%2Cid"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-3/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "boveda_generacion": null,
+            "cifrado": null,
+            "contenido_md": "# Hola\n\nTexto",
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "id": "<uuid:9>",
+            "proyecto_ids": [
+              "<uuid:7>"
+            ],
+            "tarea_ids": [
+              "<uuid:11>"
+            ],
+            "titulo": "Nota uno",
+            "usuario_id": "<uuid:3>",
+            "version": 2
+          },
+          {
+            "actualizado_en": "2026-01-01T00:00:00+00:00",
+            "boveda_generacion": null,
+            "cifrado": null,
+            "contenido_md": "",
+            "creado_en": "2026-01-01T00:00:00+00:00",
+            "id": "<uuid:10>",
+            "proyecto_ids": [],
+            "tarea_ids": [],
+            "titulo": "Sin enlaces",
+            "usuario_id": "<uuid:3>",
+            "version": 1
+          },
+          {
+            "actualizado_en": "<ts:1>",
+            "boveda_generacion": null,
+            "cifrado": null,
+            "contenido_md": "visible",
+            "creado_en": "<ts:1>",
+            "id": "<uuid:2>",
+            "proyecto_ids": [],
+            "tarea_ids": [],
+            "titulo": "En claro",
+            "usuario_id": "<uuid:3>",
+            "version": 1
+          },
+          {
+            "actualizado_en": "<ts:3>",
+            "boveda_generacion": "<uuid:4>",
+            "cifrado": "v1.iviviviviviviviv.KKKKKKKKKKKKKKKKKKKKKKKK",
+            "contenido_md": "",
+            "creado_en": "<ts:3>",
+            "id": "<uuid:5>",
+            "proyecto_ids": [],
+            "tarea_ids": [],
+            "titulo": "",
+            "usuario_id": "<uuid:3>",
+            "version": 1
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "boveda-despues",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/bovedas?select=*"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "actualizado_en": "<ts:2>",
+            "clave_envuelta": "v1.iviviviviviviviv.BBBBBBBBBBBBBBBBBBBBBBBB",
+            "creado_en": "<ts:2>",
+            "generacion": "<uuid:4>",
+            "iteraciones": 600000,
+            "sal": "AAAAAAAAAAAAAAAAAAAAAA",
+            "usuario_id": "<uuid:3>",
+            "version": 1
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "credenciales-despues",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/credenciales_detalle?select=*"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-0/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "actualizado_en": "<ts:4>",
+            "boveda_generacion": "<uuid:4>",
+            "cifrado": "v1.iviviviviviviviv.LLLLLLLLLLLLLLLLLLLLLLLL",
+            "creado_en": "<ts:4>",
+            "id": "<uuid:6>",
+            "proyecto_id": "<uuid:7>",
+            "usuario_id": "<uuid:3>",
+            "version": 1
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "importar-con-la-generacion-anterior-409",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "resumen": "13003 bytes"
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_copia_importar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "code": "PT409",
+          "details": null,
+          "hint": null,
+          "message": "GENERACION_CAMBIADA"
+        },
+        "estado": 409
+      }
+    },
+    {
+      "id": "escritura-con-la-generacion-anterior-409",
+      "peticion": {
+        "cabeceras": {
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>",
+          "x-chambapp-generacion": "<uuid:35>"
+        },
+        "cuerpo": {
+          "p_accion": "crear_proyecto",
+          "p_datos": {
+            "nombre": "X"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/rest/v1/rpc/chambapp_operar"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "code": "PT409",
+          "details": null,
+          "hint": null,
+          "message": "GENERACION_CAMBIADA"
+        },
+        "estado": 409
+      }
+    }
+  ],
+  "version": 1
+}

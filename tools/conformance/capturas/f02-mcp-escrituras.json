@@ -1,0 +1,1933 @@
+{
+  "categoria": "f",
+  "descripcion": "Cada herramienta de escritura del MCP con la semilla base.",
+  "escenario": "f02-mcp-escrituras",
+  "peticiones": [
+    {
+      "id": "crear_proyecto",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "cliente": "Cli",
+              "nombre": "MCP P",
+              "presupuesto_horas": 10
+            },
+            "name": "crear_proyecto"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "archivado": false,
+                  "cliente": "Cli",
+                  "consumido": "0 min",
+                  "descripcion": null,
+                  "id": "<uuid:1>",
+                  "nombre": "MCP P",
+                  "presupuesto": "10 h 00 min",
+                  "tareas": 0
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "editar_proyecto",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "cliente": "Cli 2",
+              "descripcion": "d",
+              "proyecto": "MCP P"
+            },
+            "name": "editar_proyecto"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "archivado": false,
+                  "cliente": "Cli 2",
+                  "consumido": "0 min",
+                  "descripcion": "d",
+                  "id": "<uuid:1>",
+                  "nombre": "MCP P",
+                  "presupuesto": "10 h 00 min",
+                  "tareas": 0
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "crear_tarea",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "estimacion_horas": 2,
+              "odoo_id": "T55",
+              "proyecto": "MCP P",
+              "titulo": "MCP T"
+            },
+            "name": "crear_tarea"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "archivada": false,
+                  "consumido": "0 min",
+                  "descripcion": null,
+                  "estado": "pendiente",
+                  "estimacion": "2 h 00 min",
+                  "id": "<uuid:2>",
+                  "notas_temporales_pendientes": 0,
+                  "odoo_id": "T55",
+                  "odoo_url": null,
+                  "proyecto": "MCP P",
+                  "proyecto_id": "<uuid:1>",
+                  "titulo": "MCP T"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "editar_tarea",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "descripcion": "x",
+              "estado": "en_curso",
+              "tarea": "MCP T"
+            },
+            "name": "editar_tarea"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "archivada": false,
+                  "consumido": "0 min",
+                  "descripcion": "x",
+                  "estado": "en_curso",
+                  "estimacion": "2 h 00 min",
+                  "id": "<uuid:2>",
+                  "notas_temporales_pendientes": 0,
+                  "odoo_id": "T55",
+                  "odoo_url": null,
+                  "proyecto": "MCP P",
+                  "proyecto_id": "<uuid:1>",
+                  "titulo": "MCP T"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "nota_temporal-anadir",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "accion": "anadir",
+              "tarea": "MCP T",
+              "texto": "Recordar"
+            },
+            "name": "nota_temporal"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "archivada": false,
+                  "consumido": "<n> min",
+                  "descripcion": "x",
+                  "estado": "en_curso",
+                  "estimacion": "2 h <n> min",
+                  "id": "<uuid:2>",
+                  "notas_temporales": [
+                    {
+                      "creada": "<hora-actual>",
+                      "hecha": false,
+                      "id": "<uuid:3>",
+                      "texto": "Recordar"
+                    }
+                  ],
+                  "odoo_id": "T55",
+                  "odoo_url": null,
+                  "proyecto": "MCP P",
+                  "proyecto_id": "<uuid:1>",
+                  "titulo": "MCP T"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "ver_tarea-para-nota",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "tarea": "MCP T"
+            },
+            "name": "ver_tarea"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "archivada": false,
+                  "consumido": "<n> min",
+                  "descripcion": "x",
+                  "estado": "en_curso",
+                  "estimacion": "2 h <n> min",
+                  "id": "<uuid:2>",
+                  "notas_temporales": [
+                    {
+                      "creada": "<hora-actual>",
+                      "hecha": false,
+                      "id": "<uuid:3>",
+                      "texto": "Recordar"
+                    }
+                  ],
+                  "odoo_id": "T55",
+                  "odoo_url": null,
+                  "proyecto": "MCP P",
+                  "proyecto_id": "<uuid:1>",
+                  "titulo": "MCP T",
+                  "ultimos_partes": []
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "nota_temporal-marcar-hecha",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "accion": "marcar_hecha",
+              "nota_id": "<uuid:3>",
+              "tarea": "MCP T"
+            },
+            "name": "nota_temporal"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "archivada": false,
+                  "consumido": "<n> min",
+                  "descripcion": "x",
+                  "estado": "en_curso",
+                  "estimacion": "2 h <n> min",
+                  "id": "<uuid:2>",
+                  "notas_temporales": [
+                    {
+                      "creada": "<hora-actual>",
+                      "hecha": true,
+                      "id": "<uuid:3>",
+                      "texto": "Recordar"
+                    }
+                  ],
+                  "odoo_id": "T55",
+                  "odoo_url": null,
+                  "proyecto": "MCP P",
+                  "proyecto_id": "<uuid:1>",
+                  "titulo": "MCP T"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "crear_parte",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "descripcion": "p",
+              "fecha": "2026-06-10",
+              "fin": "10:00",
+              "inicio": "09:00",
+              "tarea": "MCP T"
+            },
+            "name": "crear_parte"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "cambios": [],
+                  "fin": "2026-06-10 10:00:00",
+                  "guardado": true,
+                  "inicio": "2026-06-10 09:00:00",
+                  "tarea": "MCP T"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "crear_parte-recorta-pide-confirmar",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "fecha": "2026-06-10",
+              "fin": "10:30",
+              "inicio": "09:30",
+              "tarea": "MCP T"
+            },
+            "name": "crear_parte"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "cambios": [
+                    "«MCP T» se recortará"
+                  ],
+                  "fin": "2026-06-10 10:30:00",
+                  "guardado": false,
+                  "inicio": "2026-06-10 09:30:00",
+                  "motivo": "Este cambio afecta a otros partes. Muéstraselo al usuario y repite con confirmar: true.",
+                  "tarea": "MCP T"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "listar_partes-para-ids",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "desde": "2026-06-10",
+              "hasta": "2026-06-10"
+            },
+            "name": "listar_partes"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "desde": "2026-06-10",
+                  "hasta": "2026-06-10",
+                  "partes": [
+                    {
+                      "descripcion": "p",
+                      "duracion": "1 h 00 min",
+                      "fecha": "2026-06-10",
+                      "fin": "2026-06-10 10:00:00",
+                      "id": "<uuid:4>",
+                      "inicio": "2026-06-10 09:00:00",
+                      "odoo": "sin imputar",
+                      "proyecto": "MCP P",
+                      "tarea": "MCP T",
+                      "tarea_id": "<uuid:2>"
+                    }
+                  ],
+                  "total": 1
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "editar_parte",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "descripcion": "editado",
+              "parte_id": "<uuid:4>"
+            },
+            "name": "editar_parte"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "cambios": [],
+                  "guardado": true
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "marcar_imputado_odoo",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "parte_ids": [
+                "<uuid:4>"
+              ]
+            },
+            "name": "marcar_imputado_odoo"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "grupos": 1,
+                  "imputados": 1
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "deshacer_imputacion_odoo",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "parte_id": "<uuid:4>"
+            },
+            "name": "deshacer_imputacion_odoo"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "liberados": 1
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "eliminar_parte",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "parte_id": "<uuid:4>"
+            },
+            "name": "eliminar_parte"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "eliminado": true,
+                  "parte": {
+                    "descripcion": "editado",
+                    "duracion": "1 h 00 min",
+                    "fecha": "2026-06-10",
+                    "fin": "2026-06-10 10:00:00",
+                    "id": "<uuid:4>",
+                    "inicio": "2026-06-10 09:00:00",
+                    "odoo": "sin imputar",
+                    "proyecto": "MCP P",
+                    "tarea": "MCP T",
+                    "tarea_id": "<uuid:2>"
+                  }
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "iniciar_cronometro",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "descripcion": "en marcha",
+              "tarea": "MCP T"
+            },
+            "name": "iniciar_cronometro"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "desde": "<hora-actual>",
+                  "iniciado": true,
+                  "tarea": "MCP T"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "detener_cronometro",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {},
+            "name": "detener_cronometro"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "detenido": true,
+                  "duracion": "<n> min",
+                  "fin": "<hora-actual>",
+                  "inicio": "<hora-actual>",
+                  "recortado_por_descansos": false,
+                  "tarea": "MCP T"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "fichar_entrada",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {},
+            "name": "fichar_entrada"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "entrada": "<hora-actual>"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "fichar_salida",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {},
+            "name": "fichar_salida"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "entrada": "<hora-actual>",
+                  "salida": "<hora-actual>"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "crear_fichaje",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "entrada": "2026-06-10 07:00",
+              "salida": "2026-06-10 08:00"
+            },
+            "name": "crear_fichaje"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "entrada": "2026-06-10 07:00:00",
+                  "id": "<uuid:5>",
+                  "salida": "2026-06-10 08:00:00"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "editar_fichaje",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "fichaje_id": "<uuid:5>",
+              "salida": "2026-06-10 08:30"
+            },
+            "name": "editar_fichaje"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "entrada": "2026-06-10 07:00:00",
+                  "salida": "2026-06-10 08:30:00"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "eliminar_fichaje",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "fichaje_id": "<uuid:5>"
+            },
+            "name": "eliminar_fichaje"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "eliminado": true
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "crear_descanso",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "fin": "2026-06-10 11:15",
+              "inicio": "2026-06-10 11:00",
+              "nota": "café"
+            },
+            "name": "crear_descanso"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "cambios": [],
+                  "fin": "2026-06-10 11:15:00",
+                  "guardado": true,
+                  "inicio": "2026-06-10 11:00:00"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "listar_descansos-para-ids",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "desde": "2026-06-10",
+              "hasta": "2026-06-10"
+            },
+            "name": "listar_descansos"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": [
+                  {
+                    "duracion": "15 min",
+                    "fin": "2026-06-10 11:15:00",
+                    "id": "<uuid:6>",
+                    "inicio": "2026-06-10 11:00:00",
+                    "nota": "café"
+                  }
+                ],
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "editar_descanso",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "descanso_id": "<uuid:6>",
+              "fin": "2026-06-10 11:20"
+            },
+            "name": "editar_descanso"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "cambios": [],
+                  "fin": "2026-06-10 11:20:00",
+                  "guardado": true,
+                  "inicio": "2026-06-10 11:00:00"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "eliminar_descanso",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "descanso_id": "<uuid:6>"
+            },
+            "name": "eliminar_descanso"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "eliminado": true
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "guardar_ausencia",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "fin": "2026-09-02",
+              "inicio": "2026-09-01",
+              "tipo": "vacaciones",
+              "titulo": "MCP vac"
+            },
+            "name": "guardar_ausencia"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "fin": "2026-09-02",
+                  "id": "<uuid:7>",
+                  "inicio": "2026-09-01",
+                  "tipo": "vacaciones",
+                  "titulo": "MCP vac"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "guardar_ausencia-asuntos-propios",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "horas": 2,
+              "inicio": "2026-09-10",
+              "tipo": "asuntos_propios",
+              "titulo": "MCP gestión"
+            },
+            "name": "guardar_ausencia"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "fin": "2026-09-10",
+                  "id": "<uuid:8>",
+                  "inicio": "2026-09-10",
+                  "tipo": "asuntos_propios",
+                  "titulo": "MCP gestión"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "eliminar_ausencia",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "ausencia_id": "<uuid:7>"
+            },
+            "name": "eliminar_ausencia"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "eliminada": "MCP vac"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "editar_jornada",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "fecha": "2026-06-02",
+              "notas": "n",
+              "objetivo_horas": 6
+            },
+            "name": "editar_jornada"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "fecha": "2026-06-02",
+                  "notas": "n",
+                  "objetivo": "6 h 00 min"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "configurar_jornada_semanal",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "dias": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "horas_semanales": 30,
+              "vigente_desde": "2026-07-06"
+            },
+            "name": "configurar_jornada_semanal"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "creada": "<uuid:9>",
+                  "vigente_desde": "2026-07-06"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "editar_perfil",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "nombre": "Nombre MCP",
+              "redondeo_minutos": 30
+            },
+            "name": "editar_perfil"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "bolsa_asuntos_propios": null,
+                  "nombre": "Nombre MCP",
+                  "redondeo_minutos": 30,
+                  "umbrales_imputacion": {
+                    "ambarDesde": 85,
+                    "maximo": 100,
+                    "verdeDesde": 90
+                  },
+                  "zona_horaria": "Europe/Madrid"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "eliminar_tarea",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "tarea": "MCP T"
+            },
+            "name": "eliminar_tarea"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "eliminada": "MCP T"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "eliminar_proyecto",
+      "peticion": {
+        "cabeceras": {
+          "accept": "application/json, text/event-stream",
+          "content-type": "application/json",
+          "host": "127.0.0.1:<puerto>"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "method": "tools/call",
+          "params": {
+            "arguments": {
+              "proyecto": "MCP P"
+            },
+            "name": "eliminar_proyecto"
+          }
+        },
+        "metodo": "POST",
+        "ruta": "/mcp"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": {
+          "id": 1,
+          "jsonrpc": "2.0",
+          "result": {
+            "content": [
+              {
+                "json": {
+                  "eliminado": "MCP P"
+                },
+                "type": "text"
+              }
+            ]
+          }
+        },
+        "estado": 200
+      }
+    },
+    {
+      "id": "proyectos-despues",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/proyectos?select=nombre%2Ccliente%2Celiminado_en&order=nombre%2Cid"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-4/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "cliente": "Cliente A",
+            "eliminado_en": null,
+            "nombre": "Alfa"
+          },
+          {
+            "cliente": null,
+            "eliminado_en": null,
+            "nombre": "Archivado"
+          },
+          {
+            "cliente": null,
+            "eliminado_en": null,
+            "nombre": "Beta"
+          },
+          {
+            "cliente": null,
+            "eliminado_en": "2026-06-05T10:00:00+00:00",
+            "nombre": "Borrado"
+          },
+          {
+            "cliente": "Cli 2",
+            "eliminado_en": "<ts:1>",
+            "nombre": "MCP P"
+          }
+        ],
+        "estado": 200
+      }
+    },
+    {
+      "id": "ausencias-despues",
+      "peticion": {
+        "cabeceras": {
+          "host": "127.0.0.1:<puerto>",
+          "origin": "http://127.0.0.1:<puerto>"
+        },
+        "metodo": "GET",
+        "ruta": "/rest/v1/ausencias?select=titulo%2Ctipo%2Cminutos&order=inicio%2Cid"
+      },
+      "respuesta": {
+        "cabeceras": {
+          "content-range": "0-2/*",
+          "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+          "content-type": "application/json; charset=utf-8",
+          "cross-origin-opener-policy": "same-origin",
+          "cross-origin-resource-policy": "same-origin",
+          "referrer-policy": "no-referrer",
+          "x-content-type-options": "nosniff",
+          "x-frame-options": "DENY"
+        },
+        "cuerpo": [
+          {
+            "minutos": 120,
+            "tipo": "asuntos_propios",
+            "titulo": "Médico"
+          },
+          {
+            "minutos": null,
+            "tipo": "vacaciones",
+            "titulo": "Vacaciones"
+          },
+          {
+            "minutos": 120,
+            "tipo": "asuntos_propios",
+            "titulo": "MCP gestión"
+          }
+        ],
+        "estado": 200
+      }
+    }
+  ],
+  "version": 1
+}
