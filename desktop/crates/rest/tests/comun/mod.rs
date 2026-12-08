@@ -125,6 +125,18 @@ pub fn pedir(
     accept: Option<&str>,
     cuerpo: &str,
 ) -> Resp {
+    pedir_con_generacion(b, metodo, ruta, query, accept, None, cuerpo)
+}
+
+pub fn pedir_con_generacion(
+    b: &Banco,
+    metodo: &str,
+    ruta: &str,
+    query: &str,
+    accept: Option<&str>,
+    generacion: Option<&str>,
+    cuerpo: &str,
+) -> Resp {
     let r: Respuesta = manejar(
         &b.bd,
         &PeticionRest {
@@ -132,6 +144,7 @@ pub fn pedir(
             ruta,
             query: Some(query),
             accept,
+            generacion,
             cuerpo: cuerpo.as_bytes(),
         },
     );
@@ -157,4 +170,39 @@ pub fn filas(b: &Banco, tabla: &str, query: &str) -> Vec<Value> {
     let r = get(b, tabla, query);
     assert_eq!(r.estado, 200, "{tabla}?{query}: {}", r.json);
     r.json.as_array().unwrap().clone()
+}
+
+/// `POST /rest/v1/rpc/chambapp_operar` con la generación vigente.
+pub fn operar(b: &Banco, accion: &str, datos: Value) -> Resp {
+    let generacion = b.bd.copia_estado().unwrap().generacion;
+    pedir_con_generacion(
+        b,
+        "POST",
+        "rpc/chambapp_operar",
+        "",
+        None,
+        Some(&generacion),
+        &json!({"p_accion": accion, "p_datos": datos}).to_string(),
+    )
+}
+
+/// Comprueba un error `raise exception` (400 `P0001`) con su código en `message`.
+pub fn assert_excepcion(r: &Resp, codigo: &str) {
+    assert_eq!(r.estado, 400, "{codigo}: {}", r.json);
+    assert_eq!(r.json["code"], "P0001", "{codigo}: {}", r.json);
+    assert_eq!(r.json["message"], codigo, "{}", r.json);
+}
+
+/// Comprueba el error de una restricción (código SQLSTATE y nombre en el mensaje).
+pub fn assert_restriccion(r: &Resp, estado: u16, code: &str, nombre: &str) {
+    assert_eq!(r.estado, estado, "{nombre}: {}", r.json);
+    assert_eq!(r.json["code"], code, "{}", r.json);
+    assert!(
+        r.json["message"]
+            .as_str()
+            .unwrap()
+            .contains(&format!("\"{nombre}\"")),
+        "{}",
+        r.json
+    );
 }

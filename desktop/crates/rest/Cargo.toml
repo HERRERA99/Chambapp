@@ -19,3 +19,4 @@ serde_json = "1.0.157"
 [dev-dependencies]
 tempfile = "3.27.0"
 chambapp-core = { workspace = true, features = ["fixtures"] }
+proptest = "1"

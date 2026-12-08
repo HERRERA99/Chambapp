@@ -10,6 +10,12 @@
 //! * [`instalacion`]: instalación y perfil por defecto de una base nueva.
 //! * [`catalogo`]: relaciones y tipos expuestos por REST.
 //! * [`tiempo`], [`redondeo`], [`colacion`]: formatos de Postgres, redondeo y orden de texto.
+//! * [`marco`]: marco de escritura (generación dentro de la transacción, validaciones diferidas,
+//!   commit duradero antes de responder).
+//! * [`repo`]: repositorios por tabla (única vía de escritura; aplican los "triggers" del anexo §8).
+//! * [`validar`]: validadores (`validar_fila`, `validar_arbol`, `validar_configuracion`, Odoo, zonas).
+//! * [`rpc`]: RPC públicas (`chambapp_operar`, hito 3); [`pg`] y [`jsonb`]: conversiones y texto
+//!   de Postgres.
 
 pub mod catalogo;
 pub mod colacion;
@@ -19,10 +25,16 @@ pub mod error;
 #[cfg(feature = "fixtures")]
 pub mod fixture;
 pub mod instalacion;
+pub mod jsonb;
+pub mod marco;
 pub mod migrar;
+pub mod pg;
 pub mod redondeo;
 pub mod reloj;
+pub mod repo;
+pub mod rpc;
 pub mod tiempo;
+pub mod validar;
 
 pub use conexion::BaseDatos;
 pub use error::ErrorBase;

@@ -166,6 +166,19 @@ impl ErrorRest {
         )
     }
 
+    /// Error de una RPC con su SQLSTATE, estado y texto de PostgREST v13.0.7 (anexo §3).
+    #[must_use]
+    pub fn de_rpc(e: &chambapp_core::rpc::ErrorRpc) -> Self {
+        let code: &'static str = e.code();
+        Self {
+            estado: e.estado(),
+            code,
+            message: e.mensaje(),
+            details: e.detalle(),
+            hint: None,
+        }
+    }
+
     /// Fallo interno (500).
     #[must_use]
     pub fn interno(message: impl Into<String>) -> Self {

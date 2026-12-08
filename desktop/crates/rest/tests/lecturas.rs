@@ -474,11 +474,7 @@ fn rpc_copia_estado_y_resto() {
         )
     );
     // Las demás RPC existen en Docker pero todavía no aquí.
-    for f in [
-        "chambapp_operar",
-        "chambapp_copia_exportar",
-        "chambapp_traspasos",
-    ] {
+    for f in ["chambapp_copia_exportar", "chambapp_traspasos"] {
         let r = pedir(
             &b,
             "POST",

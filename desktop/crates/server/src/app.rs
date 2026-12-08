@@ -242,6 +242,11 @@ async fn rest(nucleo: Arc<BaseDatos>, ruta: &str, peticion: Request) -> Response
         .get(axum::http::header::ACCEPT)
         .and_then(|v| v.to_str().ok())
         .map(str::to_owned);
+    let generacion = peticion
+        .headers()
+        .get("x-chambapp-generacion")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_owned);
     let sub = ruta.strip_prefix("/rest/v1/").unwrap_or("").to_owned();
     let Ok(cuerpo) = axum::body::to_bytes(peticion.into_body(), MAX_CUERPO).await else {
         return error_html(StatusCode::PAYLOAD_TOO_LARGE);
@@ -255,6 +260,7 @@ async fn rest(nucleo: Arc<BaseDatos>, ruta: &str, peticion: Request) -> Response
                 ruta: &sub,
                 query: query.as_deref(),
                 accept: accept.as_deref(),
+                generacion: generacion.as_deref(),
                 cuerpo: &cuerpo,
             },
         )

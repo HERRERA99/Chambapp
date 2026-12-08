@@ -18,8 +18,20 @@ pub trait Reloj: Send + Sync {
 pub struct RelojSistema;
 
 impl Reloj for RelojSistema {
+    /// Estrictamente creciente en todo el proceso: como `clock_timestamp()` de Postgres, dos
+    /// lecturas nunca devuelven el mismo microsegundo aunque el reloj del sistema sea grueso
+    /// (Windows), y así `creado_en` / `actualizado_en` de operaciones seguidas siempre difieren.
     fn ahora_micros(&self) -> i64 {
-        chrono::Utc::now().timestamp_micros()
+        static ULTIMO: AtomicI64 = AtomicI64::new(0);
+        let real = chrono::Utc::now().timestamp_micros();
+        let mut previo = ULTIMO.load(Ordering::SeqCst);
+        loop {
+            let nuevo = real.max(previo + 1);
+            match ULTIMO.compare_exchange(previo, nuevo, Ordering::SeqCst, Ordering::SeqCst) {
+                Ok(_) => return nuevo,
+                Err(p) => previo = p,
+            }
+        }
     }
 }
 

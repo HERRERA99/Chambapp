@@ -181,7 +181,7 @@ async fn rpc_copia_estado_por_http() {
     let r = pedir(
         &e,
         Method::POST,
-        "/rest/v1/rpc/chambapp_operar",
+        "/rest/v1/rpc/chambapp_imputaciones",
         &[],
         "{\"p_accion\":\"x\"}",
     )

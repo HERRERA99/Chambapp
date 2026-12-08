@@ -2,16 +2,16 @@
 
 La edición local de Chambapp sin Docker: un único proceso Rust que sirve la web local, la API REST
 compatible con PostgREST y el MCP, con los datos en SQLite. Es el trabajo de
-[PLAN-16](../docs/planes/PLAN-16.md); este directorio contiene los **hitos 1 y 2** (esqueleto, y esquema SQLite, migraciones y
-lecturas REST). La especificación de comportamiento es la edición Docker (`docker/`).
+[PLAN-16](../docs/planes/PLAN-16.md); este directorio contiene los **hitos 1 a 3** (esqueleto; esquema SQLite, migraciones y
+lecturas REST; `chambapp_operar` con el marco de escritura). La especificación de comportamiento es la edición Docker (`docker/`).
 
 ## Crates (`crates/`)
 
 | Crate | Contenido hoy | Contenido previsto |
 | --- | --- | --- |
-| `chambapp-core` | `datos::DirectorioDatos` (directorio privado + cerrojo `chambapp.lock`), esquema SQLite (`migraciones/0001_inicial.sql`), migraciones con instantánea, conexiones (escritor único + lectores), `Reloj`/`GeneradorId` inyectables, catálogo de relaciones, redondeo de duraciones | repositorios, RPC (hito 3) |
+| `chambapp-core` | `datos::DirectorioDatos` (directorio privado + cerrojo `chambapp.lock`), esquema SQLite (`migraciones/0001_inicial.sql`), migraciones con instantánea, conexiones (escritor único + lectores), `Reloj`/`GeneradorId` inyectables, catálogo de relaciones, redondeo de duraciones | `marco`, `repo`, `validar`, `rpc` (hito 3); notas, bóveda, copias... (hitos 4-6) |
 | `chambapp-permisos` | DACL del directorio de datos en Windows (comprobar y reparar); es el único crate con `unsafe` (aislado en `windows_impl.rs`) | — |
-| `chambapp-rest` | gramática PostgREST cerrada (§1.4), ejecución sobre las 16 tablas y las 8 vistas, `Content-Range`, `.single()`, errores con el cuerpo de PostgREST, RPC `chambapp_copia_estado` | escrituras y resto de RPC (hito 3) |
+| `chambapp-rest` | gramática PostgREST cerrada (§1.4), ejecución sobre las 16 tablas y las 8 vistas, `Content-Range`, `.single()`, errores con el cuerpo de PostgREST, RPC `chambapp_copia_estado` | `chambapp_operar` y los errores de escritura (hito 3); resto de RPC (hitos 4-6) |
 | `chambapp-mcp` | vacío documentado | el MCP portado a Rust, servido en `/mcp` |
 | `chambapp-server` | axum con **todas** las reglas de `docker/web/default.conf.template` (Host, Origin, cabeceras, CSP, límites, caché, SPA, `/downloads/`); `/rest/v1/*` se sirve desde el núcleo (`Authorization`/`apikey` se ignoran); `/mcp` responde 503 | enrutar `/mcp` |
 | `chambapp-servidor-cli` | binario `chambapp-servidor` (clap, `tracing`) | — |
@@ -51,6 +51,33 @@ cargo run -p chambapp-servidor-cli -- --dist ../dist --datos ./datos-dev
   incrustado (`rust-embed`) y no hace falta.
 
 Escucha **solo** en `127.0.0.1`.
+
+## Escrituras: marco, repositorios y errores (hito 3)
+
+Es la base de los hitos 4-6. **Toda RPC de escritura** se ejecuta con `BaseDatos::escribir_rpc(generacion, |ctx| ...)`
+(`core/src/marco.rs`), en este orden: cerrojo de instalación compartido -> reserva del escritor -> `BEGIN IMMEDIATE`
+-> lectura y comparación de `X-Chambapp-Generacion` **dentro** de la transacción (409 `PT409 GENERACION_CAMBIADA`)
+-> cuerpo de la RPC -> validaciones diferidas (`validar_arbol`, `validar_configuracion`, encoladas por los repositorios
+con `ctx.encolar_*`) -> `COMMIT` duradero -> solo entonces se responde.
+
+- **Repositorios** (`core/src/repo/`): `perfiles`, `proyectos`, `tareas`, `configuraciones`, `jornadas`, `partes`,
+  `imputaciones_odoo`, `operaciones` (registro del cronómetro). Son la única vía de escritura. Trabajan con `Fila`
+  (valores en el orden del catálogo, `a_json()` = `to_jsonb`, `a_registro()` = `Failing row contains (...)`). Cada
+  escritura sigue el orden de Postgres: triggers `BEFORE` por nombre (en `partes`, `sincronizar_imputacion_odoo`
+  **antes** que `validar_fila`) -> `NOT NULL` -> `CHECK` por orden alfabético (regex de Odoo en Rust) -> EXCLUDE y únicos
+  parciales -> `AFTER` -> diferidos. Los CHECK de SQLite son solo una segunda red.
+- **Validadores** (`core/src/validar/`): `fila` (`validar_fila`), `arbol`, `configuracion` (+ `validar_dia_nuevo`),
+  `odoo_url` (`odoo_url_valida`, `T[0-9]+`), `zona` (`chrono-tz`: zonas IANA, fecha local, lunes ISO).
+- **Errores** (`core/src/rpc/error.rs` -> `ErrorRest::de_rpc`): `raise exception` -> 400 `P0001` con el código en
+  `message`; `42501` (perfil) -> 401; `23505`/`23503` -> 409; `23514`, `23502`, `23P01` y errores de tipo
+  (`22P02`, `22007`, `22008`, `22003`, `22023`) -> 400, con el nombre de la restricción y `details` de Postgres.
+  Una acción reconocida pero sin portar (`fichar_*`, `*_fichaje`) -> 501 `CHAMBAPP501`, marcada `TODO(hito 4)`.
+- **Textos de Postgres**: `core/src/pg.rs` (conversiones `::uuid`, `::integer`, `::boolean`, `::date`,
+  `::timestamptz`) y `core/src/jsonb.rs` (texto y orden de claves de `jsonb`, igualdad semántica).
+- **Para añadir una RPC**: función en `core/src/rpc/<modulo>.rs` que recibe `&Ctx` y solo escribe vía `repo::*`;
+  se enruta desde `chambapp-rest` y se llama con `escribir_rpc`. Pruebas: `crates/rest/tests/operar*.rs` y
+  `propiedades.rs`; conformidad: `node tools/conformance/run.mjs --contra rust:./desktop/target/debug/chambapp-servidor.exe --categoria c`
+  (binario con `--features fixtures`).
 
 ## Esquema, migraciones y datos (hito 2)
 
