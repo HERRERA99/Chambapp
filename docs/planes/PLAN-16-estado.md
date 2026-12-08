@@ -17,11 +17,11 @@ Documento vivo para retomar el trabajo en otra sesión sin perder contexto. Se a
 
 | Hito | Estado | Notas |
 | --- | --- | --- |
-| 0a Plan y anexo | hecho (`4480431`) | Revisión Codex: ronda 1 REVISE (13 hallazgos aplicados); ronda 2 en curso |
+| 0a Plan y anexo | hecho | 5 rondas de Codex, todas REVISE (32 hallazgos, todos aceptados). Sin APPROVED: falta una ronda de confirmación |
 | 0b Contrato capturado | en curso | `tools/conformance/` |
 | S1–S6 pruebas de concepto | pendiente | |
-| 1 Esqueleto Rust y CI | en curso | `desktop/`, `tools/build-local-web.mjs`, job `desktop` |
-| 2 Esquema y lecturas | pendiente | |
+| 1 Esqueleto Rust y CI | hecho (`648694d`) | sin ejecutar aún: cargo-deny, cargo-audit, actionlint, Linux |
+| 2 Esquema y lecturas | en curso | agente Sonnet |
 | 3 `operar` | pendiente | |
 | 4 Fichajes, descansos, calendario, imputaciones | pendiente | |
 | 5 Bóveda, notas, credenciales | pendiente | |

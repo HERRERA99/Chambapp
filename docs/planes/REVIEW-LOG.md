@@ -453,3 +453,16 @@ Resultado: scratchpad/p16r3/claudex-8eltuuss/result.json. gpt-6.2-sol, 250 s. Pl
 - P16-29 (medium) permisos del directorio de datos. ACEPTADO (código en curso).
 - P16-30 (medium) validación firmada antes de la PR. ACEPTADO → claves aisladas de prueba.
 - P16-31 (medium) instalación silenciosa de la Store. ACEPTADO.
+
+## Ronda 4 — Codex — REVISE
+Resultado: scratchpad/p16r4/claudex-u_bkzudl/result.json. gpt-6.2-sol, 170 s. Plan sha256 55149d34….
+- P16-24 (medium, reabierto) suprimir la webview pierde avisos ya marcados. ACEPTADO → la ventana abierta es la emisora y avisa a la extensión por cabecera.
+- P16-27 (medium, reabierto) ciclo del cargador frente al cerrojo. ACEPTADO → ciclo offline, feature fixtures.
+- P16-29 (medium, reabierto) DACL de Windows no escrita en el plan. ACEPTADO.
+
+## Ronda 5 — Codex — REVISE (límite de rondas alcanzado)
+Resultado: scratchpad/p16r5/claudex-jz9z8sw5/result.json. gpt-6.2-sol, 84 s. Plan sha256 664b64a9…. P16-27 resuelto.
+- P16-24 (medium) la ventana solo debe ser emisora si puede notificar. ACEPTADO.
+- P16-32 (medium) las pestañas del navegador entregan recordatorios a la extensión sin pasar por la lectura con cabecera. ACEPTADO → estado de emisor cacheado y consultado en la ruta común de entrega.
+- P16-29 (medium) la DACL debe comprobarse también en los ficheros existentes. ACEPTADO.
+Estado final del bucle: **sin APPROVED** tras 5 rondas (máximo). Los tres cambios de esta ronda se aplicaron sin revisión independiente. Se continúa con la implementación por decisión del objetivo del usuario; queda pendiente una ronda de confirmación del plan en una sesión posterior, y la inspección final de código por Codex antes de la PR.
