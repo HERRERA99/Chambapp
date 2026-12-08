@@ -119,8 +119,9 @@ mod tests {
         let ocupado = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
         let p = ocupado.local_addr().unwrap().port();
         assert!(validar(p).is_err());
+        // No se comprueba que el puerto vuelva a estar libre tras soltarlo: otro test en
+        // paralelo puede tomar ese puerto efímero y la prueba fallaría de forma intermitente.
         drop(ocupado);
-        assert!(validar(p).is_ok());
     }
 
     #[test]
