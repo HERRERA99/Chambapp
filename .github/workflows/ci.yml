@@ -219,7 +219,20 @@ jobs:
   ci:
     name: CI
     if: always()
-    needs: [lint, typecheck, test, db, build, docker, e2e, secrets, actionlint, desktop, desktop-seguridad]
+    needs:
+      [
+        lint,
+        typecheck,
+        test,
+        db,
+        build,
+        docker,
+        e2e,
+        secrets,
+        actionlint,
+        desktop,
+        desktop-seguridad,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

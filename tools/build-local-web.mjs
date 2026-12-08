@@ -32,7 +32,9 @@ function comandoNpm(script) {
   if (process.platform === 'win32') {
     const cli = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
     if (existsSync(cli)) return [process.execPath, [cli, 'run', script]];
-    throw new Error('No se encuentra npm-cli.js junto a node.exe; ejecuta este script con `npm exec` o `node`.');
+    throw new Error(
+      'No se encuentra npm-cli.js junto a node.exe; ejecuta este script con `npm exec` o `node`.',
+    );
   }
   return ['npm', ['run', script]];
 }
@@ -56,11 +58,15 @@ function listarFicheros(carpeta) {
     }
   };
   recorrer(carpeta);
-  return rutas.filter((r) => r !== NOMBRE_DIGEST).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
+  return rutas
+    .filter((r) => r !== NOMBRE_DIGEST)
+    .sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
 }
 
 function escribirDigest() {
-  const lineas = listarFicheros(dist).map((ruta) => `${sha256(readFileSync(join(dist, ruta)))}  ${ruta}`);
+  const lineas = listarFicheros(dist).map(
+    (ruta) => `${sha256(readFileSync(join(dist, ruta)))}  ${ruta}`,
+  );
   const lista = lineas.map((l) => `${l}\n`).join('');
   const digest = sha256(lista);
   const cabecera =

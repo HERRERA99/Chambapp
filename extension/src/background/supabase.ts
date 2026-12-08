@@ -53,6 +53,11 @@ type LocalClient = {
   error: string | null;
 };
 let local: LocalClient | null = null;
+const DESKTOP_EMITTER_HEADER = 'X-Chambapp-Emisor-Recordatorios';
+const DESKTOP_EMITTER_TTL_MS = 2 * 60_000;
+const desktopEmitterKey = (origin: string) => `chambapp-desktop-emitter-until:${origin}`;
+const desktopEmitterInMemory = new Map<string, number>();
+
 /** Changes whenever the backend or the local address changes (see resetLocalClient). */
 let epoch = 0;
 export const connectionEpoch = () => epoch;
@@ -71,6 +76,28 @@ function localClient(origin: string): LocalClient {
     origin,
     client: createClient<Database>(origin, 'chambapp-local', {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      global: {
+        fetch: async (input, init) => {
+          const response = await fetch(input, init);
+          // The desktop server sends this header on responses to the extension while its
+          // window can notify. The background fetch has host permission and can read it
+          // without Access-Control-Expose-Headers.
+          if (
+            response.headers.get(DESKTOP_EMITTER_HEADER) === 'escritorio' &&
+            (!response.redirected || new URL(response.url).origin === origin)
+          ) {
+            const until = Date.now() + DESKTOP_EMITTER_TTL_MS;
+            const persisted = await chrome.storage.session
+              ?.set({ [desktopEmitterKey(origin)]: until })
+              .then(
+                () => true,
+                () => false,
+              );
+            if (!persisted) desktopEmitterInMemory.set(origin, until);
+          }
+          return response;
+        },
+      },
     }),
     state: null,
     error: null,
@@ -89,6 +116,7 @@ const STATE_TTL = 3_000;
 /** Installation and data generation of the local database (cached for a few seconds). */
 async function localState(target: LocalClient) {
   if (target.state && Date.now() - target.state.at < STATE_TTL) return target.state;
+  // This periodic RPC also refreshes the desktop emitter signal through the local fetch.
   const { data, error } = await target.client
     .rpc('chambapp_copia_estado')
     .abortSignal(AbortSignal.timeout(5_000));
@@ -126,7 +154,6 @@ export async function db(): Promise<Client> {
 }
 
 export type ExtSession = {
-  backend: 'nube' | 'local';
   /** The client of this session's connection: use it for the whole operation. */
   client: Client;
   /** connectionEpoch() when the session was resolved. */
@@ -138,7 +165,19 @@ export type ExtSession = {
   generation: string | null;
   /** Identity of the account (see shared/backend.ts). */
   account: string;
-};
+} & ({ backend: 'local'; localOrigin: string } | { backend: 'nube' });
+
+/** Whether the desktop recently advertised that it can notify for this connection. */
+export async function desktopEmitsReminders(session: ExtSession): Promise<boolean> {
+  if (session.backend !== 'local') return false;
+  const { localOrigin } = session;
+  const inMemory = () => (desktopEmitterInMemory.get(localOrigin) ?? 0) > Date.now();
+  if (inMemory()) return true;
+  const key = desktopEmitterKey(localOrigin);
+  const stored = await chrome.storage.session?.get(key).catch(() => undefined);
+  const until: unknown = stored?.[key];
+  return inMemory() || (typeof until === 'number' && until > Date.now());
+}
 
 /** Signed-in cloud session, or the local installation when it answers. */
 export async function currentSession(): Promise<ExtSession | null> {
@@ -150,6 +189,7 @@ export async function currentSession(): Promise<ExtSession | null> {
     if (!state) return null;
     return {
       backend: 'local',
+      localOrigin: target.origin,
       client: target.client,
       epoch: at,
       user: { id: LOCAL_USER_ID, email: `Local · ${new URL(target.origin).host}` },
@@ -246,6 +286,26 @@ export async function command<T = unknown>(
 
 export function fail(error: { message: string; code?: string }, status: number): never {
   throw new DataError(readableError(error), isRetryableStatus(status), error.code, error.message);
+}
+
+export type PageResult<T> = {
+  data: T[] | null;
+  error: { message: string; code?: string } | null;
+  status: number;
+};
+
+/** Reads every row of a query with a stable order. */
+export async function readAll<T>(
+  page: (from: number, to: number) => PromiseLike<PageResult<T>>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  const pageSize = 500;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error, status } = await page(from, from + pageSize - 1);
+    if (error) fail(error, status);
+    rows.push(...(data ?? []));
+    if (!data || data.length < pageSize) return rows;
+  }
 }
 
 export function message(error: unknown) {

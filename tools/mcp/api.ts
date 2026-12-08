@@ -12,7 +12,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { CommandAction, Json, WorkspaceData } from '../../src/domain/models.ts';
 import { rpcForAction } from '../../src/lib/supabase/commandValidation.ts';
 import { readableError } from '../../src/lib/supabase/errors.ts';
-import { GENERATION_HEADER } from '../../src/lib/localUser.ts';
+import { GENERATION_CHANGED, GENERATION_HEADER } from '../../src/lib/localUser.ts';
 
 /** Commands the MCP may run: everything except the encrypted vault (notes, passwords). */
 const VAULT_ACTIONS = new Set<CommandAction>([
@@ -84,14 +84,14 @@ export function cloudBackend(supabaseUrl: string, apiKey: string, jwt: string): 
   };
 }
 
-const current = new AsyncLocalStorage<Backend>();
+const current = new AsyncLocalStorage<{ backend: Backend; dataGeneration?: string }>();
 
 /** Runs `work` (and everything it awaits) against `backend`. */
 export function withBackend<T>(backend: Backend, work: () => T): T {
-  return current.run(backend, work);
+  return current.run({ backend }, work);
 }
 
-const backend = () => current.getStore() ?? localBackend();
+const backend = () => current.getStore()?.backend ?? localBackend();
 
 /** Whether the backend of the current request is Chambapp local. */
 export const isLocalBackend = () => backend().generation;
@@ -158,11 +158,14 @@ export async function command<T = Record<string, Json>>(
 ): Promise<T> {
   if (VAULT_ACTIONS.has(action))
     throw new ChambappError('Las notas cifradas y las contraseñas solo se gestionan desde la app.');
+  const dataGeneration = current.getStore()?.dataGeneration;
+  if (isLocalBackend() && dataGeneration === undefined)
+    throw new ChambappError('La operación necesita una instantánea de la base de datos local.');
   const data = await request(`/rpc/${rpcForAction(action)}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      ...(backend().generation ? { [GENERATION_HEADER]: await generation() } : {}),
+      ...(dataGeneration === undefined ? {} : { [GENERATION_HEADER]: dataGeneration }),
     },
     body: JSON.stringify({ p_accion: action, p_datos: payload }),
   });
@@ -179,8 +182,31 @@ export async function command<T = Record<string, Json>>(
   return data as T;
 }
 
+/** Runs one tool against a workspace and pins its generation for every command. */
+export async function withWorkspace<T>(work: (data: WorkspaceData) => Promise<T>): Promise<T> {
+  const target = backend();
+  if (!target.generation) return work(await readWorkspace());
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const dataGeneration = await generation();
+    const scope = { backend: target, dataGeneration };
+    const result = await current.run(scope, readWorkspace).then(
+      (data) => ({ data }),
+      (error: unknown) => ({ error }),
+    );
+    // The clock is a POST and can itself be rejected by the restore guard.
+    if ((await generation()) !== dataGeneration) continue;
+    if ('error' in result) throw result.error;
+    return current.run(scope, () => work({ ...result.data, dataGeneration }));
+  }
+  throw new ChambappError(
+    'Los datos locales cambiaron durante los tres intentos de cargar la instantánea. Reintenta la herramienta.',
+    GENERATION_CHANGED,
+  );
+}
+
 /** Everything the app loads, except notes (encrypted) and credentials. */
-export async function loadWorkspace(): Promise<WorkspaceData> {
+async function readWorkspace(): Promise<WorkspaceData> {
   const [
     profiles,
     projects,

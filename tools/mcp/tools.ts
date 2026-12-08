@@ -32,7 +32,7 @@ import {
   planEntry,
 } from '../../src/domain/overlap.ts';
 import type { OverlapPlan, OverlapStep, PlannedEntry } from '../../src/domain/overlap.ts';
-import { ChambappError, command, loadWorkspace } from './api.ts';
+import { ChambappError, command, withWorkspace } from './api.ts';
 import { gapsOfDay, previousWorkedDay, tasksOfDay } from './insights.ts';
 
 // ---------------------------------------------------------------------------------
@@ -378,8 +378,7 @@ function tool<Shape extends z.ZodRawShape>(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (async (args: any) => {
       try {
-        const data = await loadWorkspace();
-        return reply(await handler(args, data));
+        return reply(await withWorkspace((data) => handler(args, data)));
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : String(cause);
         return { content: [{ type: 'text', text: message }], isError: true };

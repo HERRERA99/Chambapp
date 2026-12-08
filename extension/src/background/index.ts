@@ -434,20 +434,20 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name !== TICK) return;
-  void lockIfExpired();
+  if (chrome.storage.session) void lockIfExpired();
   void resolveOrphans().then(() => processQueue());
   void remindersTick().catch(() => undefined);
 });
 
 async function startup() {
   await chrome.storage.session
-    .setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
+    ?.setAccessLevel?.({ accessLevel: 'TRUSTED_CONTEXTS' })
     .catch(() => undefined);
   if (!(await chrome.alarms.get(TICK))) await chrome.alarms.create(TICK, { periodInMinutes: 1 });
   await syncDetector().catch(() => undefined);
   await applyBackend();
   await syncLocalBridge().catch(() => undefined);
-  await lockIfExpired();
+  if (chrome.storage.session) await lockIfExpired();
   await resolveOrphans();
   void processQueue();
 }

@@ -1,26 +1,7 @@
 import type { Project, Task } from '../../../src/domain/models';
 import { assertTask } from '../../../src/lib/supabase/rowValidation';
 import type { EntryRow, ProjectRow, TaskRow } from '../shared/queue';
-import { command, fail, requireSession } from './supabase';
-
-async function readAll<T>(
-  page: (
-    from: number,
-    to: number,
-  ) => PromiseLike<{
-    data: T[] | null;
-    error: { message: string; code?: string } | null;
-    status: number;
-  }>,
-) {
-  const rows: T[] = [];
-  for (let from = 0; ; from += 500) {
-    const { data, error, status } = await page(from, from + 499);
-    if (error) fail(error, status);
-    rows.push(...(data ?? []));
-    if (!data || data.length < 500) return rows;
-  }
-}
+import { command, fail, readAll, requireSession } from './supabase';
 
 /** Where the user keeps new projects (perfiles.preferencias.almacenamiento). */
 export async function loadStorageMode(expectedUserId?: string): Promise<'nube' | 'local'> {

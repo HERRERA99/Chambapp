@@ -6,6 +6,7 @@
 //    same rules (src/domain/reminders.ts). When the entries live in the browser (storage
 //    mode "local" of the cloud), only the clock-out reminder is computed: the others would
 //    fire on incomplete data.
+// In desktop mode the extension yields delivery while the window can notify (Plan 16, D9).
 // "Done" and "snooze" are kept per backend + account + data generation + reminder + day.
 import { DateTime } from 'luxon';
 import type { WorkspaceData } from '../../../src/domain/models';
@@ -26,7 +27,8 @@ import type {
 } from '../../../src/domain/reminders';
 import { reminderInputFromWorkspace } from '../../../src/features/reminders/reminderInput';
 import { appOrigins, appTabs } from './appTabs';
-import { currentSession } from './supabase';
+import { currentSession, desktopEmitsReminders, readAll } from './supabase';
+import type { ExtSession, PageResult } from './supabase';
 
 const STORE = 'reminders';
 /** The app sends its reminders every minute; after this, the extension computes them. */
@@ -88,7 +90,13 @@ async function sessionScope() {
 const sameScope = (a: ReminderScope, b: ReminderScope) =>
   a.backend === b.backend && a.account === b.account && a.generation === b.generation;
 
-async function show(scope: ReminderScope, reminders: Reminder[], store: Store, now: string) {
+async function show(
+  session: ExtSession,
+  scope: ReminderScope,
+  reminders: Reminder[],
+  store: Store,
+  now: string,
+) {
   if (!(await notificationsAllowed())) return;
   const buttons = navigator.userAgent.includes('Firefox')
     ? undefined
@@ -99,6 +107,7 @@ async function show(scope: ReminderScope, reminders: Reminder[], store: Store, n
     const snoozedUntil = store.ledger[key]?.snoozedUntil;
     const last = store.notified[key];
     if (last && (!snoozedUntil || last >= snoozedUntil)) continue;
+    if (await desktopEmitsReminders(session)) return;
     await chrome.notifications.create(notificationId(key), {
       type: 'basic',
       iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
@@ -120,7 +129,7 @@ export async function remindersFromApp(
   const store = await readStore();
   const now = new Date().toISOString();
   store.appAt[scopeKey(scope)] = Date.now();
-  await show(scope, reminders, store, now);
+  await show(current.session, scope, reminders, store, now);
   await writeStore(store);
   const states: Record<string, LedgerState> = {};
   for (const reminder of reminders) {
@@ -156,43 +165,95 @@ export function forgetReminderData() {
   cache = null;
 }
 
+type ReminderQuery<T> = PromiseLike<PageResult<T>> & {
+  abortSignal(signal: AbortSignal): ReminderQuery<T>;
+  range(from: number, to: number): ReminderQuery<T>;
+};
+
 async function loadData(
-  session: NonNullable<Awaited<ReturnType<typeof currentSession>>>,
+  session: ExtSession,
 ): Promise<{ data: WorkspaceData; entriesKnown: boolean } | null> {
   if (cache && cache.account === session.account && Date.now() - cache.at < DATA_TTL_MS)
     return cache;
   const db = session.client;
   const since = DateTime.now().minus({ days: 14 }).toISODate()!;
   const signal = AbortSignal.timeout(20_000);
-  const [profile, tasks, entries, configurations, days, jornadas, fichajes, absences, breaks] =
-    await Promise.all([
-      db.from('perfiles').select('*').eq('id', session.user.id).abortSignal(signal).single(),
-      db.from('tareas').select('*').is('eliminado_en', null).abortSignal(signal),
-      db.from('partes_detalle').select('*').gte('fecha', since).abortSignal(signal),
-      db.from('configuraciones_semanales').select('*').abortSignal(signal),
-      db.from('dias_configuracion_semanal').select('*').abortSignal(signal),
-      db.from('jornadas').select('*').gte('fecha', since).abortSignal(signal),
-      db.from('fichajes_detalle').select('*').gte('fecha', since).abortSignal(signal),
-      db.from('ausencias').select('*').abortSignal(signal),
-      db.from('descansos').select('*').abortSignal(signal),
-    ]);
-  const failed = [profile, tasks, entries, configurations, days, jornadas, fichajes, absences].find(
-    (result) => result.error,
-  );
-  if (failed || !profile.data) return null;
+  const profile = await db
+    .from('perfiles')
+    .select('*')
+    .eq('id', session.user.id)
+    .abortSignal(signal)
+    .single();
+  if (profile.error || !profile.data) return null;
   const preferences = (profile.data as { preferencias?: Record<string, unknown> }).preferencias;
+  function read<T>(query: ReminderQuery<T>) {
+    const request = query.abortSignal(signal);
+    return readAll((from, to) => request.range(from, to));
+  }
+
+  const [tasks, entries, configurations, days, jornadas, fichajes, absences, breaks] =
+    await Promise.all([
+      read(
+        db
+          .from('tareas')
+          .select('*')
+          .is('eliminado_en', null)
+          .order('creado_en', { ascending: false })
+          .order('id'),
+      ),
+      read(
+        db
+          .from('partes_detalle')
+          .select('*')
+          .gte('fecha', since)
+          .order('inicio_en', { ascending: false })
+          .order('id'),
+      ),
+      read(
+        db
+          .from('configuraciones_semanales')
+          .select('*')
+          .order('vigente_desde', { ascending: false })
+          .order('id'),
+      ),
+      read(
+        db
+          .from('dias_configuracion_semanal')
+          .select('*')
+          .order('configuracion_id')
+          .order('dia_semana'),
+      ),
+      read(
+        db
+          .from('jornadas')
+          .select('*')
+          .gte('fecha', since)
+          .order('fecha', { ascending: false })
+          .order('id'),
+      ),
+      read(
+        db
+          .from('fichajes_detalle')
+          .select('*')
+          .gte('fecha', since)
+          .order('inicio_en', { ascending: false })
+          .order('id'),
+      ),
+      read(db.from('ausencias').select('*').order('inicio').order('id')),
+      read(db.from('descansos').select('*').order('inicio_en').order('id')).catch(() => []),
+    ]);
   const data = {
     profile: profile.data,
     projects: [],
-    tasks: tasks.data ?? [],
+    tasks,
     notes: [],
-    entries: entries.data ?? [],
-    configurations: configurations.data ?? [],
-    days: days.data ?? [],
-    jornadas: jornadas.data ?? [],
-    fichajes: fichajes.data ?? [],
-    absences: absences.data ?? [],
-    breaks: breaks.error ? [] : (breaks.data ?? []),
+    entries,
+    configurations,
+    days,
+    jornadas,
+    fichajes,
+    absences,
+    breaks,
     serverTime: new Date().toISOString(),
     receivedAt: Date.now(),
     dataGeneration: session.backend === 'local' ? (session.generation ?? undefined) : undefined,
@@ -218,7 +279,7 @@ export async function remindersTick() {
     reminderInputFromWorkspace(loaded.data, now, loaded.entriesKnown),
     readReminderSettings(loaded.data.profile.preferencias),
   );
-  await show(scope, reminders, store, now);
+  await show(session, scope, reminders, store, now);
   await writeStore(store);
 }
 
