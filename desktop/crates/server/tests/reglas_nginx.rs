@@ -40,6 +40,7 @@ fn entorno() -> Entorno {
     let router = construir_router(ConfigServidor {
         puerto: PUERTO,
         estaticos: Arc::new(DirEstaticos::new(raiz)),
+        nucleo: None,
     });
     Entorno { _tmp: tmp, router }
 }
@@ -515,6 +516,7 @@ async fn escucha_solo_en_loopback_y_atiende_peticiones() {
     let config = ConfigServidor {
         puerto,
         estaticos: Arc::new(DirEstaticos::new(tmp.path())),
+        nucleo: None,
     };
     let tarea = tokio::spawn(servir(listener, config, async {
         let _ = esperar.await;
@@ -540,6 +542,7 @@ async fn rechaza_escuchar_fuera_de_loopback_o_en_otro_puerto() {
     let config = |puerto| ConfigServidor {
         puerto,
         estaticos: Arc::new(DirEstaticos::new(tmp.path())),
+        nucleo: None,
     };
     let publico = tokio::net::TcpListener::bind(("0.0.0.0", 0)).await.unwrap();
     let puerto = publico.local_addr().unwrap().port();

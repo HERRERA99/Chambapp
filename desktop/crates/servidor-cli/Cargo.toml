@@ -16,6 +16,8 @@ name = "chambapp-servidor"
 path = "src/main.rs"
 
 [features]
+# Subcomando `fixture cargar` SOLO para pruebas. No se incluye en las builds que se distribuyen.
+fixtures = ["chambapp-core/fixtures"]
 # Incrusta `dist/` en el binario (requiere haber construido la web antes).
 incrustar = ["chambapp-server/incrustar"]
 

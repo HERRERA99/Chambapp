@@ -2,17 +2,18 @@
 
 La edición local de Chambapp sin Docker: un único proceso Rust que sirve la web local, la API REST
 compatible con PostgREST y el MCP, con los datos en SQLite. Es el trabajo de
-[PLAN-16](../docs/planes/PLAN-16.md); este directorio contiene el **hito 1** (esqueleto, sin lógica de
-datos todavía). La especificación de comportamiento es la edición Docker (`docker/`).
+[PLAN-16](../docs/planes/PLAN-16.md); este directorio contiene los **hitos 1 y 2** (esqueleto, y esquema SQLite, migraciones y
+lecturas REST). La especificación de comportamiento es la edición Docker (`docker/`).
 
 ## Crates (`crates/`)
 
 | Crate | Contenido hoy | Contenido previsto |
 | --- | --- | --- |
-| `chambapp-core` | `datos::DirectorioDatos`: directorio de datos privado (solo propietario) con cerrojo exclusivo `chambapp.lock` (`fs4`) | SQLite, migraciones, repositorios, RPC |
-| `chambapp-rest` | vacío documentado | gramática PostgREST mínima y contrato de errores |
+| `chambapp-core` | `datos::DirectorioDatos` (directorio privado + cerrojo `chambapp.lock`), esquema SQLite (`migraciones/0001_inicial.sql`), migraciones con instantánea, conexiones (escritor único + lectores), `Reloj`/`GeneradorId` inyectables, catálogo de relaciones, redondeo de duraciones | repositorios, RPC (hito 3) |
+| `chambapp-permisos` | DACL del directorio de datos en Windows (comprobar y reparar); es el único crate con `unsafe` (aislado en `windows_impl.rs`) | — |
+| `chambapp-rest` | gramática PostgREST cerrada (§1.4), ejecución sobre las 16 tablas y las 8 vistas, `Content-Range`, `.single()`, errores con el cuerpo de PostgREST, RPC `chambapp_copia_estado` | escrituras y resto de RPC (hito 3) |
 | `chambapp-mcp` | vacío documentado | el MCP portado a Rust, servido en `/mcp` |
-| `chambapp-server` | axum con **todas** las reglas de `docker/web/default.conf.template` (Host, Origin, cabeceras, CSP, límites, caché, SPA, `/downloads/`); `/rest/v1/*` y `/mcp` responden 503 | enrutar a core/rest/mcp |
+| `chambapp-server` | axum con **todas** las reglas de `docker/web/default.conf.template` (Host, Origin, cabeceras, CSP, límites, caché, SPA, `/downloads/`); `/rest/v1/*` se sirve desde el núcleo (`Authorization`/`apikey` se ignoran); `/mcp` responde 503 | enrutar `/mcp` |
 | `chambapp-servidor-cli` | binario `chambapp-servidor` (clap, `tracing`) | — |
 
 La app Tauri (`app/`) llega en la fase 2.
@@ -50,6 +51,67 @@ cargo run -p chambapp-servidor-cli -- --dist ../dist --datos ./datos-dev
   incrustado (`rust-embed`) y no hace falta.
 
 Escucha **solo** en `127.0.0.1`.
+
+## Esquema, migraciones y datos (hito 2)
+
+**Esquema.** `crates/core/migraciones/0001_inicial.sql` crea, en tablas `STRICT`, las 16 tablas del
+§5 (las privadas con prefijo `privado_`), `instalacion` y las 8 vistas. Tipos: instantes como entero en
+microsegundos UTC, fechas `YYYY-MM-DD` en texto, booleanos 0/1, JSON en texto, uuid en minúsculas.
+Tiene PK/UNIQUE/FK, CHECK simples, índices y los dos únicos parciales `un_fichaje_abierto_por_usuario` y
+`un_cronometro_por_usuario`. Lo que SQLite no expresa (regex, EXCLUDE, triggers) queda como
+`TODO(hito 3/4/5)` en el propio SQL.
+
+**Migraciones** (`rusqlite_migration`, `user_version`). Antes de migrar una base existente se hace una
+instantánea coherente con la API de backup (`<db>.v<a>-a-v<b>-<µs>.bak`, se conserva), se ejecuta
+`PRAGMA integrity_check` y se cuentan las filas por tabla; la migración es transaccional y si falla la base
+queda intacta. Una base de versión superior a la conocida se rechaza.
+
+**Conexiones.** Un único escritor tras un `Mutex` (WAL, `foreign_keys=ON`, `synchronous=FULL`,
+`busy_timeout`), lectores de solo lectura y un `RwLock` de instalación (compartido para leer/escribir,
+exclusivo para importar). Orden de bloqueo: instalación, escritor, `BEGIN IMMEDIATE`. Una base nueva recibe
+la fila de `instalacion` y el perfil por defecto `00000000-0000-4000-8000-000000000001`.
+
+### Gramática REST (`chambapp-rest`)
+
+Cerrada: lo que no está aquí responde 400 `PGRST100`. `select=*` o columnas planas; filtros `eq`, `gte`,
+`lt`, `is.null` e `in.(...)` por columna (varios se combinan con AND); un único `or=(col.op.v,...)`;
+`order=col[.asc|.desc]` (nulos explícitos como Postgres: `ASC NULLS LAST`, `DESC NULLS FIRST`); `limit` y
+`offset` enteros (tope 1000, `Content-Range`). `Accept: application/vnd.pgrst.object+json` devuelve un
+objeto (406 `PGRST116` si no hay exactamente una fila). Tabla desconocida: 404 `PGRST205`; RPC desconocida:
+404 `PGRST202`. Orden de nulos explícito como en Postgres.
+
+Escrituras: sobre tablas y vistas, 401 `42501` con `WWW-Authenticate: Bearer` (como Docker); sobre
+`ausencias`, 405 `PGRST105` (desviación D10 aceptada). Las escrituras reales llegan por RPC (hito 3).
+
+Diferencias conocidas con Docker: `like`, `select` con embebidos y `limit` no numérico dan 400 aquí y 200
+allí (gramática cerrada); la pista de similitud de `PGRST205` es `null`; el orden de texto usa la colación
+`chambapp_pg`, una aproximación de `en_US.utf8`; las duraciones de las vistas se emiten en segundos sin
+ceros finales (`3600`, no `3600.000000`).
+
+### Cargador de fixtures (solo pruebas)
+
+Existe solo con la feature `fixtures`, no en las compilaciones distribuidas:
+
+```sh
+cargo build -p chambapp-servidor-cli --features fixtures
+chambapp-servidor fixture cargar copia.json --datos <dir>
+```
+
+Es **offline**: exige un directorio de datos sin uso, toma el cerrojo exclusivo y falla si está tomado. Flujo:
+directorio temporal, cargar, arrancar el servidor, probar, parar y descartar. Formato
+`chambapp-servidor-datos` v1; las filas se insertan tal cual en una transacción, se comprueban las claves
+foráneas y se rota la generación.
+
+### Permisos del directorio de datos
+
+- **Windows.** Antes de abrir SQLite o crear instantáneas se comprueba la DACL *efectiva* del directorio
+  (el de por defecto o el de `--datos`, exista o no). Solo se admite el usuario actual y, si se heredan,
+  SYSTEM y Administradores (decisión: son entidades de confianza del sistema que ya pueden leer cualquier
+  fichero). Si hay otros accesos se repara (DACL protegida, sin herencia, solo usuario actual + SYSTEM) y, si
+  no se puede, el arranque falla con un mensaje claro. Los ficheros de la base heredan la DACL. El código
+  `unsafe` de la API Win32 (crate `windows`) está aislado en `crates/permisos/src/windows_impl.rs`; el
+  análisis de la DACL (SDDL) es código seguro con pruebas.
+- **Unix.** Directorio 0700 y ficheros 0600: base SQLite, `-wal`/`-shm` e instantáneas.
 
 ## Seguridad y CI
 

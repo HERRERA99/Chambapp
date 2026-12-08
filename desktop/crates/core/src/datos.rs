@@ -9,12 +9,13 @@
 //! - **Unix**: el directorio se crea con modo `0700` y, si ya existía, se corrige a
 //!   `0700`; los ficheros que se creen aquí (`chambapp.lock`) llevan `0600`. Si el
 //!   directorio pertenece a otro usuario se rechaza ([`ErrorDatos::NoEsDelUsuario`]).
-//! - **Windows**: sin `unsafe` no hay forma sencilla de fijar una DACL desde este
-//!   crate (`unsafe_code = "forbid"`). Se apoya en que el directorio por defecto
-//!   (`%APPDATA%\Chambapp`) cuelga del perfil del usuario, cuya DACL heredada solo
-//!   concede acceso al usuario, a `SYSTEM` y a los administradores.
-//!   [`DirectorioDatos::bajo_perfil_usuario`] informa de si la ruta cumple eso, para
-//!   que quien llama avise si el usuario eligió una ruta fuera del perfil.
+//! - **Windows**: antes de crear el cerrojo, abrir SQLite o hacer instantáneas se comprueba la
+//!   DACL **efectiva** del directorio (exista ya o no) con `chambapp-permisos`: solo pueden
+//!   acceder el usuario actual y, si vienen heredados, `SYSTEM` y los administradores. Si hay
+//!   acceso de más se repara (DACL protegida: usuario actual + `SYSTEM`); si no se puede, la
+//!   apertura falla con [`ErrorDatos::Permisos`]. La base, su `-wal`/`-shm` y las
+//!   instantáneas heredan esa DACL. (El `unsafe` de Win32 vive solo en `chambapp-permisos`.)
+//!   [`DirectorioDatos::bajo_perfil_usuario`] sigue informando de si la ruta cuelga del perfil.
 
 use std::fs::{self, File, OpenOptions};
 use std::io;
@@ -42,6 +43,9 @@ pub enum ErrorDatos {
         /// Directorio rechazado.
         ruta: PathBuf,
     },
+    /// La DACL del directorio (Windows) da acceso a otros y no se pudo corregir.
+    #[error(transparent)]
+    Permisos(#[from] chambapp_permisos::ErrorPermisos),
     /// Fallo de entrada/salida al preparar el directorio o el cerrojo.
     #[error("no se puede preparar el directorio de datos {}: {fuente}", .ruta.display())]
     Io {
@@ -74,6 +78,8 @@ impl DirectorioDatos {
             fuente,
         };
         crear_directorio_privado(&ruta).map_err(io_err)?;
+        // Windows: DACL efectiva solo del usuario (no hace nada en Unix, donde ya es 0700).
+        chambapp_permisos::asegurar_directorio(&ruta)?;
         let mut opciones = OpenOptions::new();
         opciones.read(true).write(true).create(true).truncate(false);
         #[cfg(unix)]
@@ -227,6 +233,44 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let datos = DirectorioDatos::abrir(tmp.path()).unwrap();
         assert!(datos.bajo_perfil_usuario());
+    }
+
+    /// Windows: una DACL abierta (Todos/Users) se repara al abrir, **antes** de que exista
+    /// ningún fichero de la base, y la base, su `-wal` y las instantáneas nacen privadas.
+    #[cfg(windows)]
+    #[test]
+    fn dacl_abierta_se_repara_y_los_ficheros_de_la_base_la_heredan() {
+        use chambapp_permisos::{
+            analisis::analizar, fijar_sddl_para_pruebas, leer_sddl, sid_usuario_actual,
+        };
+        use std::sync::Arc;
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("datos");
+        fs::create_dir(&dir).unwrap();
+        let sid = sid_usuario_actual().unwrap();
+        fijar_sddl_para_pruebas(
+            &dir,
+            &format!("D:PAI(A;OICI;FA;;;WD)(A;OICI;FA;;;BU)(A;OICI;FA;;;{sid})"),
+            true,
+        )
+        .unwrap();
+        assert!(!analizar(&leer_sddl(&dir).unwrap(), &sid).es_privada());
+        let datos = DirectorioDatos::abrir(&dir).unwrap();
+        assert!(analizar(&leer_sddl(&dir).unwrap(), &sid).es_privada());
+        let bd = crate::BaseDatos::abrir(
+            &datos,
+            Arc::new(crate::reloj::RelojSistema),
+            Arc::new(crate::reloj::GeneradorAleatorio),
+        )
+        .unwrap();
+        bd.escribir::<_, rusqlite::Error>(|tx| tx.execute("UPDATE perfiles SET nombre = 'x'", []))
+            .unwrap();
+        for f in fs::read_dir(&dir).unwrap() {
+            let ruta = f.unwrap().path();
+            let informe = analizar(&leer_sddl(&ruta).unwrap(), &sid);
+            assert!(informe.es_privada(), "{}: {informe:?}", ruta.display());
+        }
+        assert!(dir.join("chambapp.db-wal").exists());
     }
 
     #[test]

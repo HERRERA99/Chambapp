@@ -10,7 +10,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use anyhow::{Context, Result, bail};
+use chambapp_core::BaseDatos;
 use chambapp_core::datos::DirectorioDatos;
+use chambapp_core::reloj::{GeneradorAleatorio, RelojSistema};
 use chambapp_server::estaticos::{DirEstaticos, Estaticos};
 use chambapp_server::{ConfigServidor, enlazar, servir};
 use clap::Parser;
@@ -24,11 +26,37 @@ struct Argumentos {
     #[arg(long, value_parser = clap::value_parser!(u16).range(1..))]
     puerto: Option<u16>,
     /// Directorio de datos. Por defecto, el de la app en el sistema.
-    #[arg(long, value_name = "DIR")]
+    #[arg(long, value_name = "DIR", global = true)]
     datos: Option<PathBuf>,
     /// Carpeta con la web ya construida (`dist/`); para desarrollo.
     #[arg(long, value_name = "DIR")]
     dist: Option<PathBuf>,
+    /// Herramientas solo para pruebas (feature `fixtures`).
+    #[cfg(feature = "fixtures")]
+    #[command(subcommand)]
+    orden: Option<Orden>,
+}
+
+/// Subcomandos de pruebas. No existen en las builds que se distribuyen.
+#[cfg(feature = "fixtures")]
+#[derive(Debug, clap::Subcommand)]
+enum Orden {
+    /// Cargador de fixtures (formato de copia `chambapp-servidor-datos` v1).
+    Fixture {
+        #[command(subcommand)]
+        accion: AccionFixture,
+    },
+}
+
+#[cfg(feature = "fixtures")]
+#[derive(Debug, clap::Subcommand)]
+enum AccionFixture {
+    /// Reemplaza los datos del directorio (`--datos`) por los de la copia. El directorio debe
+    /// estar FUERA DE USO: se toma su cerrojo exclusivo y, si lo tiene otro proceso, falla.
+    Cargar {
+        /// Copia JSON (`chambapp_copia_exportar`).
+        copia: PathBuf,
+    },
 }
 
 fn fuente_estaticos(dist: Option<PathBuf>) -> Result<Arc<dyn Estaticos>> {
@@ -76,6 +104,19 @@ async fn main() -> Result<()> {
         (None, None) => bail!("no se encuentra el directorio de datos: indica --datos <dir>"),
     };
 
+    #[cfg(feature = "fixtures")]
+    if let Some(Orden::Fixture {
+        accion: AccionFixture::Cargar { copia },
+    }) = &args.orden
+    {
+        let resumen = chambapp_core::fixture::cargar_fichero(&ruta_datos, copia)
+            .context("no se pudo cargar el fixture")?;
+        for (tabla, filas) in resumen {
+            println!("{tabla}: {filas}");
+        }
+        return Ok(());
+    }
+
     let estaticos = fuente_estaticos(args.dist)?;
     // El cerrojo se toma antes de abrir el puerto y se mantiene hasta salir.
     let datos = DirectorioDatos::abrir(&ruta_datos)?;
@@ -86,6 +127,20 @@ async fn main() -> Result<()> {
         );
     }
 
+    // Permisos ya comprobados arriba; ahora la base (migra con instantánea si hace falta).
+    let nucleo = BaseDatos::abrir(&datos, Arc::new(RelojSistema), Arc::new(GeneradorAleatorio))
+        .context("no se puede abrir la base de datos")?;
+    let migracion = nucleo.migracion();
+    if let Some(copia) = &migracion.instantanea {
+        tracing::info!(
+            "esquema migrado de v{} a v{}; instantánea previa en {}",
+            migracion.desde,
+            migracion.hasta,
+            copia.display()
+        );
+    }
+    let nucleo = Arc::new(nucleo);
+
     let listener = enlazar(puerto).await?;
     let apagado = async {
         if tokio::signal::ctrl_c().await.is_err() {
@@ -94,9 +149,17 @@ async fn main() -> Result<()> {
         }
         tracing::info!("apagando");
     };
-    servir(listener, ConfigServidor { puerto, estaticos }, apagado)
-        .await
-        .context("el servidor se ha detenido con error")?;
+    servir(
+        listener,
+        ConfigServidor {
+            puerto,
+            estaticos,
+            nucleo: Some(nucleo),
+        },
+        apagado,
+    )
+    .await
+    .context("el servidor se ha detenido con error")?;
     drop(datos);
     Ok(())
 }

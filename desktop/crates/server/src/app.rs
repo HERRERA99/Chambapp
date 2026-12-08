@@ -15,6 +15,8 @@ use axum::http::header::{
 use axum::http::{HeaderName, HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::Response;
+use chambapp_core::BaseDatos;
+use chambapp_rest::{PeticionRest, Respuesta};
 use tokio::net::TcpListener;
 use tower_http::limit::RequestBodyLimitLayer;
 
@@ -28,6 +30,8 @@ pub struct ConfigServidor {
     pub puerto: u16,
     /// Origen de los ficheros estáticos.
     pub estaticos: Arc<dyn Estaticos>,
+    /// Núcleo de datos. Con `None`, `/rest/v1/*` responde 503 (como en el hito 1).
+    pub nucleo: Option<Arc<BaseDatos>>,
 }
 
 /// Errores de arranque del servidor.
@@ -87,6 +91,7 @@ pub async fn servir(
 struct Estado {
     puerto: u16,
     estaticos: Arc<dyn Estaticos>,
+    nucleo: Option<Arc<BaseDatos>>,
 }
 
 /// Ruta ya normalizada (ver [`reglas::normalizar_ruta`]) de la petición.
@@ -102,6 +107,7 @@ pub fn construir_router(config: ConfigServidor) -> Router {
     let estado = Estado {
         puerto: config.puerto,
         estaticos: config.estaticos,
+        nucleo: config.nucleo,
     };
     Router::new()
         .fallback(despachar)
@@ -190,6 +196,9 @@ fn limpiar_credenciales(peticion: &mut Request) {
     peticion.headers_mut().remove("apikey");
 }
 
+/// Tope de cuerpo que se lee para las RPC (el mismo que `client_max_body_size`).
+const MAX_CUERPO: usize = reglas::LIMITE_CUERPO;
+
 async fn despachar(State(estado): State<Estado>, peticion: Request) -> Response {
     let ruta = peticion
         .extensions()
@@ -198,10 +207,13 @@ async fn despachar(State(estado): State<Estado>, peticion: Request) -> Response 
     let metodo = peticion.method().clone();
 
     if ruta.starts_with("/rest/v1/") {
-        return json(
-            StatusCode::SERVICE_UNAVAILABLE,
-            r#"{"code":"CHAMBAPP_SIN_NUCLEO","message":"El núcleo de datos de Chambapp escritorio todavía no está disponible en esta versión."}"#,
-        );
+        let Some(nucleo) = estado.nucleo.clone() else {
+            return json(
+                StatusCode::SERVICE_UNAVAILABLE,
+                r#"{"code":"CHAMBAPP_SIN_NUCLEO","message":"El núcleo de datos de Chambapp escritorio todavía no está disponible en esta versión."}"#,
+            );
+        };
+        return rest(nucleo, &ruta, peticion).await;
     }
     if ruta == "/mcp" {
         return json(StatusCode::SERVICE_UNAVAILABLE, reglas::MCP_NO_DISPONIBLE);
@@ -218,6 +230,67 @@ async fn despachar(State(estado): State<Estado>, peticion: Request) -> Response 
     }
     // `try_files $uri /index.html` con `expires -1`.
     estatico(&estado, &metodo, rel, Cache::SinCache, false, true)
+}
+
+/// `/rest/v1/*`: traduce la petición HTTP al núcleo (`chambapp-rest`) y vuelve.
+/// `Authorization` y `apikey` ya se quitaron en `reglas_por_ruta`.
+async fn rest(nucleo: Arc<BaseDatos>, ruta: &str, peticion: Request) -> Response {
+    let metodo = peticion.method().as_str().to_owned();
+    let query = peticion.uri().query().map(str::to_owned);
+    let accept = peticion
+        .headers()
+        .get(axum::http::header::ACCEPT)
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_owned);
+    let sub = ruta.strip_prefix("/rest/v1/").unwrap_or("").to_owned();
+    let Ok(cuerpo) = axum::body::to_bytes(peticion.into_body(), MAX_CUERPO).await else {
+        return error_html(StatusCode::PAYLOAD_TOO_LARGE);
+    };
+    let es_head = metodo == "HEAD";
+    let resultado = tokio::task::spawn_blocking(move || {
+        chambapp_rest::manejar(
+            &nucleo,
+            &PeticionRest {
+                metodo: &metodo,
+                ruta: &sub,
+                query: query.as_deref(),
+                accept: accept.as_deref(),
+                cuerpo: &cuerpo,
+            },
+        )
+    })
+    .await;
+    match resultado {
+        Ok(r) => respuesta_rest(r, es_head),
+        Err(e) => {
+            tracing::error!("fallo interno en /rest/v1: {e}");
+            json(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                r#"{"code":"XX000","details":null,"hint":null,"message":"internal error"}"#,
+            )
+        }
+    }
+}
+
+fn respuesta_rest(r: Respuesta, es_head: bool) -> Response {
+    let largo = r.cuerpo.len();
+    let mut resp = Response::new(if es_head {
+        Body::empty()
+    } else {
+        Body::from(r.cuerpo)
+    });
+    *resp.status_mut() =
+        StatusCode::from_u16(r.estado).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    let cabeceras = resp.headers_mut();
+    cabeceras.insert(CONTENT_TYPE, valor(r.content_type));
+    cabeceras.insert(CONTENT_LENGTH, valor(&largo.to_string()));
+    for (nombre, contenido) in r.extra {
+        cabeceras.insert(HeaderName::from_static(nombre), valor(contenido));
+    }
+    if let Some(rango) = r.content_range {
+        cabeceras.insert(HeaderName::from_static("content-range"), valor(&rango));
+    }
+    resp
 }
 
 #[derive(Clone, Copy)]

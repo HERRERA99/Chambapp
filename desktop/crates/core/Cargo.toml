@@ -12,8 +12,19 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+chambapp-permisos = { path = "../permisos" }
+chrono = { version = "0.4.45", default-features = false, features = ["std", "clock"] }
 fs4 = "1.1.1"
+rusqlite = { version = "0.43.0", features = ["bundled", "backup", "collation"] }
+rusqlite_migration = "2.9.0"
+serde_json = "1.0.157"
 thiserror = "2.0.21"
+uuid = { version = "1.29.3", features = ["v4"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"
+
+[features]
+# Cargador de fixtures SOLO para pruebas (`chambapp-servidor fixture cargar`). No se activa en
+# las builds que se distribuyen.
+fixtures = []
