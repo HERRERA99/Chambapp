@@ -185,3 +185,31 @@ test('paleta de comandos: Ctrl+K abre tareas y el formulario de partes', async (
     page.getByRole('dialog').getByRole('button', { name: 'Guardar parte' }),
   ).toBeVisible();
 });
+
+test('copilot: el tutorial sale una vez y el asistente da la configuración de cada cliente', async ({
+  page,
+}) => {
+  await page.goto('/ajustes#copilot');
+  const tour = page.getByRole('dialog', { name: 'Copilot puede usar Chambapp' });
+  await expect(tour).toBeVisible();
+  // First slide: the close icon and the button share the name.
+  await tour.getByRole('button', { name: 'Saltar tutorial', exact: true }).last().click();
+  await expect(tour).toBeHidden();
+
+  await page.getByText('Copilot CLI (terminal)').click();
+  await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  await page.getByText('Dentro de un contenedor', { exact: true }).click();
+  await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  await expect(page.getByText('"mcpServers"').first()).toBeVisible();
+  await expect(page.getByText('host.docker.internal:47890/mcp').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Ya tiene otros servidores' }).click();
+  await expect(page.getByRole('button', { name: 'Copiar solo la entrada' })).toBeVisible();
+  await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Comprueba que funciona' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+
+  // Seen: it does not open again.
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '¿Dónde usas Copilot?' })).toBeVisible();
+  await expect(tour).toBeHidden();
+});

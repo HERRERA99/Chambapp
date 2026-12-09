@@ -1,10 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
-import { Button, IconButton } from '../../shared/ui/Button';
 import { Icon } from '../../shared/ui/Icon';
 import type { IconName } from '../../shared/ui/Icon';
 import { msg, tx } from '../../i18n/tx';
-import './tutorial.css';
+import { SlideTour } from './SlideTour';
+import type { TourSlide } from './SlideTour';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -180,9 +178,7 @@ function PaletteArt() {
   );
 }
 
-type Slide = { art: () => ReactNode; title: string; text: string };
-
-const SLIDES: Slide[] = [
+const SLIDES: TourSlide[] = [
   {
     art: Welcome,
     title: msg('¡Bienvenido a Chambapp!'),
@@ -228,87 +224,13 @@ const SLIDES: Slide[] = [
 
 /** The visual tour of the app: one idea per slide, arrows and dots to move. */
 export function Tutorial({ onClose }: { onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const id = useId();
-  const [index, setIndex] = useState(0);
-  const [direction, setDirection] = useState<'next' | 'back'>('next');
-  const last = index === SLIDES.length - 1;
-  const slide = SLIDES[index]!;
-  const Art = slide.art;
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (dialog && !dialog.open) dialog.showModal();
-  }, []);
-
-  function go(next: number) {
-    if (next < 0 || next >= SLIDES.length) return;
-    setDirection(next > index ? 'next' : 'back');
-    setIndex(next);
-  }
-
   return (
-    <dialog
-      ref={ref}
-      className="modal tutorial"
-      aria-labelledby={`${id}-title`}
-      aria-describedby={`${id}-text`}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'ArrowRight') go(index + 1);
-        if (event.key === 'ArrowLeft') go(index - 1);
-      }}
-    >
-      <div className="tutorial__top">
-        <span className="eyebrow">
-          {tx('Tutorial · {{0}} de {{1}}', { 0: index + 1, 1: SLIDES.length })}
-        </span>
-        <IconButton icon="close" label={tx('Saltar tutorial')} onClick={onClose} />
-      </div>
-      <div key={index} className={`tutorial__slide tutorial__slide--${direction}`}>
-        <Art />
-        <h2 id={`${id}-title`}>{tx(slide.title, { 0: isMac ? '⌘ K' : 'Ctrl K' })}</h2>
-        <p id={`${id}-text`} className="muted">
-          {tx(slide.text)}
-        </p>
-      </div>
-      <div className="tutorial__nav">
-        <div className="tutorial__dots" role="tablist" aria-label={tx('Pasos del tutorial')}>
-          {SLIDES.map((item, position) => (
-            <button
-              key={item.title}
-              type="button"
-              role="tab"
-              aria-selected={position === index}
-              aria-label={tx('Paso {{0}}', { 0: position + 1 })}
-              className="tutorial__dot"
-              onClick={() => go(position)}
-            />
-          ))}
-        </div>
-        <div className="tutorial__actions">
-          {index > 0 ? (
-            <Button variant="ghost" onClick={() => go(index - 1)}>
-              {tx('Atrás')}
-            </Button>
-          ) : (
-            <Button variant="ghost" onClick={onClose}>
-              {tx('Saltar tutorial')}
-            </Button>
-          )}
-          <Button
-            variant="primary"
-            icon={last ? 'check' : 'right'}
-            onClick={() => (last ? onClose() : go(index + 1))}
-            autoFocus
-          >
-            {last ? tx('¡A trabajar!') : tx('Siguiente')}
-          </Button>
-        </div>
-      </div>
-    </dialog>
+    <SlideTour
+      slides={SLIDES}
+      vars={{ 0: isMac ? '⌘ K' : 'Ctrl K' }}
+      eyebrow={msg('Tutorial · {{0}} de {{1}}')}
+      finishLabel={msg('¡A trabajar!')}
+      onClose={onClose}
+    />
   );
 }

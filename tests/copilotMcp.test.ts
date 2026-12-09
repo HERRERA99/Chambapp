@@ -62,3 +62,55 @@ test('cloud edition: /api/mcp with a token kept by VS Code as a secret input', a
   assert.equal(config.inputs[0].password, true);
   assert.ok(!link.includes('chb_'), 'no token in the link');
 });
+
+test('setup guide gives each client its own format', async () => {
+  const { mcpSetup } = await import('../src/features/settings/copilotMcp.ts');
+  const origin = 'http://127.0.0.1:47800';
+
+  const cli = mcpSetup({ edition: 'local', client: 'cli', origin });
+  assert.equal(cli.key, 'mcpServers');
+  assert.deepEqual(JSON.parse(cli.json), {
+    mcpServers: { chambapp: { type: 'http', url: 'http://127.0.0.1:47800/mcp' } },
+  });
+  assert.equal(cli.installLink, undefined);
+
+  const cliBox = mcpSetup({ edition: 'local', client: 'cli', place: 'container', origin });
+  assert.equal(cliBox.url, 'http://host.docker.internal:47800/mcp');
+
+  const jet = mcpSetup({ edition: 'local', client: 'jetbrains', origin });
+  assert.equal(jet.key, 'servers');
+
+  const code = mcpSetup({ edition: 'local', client: 'vscode-insiders', origin });
+  assert.ok(code.installLink?.startsWith('vscode-insiders:mcp/install?'));
+  const codeBox = mcpSetup({ edition: 'local', client: 'vscode', place: 'container', origin });
+  assert.equal(codeBox.name, 'chambapp-contenedores');
+  assert.equal(Object.keys(JSON.parse(codeBox.json).servers).length, 2);
+
+  // The entry alone pasted inside an existing file gives valid JSON.
+  for (const setup of [cli, jet, code, codeBox]) {
+    const merged = `{"${setup.key}": {"otro": {"url": "x"},\n${setup.entry}\n}}`;
+    assert.ok(JSON.parse(merged)[setup.key][setup.name]);
+  }
+});
+
+test('cloud setup: VS Code asks for the token, other clients carry it', async () => {
+  const { mcpSetup, TOKEN_PLACEHOLDER } = await import('../src/features/settings/copilotMcp.ts');
+  const origin = 'https://chambapp.example';
+  const code = mcpSetup({ edition: 'cloud', client: 'vscode', origin, token: 'chb_x' });
+  assert.equal(code.tokenInFile, false);
+  assert.ok(!code.json.includes('chb_x'));
+  assert.ok(code.json.includes('${input:chambapp-token}'));
+
+  const cli = mcpSetup({ edition: 'cloud', client: 'cli', origin, token: 'chb_x' });
+  assert.equal(cli.tokenInFile, true);
+  assert.deepEqual(JSON.parse(cli.json).mcpServers.chambapp, {
+    type: 'http',
+    url: 'https://chambapp.example/api/mcp',
+    headers: { Authorization: 'Bearer chb_x' },
+  });
+  const blank = mcpSetup({ edition: 'cloud', client: 'jetbrains', origin });
+  assert.ok(blank.json.includes(`Bearer ${TOKEN_PLACEHOLDER}`));
+  // The container choice does not change the public address.
+  const box = mcpSetup({ edition: 'cloud', client: 'cli', place: 'container', origin });
+  assert.equal(box.url, 'https://chambapp.example/api/mcp');
+});

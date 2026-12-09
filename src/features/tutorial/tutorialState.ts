@@ -4,7 +4,10 @@
 import type { Profile } from '../../domain/models';
 
 export const TUTORIAL_PREFERENCE = 'tutorial_visto';
-const localKey = (userId: string) => `chambapp:tutorial-visto:${userId}`;
+/** The Copilot (MCP) tour, shown the first time Settings → Copilot is opened. */
+export const MCP_TUTORIAL_PREFERENCE = 'tutorial_mcp_visto';
+const localKey = (userId: string, preference: string) =>
+  `chambapp:${preference.replaceAll('_', '-')}:${userId}`;
 
 export function tutorialSeen(
   preferences: Profile['preferencias'] | undefined,
@@ -12,20 +15,24 @@ export function tutorialSeen(
   storage: Pick<Storage, 'getItem'> | null = typeof localStorage === 'undefined'
     ? null
     : localStorage,
+  preference = TUTORIAL_PREFERENCE,
 ): boolean {
-  if (preferences?.[TUTORIAL_PREFERENCE] === true) return true;
+  if (preferences?.[preference] === true) return true;
   if (!userId || !storage) return false;
   try {
-    return storage.getItem(localKey(userId)) === '1';
+    return storage.getItem(localKey(userId, preference)) === '1';
   } catch {
     return false;
   }
 }
 
-export function rememberTutorialSeen(userId: string | null | undefined) {
+export function rememberTutorialSeen(
+  userId: string | null | undefined,
+  preference = TUTORIAL_PREFERENCE,
+) {
   if (!userId) return;
   try {
-    localStorage.setItem(localKey(userId), '1');
+    localStorage.setItem(localKey(userId, preference), '1');
   } catch {
     // Private mode: the profile keeps it.
   }
