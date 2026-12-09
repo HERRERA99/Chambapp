@@ -501,7 +501,11 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
             <ExtensionSettings />
           </div>
           <div hidden={active !== 'copilot'}>
-            {isLocalEdition ? <CopilotSettings /> : <CloudCopilotSettings />}
+            {isLocalEdition ? (
+              <CopilotSettings visible={active === 'copilot'} />
+            ) : (
+              <CloudCopilotSettings visible={active === 'copilot'} />
+            )}
           </div>
           <div hidden={active !== 'seguridad'}>
             {isLocalEdition ? null : <SecuritySettings disabled={saving} />}

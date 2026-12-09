@@ -16,3 +16,21 @@ test('the tutorial shows until the profile or this browser says it was seen', ()
   assert.equal(tutorialSeen({}, 'u2', storage({ 'chambapp:tutorial-visto:u1': '1' })), false);
   assert.equal(tutorialSeen(undefined, null, null), false);
 });
+
+test('each tour is remembered on its own', async () => {
+  const { MCP_TUTORIAL_PREFERENCE, tutorialSeen } =
+    await import('../src/features/tutorial/tutorialState.ts');
+  const storage = {
+    getItem: (key: string) => (key === 'chambapp:tutorial-mcp-visto:u1' ? '1' : null),
+  };
+  assert.equal(tutorialSeen({}, 'u1', storage, MCP_TUTORIAL_PREFERENCE), true);
+  assert.equal(tutorialSeen({}, 'u1', storage), false);
+  assert.equal(
+    tutorialSeen({ tutorial_visto: true }, 'u2', storage, MCP_TUTORIAL_PREFERENCE),
+    false,
+  );
+  assert.equal(
+    tutorialSeen({ tutorial_mcp_visto: true }, 'u2', null, MCP_TUTORIAL_PREFERENCE),
+    true,
+  );
+});

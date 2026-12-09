@@ -21,7 +21,36 @@ Si prefieres hacerlo a mano, ejecuta el comando **MCP: Open User Configuration**
 }
 ```
 
-Cualquier otro cliente MCP que hable Streamable HTTP (Copilot CLI, JetBrains, etc.) usa esa misma dirección.
+Cualquier otro cliente MCP que hable Streamable HTTP usa esa misma dirección, pero cada uno con su propio archivo y formato (ver [Otros clientes](#otros-clientes-copilot-cli-jetbrains)).
+
+## El asistente de Ajustes → Copilot
+
+La pestaña **Ajustes → Copilot** explica todo esto sin tener que leer este documento:
+
+- **Un tutorial visual** que sale la primera vez que se abre la pestaña (se guarda en el perfil como `tutorial_mcp_visto`) y se puede volver a ver con **Ver cómo funciona**.
+- **Un asistente paso a paso**: eliges dónde usas Copilot (VS Code, VS Code Insiders, Copilot CLI, JetBrains u otro), dónde se ejecuta (en este equipo o dentro de un contenedor; en la nube, el token) y te da el texto exacto para ese programa. Si tu archivo ya tiene otros servidores, te enseña cómo queda y copia solo la entrada de Chambapp. Termina con cómo comprobar que funciona y ejemplos para copiar.
+- **Qué puedes pedirle**, **Si algo no funciona** (los problemas más habituales) y **Datos técnicos**.
+
+## Otros clientes (Copilot CLI, JetBrains)
+
+Cada programa guarda los servidores en su propio archivo y con su propio formato. **No se pega el texto de VS Code tal cual**: si el archivo ya tiene otros servidores, se añade solo la entrada `chambapp` dentro de la llave que use ese programa, separada por una coma.
+
+**Copilot CLI** usa `~/.copilot/mcp-config.json` (en Windows `%USERPROFILE%\.copilot\mcp-config.json`) y la llave `mcpServers`. Si ya tenías otro servidor:
+
+```json
+{
+  "mcpServers": {
+    "otro-servidor": { "type": "http", "url": "http://127.0.0.1:64522/stream" },
+    "chambapp": { "type": "http", "url": "http://127.0.0.1:47800/mcp" }
+  }
+}
+```
+
+Si Copilot CLI se ejecuta dentro de un contenedor, el archivo es el del contenedor y la dirección `http://host.docker.internal:47800/mcp`. Después de guardarlo, vuelve a abrir `copilot` y escribe `/mcp` para ver la lista de servidores.
+
+**JetBrains** (IntelliJ, RustRover, PyCharm… con el plugin de GitHub Copilot): en el chat de Copilot, modo **Agente** → icono de herramientas → **Add More Tools…** abre su `mcp.json`, con la llave `servers` como VS Code.
+
+En la nube, estos clientes no saben pedir el token como VS Code, así que va escrito en el archivo: `"headers": { "Authorization": "Bearer <token>" }`. Crea un token solo para ese programa y no subas el archivo a ningún repositorio.
 
 ### Si programas dentro de contenedores (Dev Containers)
 
