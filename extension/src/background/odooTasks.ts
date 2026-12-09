@@ -1,8 +1,18 @@
 import { createImporter } from '../shared/importTask';
 import type { ImportChoice } from '../shared/importTask';
-import { findExistingTask, parseOdooTaskUrl, suggestProject } from '../shared/odooTask';
+import {
+  MAX_ESTIMATE_MINUTES,
+  findExistingTask,
+  normalizeOdooCode,
+  parseOdooTaskUrl,
+  suggestProject,
+} from '../shared/odooTask';
 import type { DetectedTask } from '../shared/odooTask';
 import type { TabContext } from '../shared/messages';
+import {
+  MAX_TASK_DESCRIPTION_LENGTH,
+  cleanTaskDescription,
+} from '../../../src/domain/taskDescription';
 import { getSettings } from './settings';
 import type { Project, Task } from '../../../src/domain/models';
 import { createProject, createTask, loadProjects, loadStorageMode, loadTasks } from './workspace';
@@ -48,6 +58,12 @@ async function detectedFor(tabId: number): Promise<DetectedTask | null> {
   return ((await chrome.storage.session.get(key))[key] as DetectedTask | undefined) ?? null;
 }
 
+const isEstimate = (value: unknown): value is number =>
+  typeof value === 'number' &&
+  Number.isSafeInteger(value) &&
+  value >= 0 &&
+  value <= MAX_ESTIMATE_MINUTES;
+
 function isDetectedTask(value: unknown): value is DetectedTask {
   if (!value || typeof value !== 'object') return false;
   const task = value as Record<string, unknown>;
@@ -57,7 +73,13 @@ function isDetectedTask(value: unknown): value is DetectedTask {
     typeof task.url === 'string' &&
     typeof task.title === 'string' &&
     typeof task.projectName === 'string' &&
-    (task.code === null || typeof task.code === 'string')
+    (task.code === null || typeof task.code === 'string') &&
+    (task.description === undefined ||
+      (typeof task.description === 'string' &&
+        task.description.length <= MAX_TASK_DESCRIPTION_LENGTH)) &&
+    (task.plannedMinutes === undefined ||
+      task.plannedMinutes === null ||
+      isEstimate(task.plannedMinutes))
   );
 }
 
@@ -72,8 +94,7 @@ export async function setDetected(tabId: number, value: unknown, senderUrl: stri
       parsed &&
       parsed.origin === odooOrigin &&
       new URL(senderUrl).origin === odooOrigin &&
-      parsed.recordId === value.recordId &&
-      value.title.trim()
+      parsed.recordId === value.recordId
     )
       task = {
         origin: parsed.origin,
@@ -81,7 +102,9 @@ export async function setDetected(tabId: number, value: unknown, senderUrl: stri
         url: value.url,
         title: Array.from(value.title.trim()).slice(0, 300).join(''),
         projectName: Array.from(value.projectName.trim()).slice(0, 200).join(''),
-        code: value.code,
+        code: normalizeOdooCode(value.code),
+        plannedMinutes: value.plannedMinutes ?? null,
+        description: value.description ?? '',
       };
   }
   if (task) await chrome.storage.session.set({ [detectedKey(tabId)]: task });
@@ -89,7 +112,10 @@ export async function setDetected(tabId: number, value: unknown, senderUrl: stri
   await chrome.action.setBadgeBackgroundColor({ tabId, color: '#cc003c' }).catch(() => undefined);
   await chrome.action.setBadgeText({ tabId, text: task ? '+' : '' }).catch(() => undefined);
   await chrome.action
-    .setTitle({ tabId, title: task ? `Chambapp · Añadir «${task.title}»` : 'Chambapp' })
+    .setTitle({
+      tabId,
+      title: task ? `Chambapp · Añadir «${task.title || 'tarea de Odoo'}»` : 'Chambapp',
+    })
     .catch(() => undefined);
 }
 
@@ -169,12 +195,37 @@ export async function importDetected(input: {
   title: string;
   choice: ImportChoice;
   allowPossibleDuplicate: boolean;
+  /** Odoo code as the user left it in the popup ('' or null: none). */
+  code?: string | null;
+  /** Estimate in minutes as the user left it (null: none). */
+  estimacionMinutos?: number | null;
+  /** Markdown description as the user left it ('' or null: none). */
+  descripcion?: string | null;
 }) {
   const detected = await detectedFor(input.tabId);
   if (!detected) throw new Error('Abre una tarea de Odoo para añadirla.');
   // The importer passes this account key to every read and write it makes.
+  const typedCode = typeof input.code === 'string' ? input.code.trim() : '';
+  const code = typedCode ? normalizeOdooCode(typedCode) : null;
+  if (typedCode && !code)
+    throw new Error('El ID de Odoo debe ser una T seguida de números, por ejemplo T457973.');
+  const estimate = input.estimacionMinutos ?? null;
+  if (estimate !== null && !isEstimate(estimate)) throw new Error('La estimación no es válida.');
+  if (
+    input.descripcion !== undefined &&
+    input.descripcion !== null &&
+    (typeof input.descripcion !== 'string' ||
+      input.descripcion.length > MAX_TASK_DESCRIPTION_LENGTH)
+  )
+    throw new Error('La descripción es demasiado larga.');
   const { account } = await requireSession();
   const result = await importTask({
+    descripcion:
+      input.descripcion === undefined
+        ? cleanTaskDescription(detected.description)
+        : cleanTaskDescription(input.descripcion),
+    code: input.code === undefined ? detected.code : code,
+    estimacionMinutos: input.estimacionMinutos === undefined ? detected.plannedMinutes : estimate,
     userId: account,
     detected,
     title: input.title,

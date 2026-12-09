@@ -5,6 +5,8 @@ import { ask } from '../shared/messages';
 import type { ExtensionState, QueueView, TabContext } from '../shared/messages';
 import { Button, ErrorText, Notice } from '../shared/ui';
 import { errorMessage } from '../shared/feedback';
+import { MAX_TASK_DESCRIPTION_LENGTH } from '../../../src/domain/taskDescription';
+import { formatFloatTime, normalizeOdooCode, parseFloatTime } from '../shared/odooTask';
 
 const statusLabel: Record<QueueView['status'], { text: string; tone: string }> = {
   pending: { text: 'En cola', tone: '' },
@@ -24,7 +26,23 @@ function TaskImport({ context, onDone }: { context: TabContext; onDone: () => vo
     context.suggestedProjectId ?? (detected.projectName ? NEW_PROJECT : ''),
   );
   const [newName, setNewName] = useState(detected.projectName);
+  const [code, setCode] = useState(detected.code ?? '');
+  const [estimate, setEstimate] = useState(
+    detected.plannedMinutes === null || detected.plannedMinutes === undefined
+      ? ''
+      : formatFloatTime(detected.plannedMinutes),
+  );
+  const [description, setDescription] = useState(detected.description ?? '');
   const [allowDuplicate, setAllowDuplicate] = useState(false);
+  const missing = [
+    !detected.title && 'nombre',
+    !detected.projectName && !context.suggestedProjectId && 'proyecto',
+    !detected.code && 'ID de Odoo',
+    (detected.plannedMinutes === null || detected.plannedMinutes === undefined) &&
+      'horas planificadas',
+    !detected.description && 'descripción',
+  ].filter(Boolean) as string[];
+  const heading = detected.title || 'Tarea sin nombre detectado';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
@@ -33,7 +51,7 @@ function TaskImport({ context, onDone }: { context: TabContext; onDone: () => vo
     return (
       <section className="panel task-card stack--tight stack">
         <p className="eyebrow">Tarea de Odoo</p>
-        <h2>{detected.title}</h2>
+        <h2>{heading}</h2>
         <p className="form-ok">
           Ya está en Chambapp como «{context.existing.titulo}» en {context.existing.proyecto}.
         </p>
@@ -42,8 +60,18 @@ function TaskImport({ context, onDone }: { context: TabContext; onDone: () => vo
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    setBusy(true);
     setError('');
+    const typedCode = code.trim();
+    if (typedCode && !normalizeOdooCode(typedCode)) {
+      setError('El ID de Odoo debe ser una T seguida de números, por ejemplo T457973.');
+      return;
+    }
+    const minutes = estimate.trim() ? parseFloatTime(estimate) : null;
+    if (estimate.trim() && minutes === null) {
+      setError('Escribe las horas como 1:30 o 1,5 (o déjalo vacío).');
+      return;
+    }
+    setBusy(true);
     try {
       const result = await ask<{ kind: string; titulo: string }>({
         type: 'import-task',
@@ -54,6 +82,9 @@ function TaskImport({ context, onDone }: { context: TabContext; onDone: () => vo
             ? { kind: 'new-project', name: newName }
             : { kind: 'project', projectId: project },
         allowPossibleDuplicate: allowDuplicate,
+        code: typedCode || null,
+        estimacionMinutos: minutes,
+        descripcion: description,
       });
       if (result.kind === 'possible-duplicate')
         setError('Ya existe una tarea con ese ID. Marca «Crear de todos modos» si es otra.');
@@ -78,11 +109,19 @@ function TaskImport({ context, onDone }: { context: TabContext; onDone: () => vo
           <span className="spacer" />
           {detected.code ? <span className="badge">{detected.code}</span> : null}
         </div>
-        <h2>{detected.title}</h2>
+        <h2>{heading}</h2>
         {detected.projectName ? (
           <p className="dim">Proyecto en Odoo: {detected.projectName}</p>
         ) : null}
       </div>
+      {missing.length ? (
+        <Notice icon="info" title="Completa lo que falta">
+          <p>
+            No se ha podido leer de Odoo: {missing.join(', ')}. Rellénalo abajo antes de añadirla
+            (el ID, las horas y la descripción son opcionales).
+          </p>
+        </Notice>
+      ) : null}
       {context.existing?.kind === 'possible' ? (
         <Notice icon="info" title="Posible duplicado">
           <p>
@@ -104,6 +143,7 @@ function TaskImport({ context, onDone }: { context: TabContext; onDone: () => vo
         <input
           id="task-title"
           value={title}
+          placeholder="Escribe el nombre de la tarea"
           maxLength={300}
           onChange={(event) => setTitle(event.target.value)}
           required
@@ -141,6 +181,48 @@ function TaskImport({ context, onDone }: { context: TabContext; onDone: () => vo
           />
         ) : null}
       </div>
+      <div className="row">
+        <div className="field" style={{ flex: 1 }}>
+          <label htmlFor="task-code">ID de Odoo</label>
+          <input
+            id="task-code"
+            value={code}
+            maxLength={64}
+            placeholder="T457973"
+            onChange={(event) => setCode(event.target.value)}
+            disabled={busy}
+          />
+        </div>
+        <div className="field" style={{ flex: 1 }}>
+          <label htmlFor="task-estimate">Horas planificadas</label>
+          <input
+            id="task-estimate"
+            value={estimate}
+            maxLength={12}
+            placeholder="1:30"
+            inputMode="decimal"
+            onChange={(event) => setEstimate(event.target.value)}
+            disabled={busy}
+          />
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor="task-description">Descripción (Markdown)</label>
+        <textarea
+          id="task-description"
+          className="task-description-input"
+          value={description}
+          maxLength={MAX_TASK_DESCRIPTION_LENGTH}
+          rows={6}
+          placeholder="Se copia de Odoo; puedes escribirla o editarla."
+          spellCheck={false}
+          onChange={(event) => setDescription(event.target.value)}
+          disabled={busy}
+        />
+        <span className="field__hint">
+          {description.length.toLocaleString('es')} caracteres · se verá con formato en Chambapp
+        </span>
+      </div>
       <ErrorText>{error}</ErrorText>
       {done ? <p className="form-ok">{done}</p> : null}
       <Button
@@ -148,7 +230,12 @@ function TaskImport({ context, onDone }: { context: TabContext; onDone: () => vo
         variant="primary"
         icon="plus"
         block
-        disabled={busy || (context.existing?.kind === 'possible' && !allowDuplicate)}
+        disabled={
+          busy ||
+          (context.existing?.kind === 'possible' &&
+            !allowDuplicate &&
+            normalizeOdooCode(code) === detected.code)
+        }
       >
         {busy ? 'Añadiendo…' : 'Añadir a Chambapp'}
       </Button>

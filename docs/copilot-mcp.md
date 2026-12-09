@@ -23,6 +23,28 @@ Si prefieres hacerlo a mano, ejecuta el comando **MCP: Open User Configuration**
 
 Cualquier otro cliente MCP que hable Streamable HTTP (Copilot CLI, JetBrains, etc.) usa esa misma dirección.
 
+### Si programas dentro de contenedores (Dev Containers)
+
+Dentro de un contenedor, `127.0.0.1` es el propio contenedor, no tu PC, y VS Code puede ejecutar el servidor MCP (y Copilot) dentro del contenedor de la ventana. Para que funcione en **cualquier** proyecto sin tocar su `devcontainer.json`, añade una segunda entrada que use `host.docker.internal`, el nombre con el que todos los contenedores de Docker Desktop (y Podman, como `host.containers.internal`) llegan a tu PC:
+
+- En **Ajustes → Copilot**, pulsa **Añadir para contenedores**, o
+- pega esto en **MCP: Open User Configuration** (las dos entradas):
+
+```json
+{
+  "servers": {
+    "chambapp": { "type": "http", "url": "http://127.0.0.1:47800/mcp" },
+    "chambapp-contenedores": { "type": "http", "url": "http://host.docker.internal:47800/mcp" }
+  }
+}
+```
+
+En cada ventana funciona una de las dos (en tu PC la primera, en un contenedor la segunda); la otra puede salir con error y se ignora. Para Copilot CLI dentro de un contenedor, usa `http://host.docker.internal:47800/mcp`.
+
+nginx acepta los nombres `host.docker.internal`, `gateway.docker.internal`, `host.containers.internal`, `host.lima.internal` y `172.17.0.1` **solo en `/mcp`**: la app y su API siguen respondiendo únicamente en `127.0.0.1` y `localhost`. Docker Desktop no expone el puerto a tu red local: sigue publicado solo en `127.0.0.1`.
+
+En Docker Engine nativo de Linux (sin Docker Desktop), un puerto publicado en `127.0.0.1` no es accesible desde otros contenedores. Ahí publica Chambapp también en el puente de Docker con un `docker-compose.override.yml` junto al tuyo (`ports: ["172.17.0.1:47800:8080"]` en el servicio `web`) y usa `http://172.17.0.1:47800/mcp` en la entrada de contenedores.
+
 En una cuenta de Copilot de empresa, el administrador tiene que tener activada la política **MCP servers in Copilot**. Si no, VS Code no carga ningún servidor MCP.
 
 ## Chambapp en la nube

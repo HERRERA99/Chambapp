@@ -2193,5 +2193,15 @@
   "Última copia": "Azken kopia",
   "Último cambio": "Azken aldaketa",
   "Último fin: {{0}} · {{1}}": "Azken amaiera: {{0}} · {{1}}",
-  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ mugitzeko · Enter exekutatzeko · Esc ixteko"
+  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ mugitzeko · Enter exekutatzeko · Esc ixteko",
+  "Desde contenedores (Dev Containers)": "Edukiontzietatik (Dev Containers)",
+  "Si programas dentro de contenedores, Copilot puede ejecutarse dentro de ellos y allí 127.0.0.1 es el propio contenedor. Añade también esta segunda entrada: usa host.docker.internal, que todos los contenedores de Docker Desktop resuelven a este equipo, así que sirve para cualquier proyecto sin configurar nada en cada uno. Solo da acceso al MCP, no a la app ni a su API.": "Edukiontzien barruan programatzen baduzu, Copilot haien barruan exekuta daiteke, eta han 127.0.0.1 edukiontzia bera da. Gehitu bigarren sarrera hau ere: host.docker.internal erabiltzen du, Docker Desktop-eko edukiontzi guztiek ordenagailu honetara ebazten dutena, beraz edozein proiektutarako balio du, bakoitzean ezer konfiguratu gabe. MCPrako sarbidea bakarrik ematen du, ez aplikaziorako ez haren APIrako.",
+  "Añadir para contenedores": "Gehitu edukiontzietarako",
+  "Con las dos entradas, en cada ventana de VS Code funciona una: la otra puede aparecer con error y se puede ignorar. Para Copilot CLI dentro de un contenedor, usa esta dirección.": "Bi sarrerekin, VS Code-ko leiho bakoitzean bat dabil: besteak errorea erakuts dezake eta ez ikusi egin dakioke. Edukiontzi bateko Copilot CLIrako, erabili helbide hau.",
+  "Vista de la descripción": "Deskribapenaren ikuspegia",
+  "Escribir": "Idatzi",
+  "Markdown: # títulos · **negrita** · - listas · [texto](enlace)": "Markdown: # izenburuak · **lodia** · - zerrendak · [testua](esteka)",
+  "Mostrar menos": "Erakutsi gutxiago",
+  "Mostrar toda la descripción": "Erakutsi deskribapen osoa",
+  "Qué hay que hacer, criterios, enlaces… (admite Markdown)": "Zer egin behar den, irizpideak, estekak… (Markdown onartzen du)"
 }

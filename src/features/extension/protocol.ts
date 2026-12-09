@@ -9,6 +9,7 @@ import { isHeraRequestsSnapshot } from './heraRequests.ts';
 import type { HeraRequestsSnapshot } from './heraRequests.ts';
 import { REMINDER_KINDS, isLedgerState } from '../../domain/reminders.ts';
 import type { LedgerState, Reminder, ReminderScope } from '../../domain/reminders.ts';
+import { isTaskDescription } from '../../domain/taskDescription.ts';
 
 export const APP_SOURCE = 'chambapp-app';
 export const EXTENSION_SOURCE = 'chambapp-extension';
@@ -53,6 +54,10 @@ export type LocalOperation =
         titulo: string;
         odoo_id: string | null;
         odoo_url: string | null;
+        /** Absent in older extensions. */
+        estimacion_minutos?: number | null;
+        /** Markdown; absent in older extensions. */
+        descripcion?: string | null;
       };
     }
   | { kind: 'crear-proyecto'; nombre: string }
@@ -322,7 +327,14 @@ export function isLocalOperation(value: unknown): value is LocalOperation {
         task.titulo.trim().length > 0 &&
         [...task.titulo].length <= 300 &&
         isNullableText(task.odoo_id, 64) &&
-        isNullableText(task.odoo_url, 2048)
+        isNullableText(task.odoo_url, 2048) &&
+        (task.estimacion_minutos === undefined ||
+          task.estimacion_minutos === null ||
+          (typeof task.estimacion_minutos === 'number' &&
+            Number.isSafeInteger(task.estimacion_minutos) &&
+            task.estimacion_minutos >= 0 &&
+            task.estimacion_minutos <= 1_000_000)) &&
+        (task.descripcion === undefined || isTaskDescription(task.descripcion))
       );
     }
     case 'crear-proyecto':

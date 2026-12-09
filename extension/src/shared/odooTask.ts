@@ -8,7 +8,14 @@ export type DetectedTask = {
   title: string;
   projectName: string;
   code: string | null;
+  /** Odoo's planned hours (planned_hours / allocated_hours) in minutes; null when not shown. */
+  plannedMinutes: number | null;
+  /** Odoo's description as Markdown; '' when the form does not show one. */
+  description?: string;
 };
+
+/** Largest estimate accepted from Odoo or typed in the popup (about 16 666 h). */
+export const MAX_ESTIMATE_MINUTES = 1_000_000;
 
 type TaskLike = {
   id: string;
@@ -65,6 +72,13 @@ export function parseOdooTaskUrl(
     const id = recordId(hash.get('id'));
     if (id && hash.get('model') === 'project.task') return { origin: url.origin, recordId: id };
   }
+  if (assumeTask && (path === '/web' || path === '/web/')) {
+    // Some menus open the form without the model in the hash: #action=…&id=…&view_type=form.
+    const hash = new URLSearchParams(url.hash.replace(/^#/, ''));
+    const id = recordId(hash.get('id'));
+    if (id && !hash.get('model') && hash.get('view_type') === 'form')
+      return { origin: url.origin, recordId: id };
+  }
   if (assumeTask && path.startsWith('/odoo/')) {
     const id = recordId(path.replace(/\/$/, '').split('/').at(-1));
     if (id) return { origin: url.origin, recordId: id };
@@ -96,6 +110,30 @@ export function cleanProjectName(value: string): string {
 export function normalizeOdooCode(value: string | null | undefined): string | null {
   const code = (value ?? '').trim().toUpperCase();
   return isOdooId(code) ? code : null;
+}
+
+/**
+ * Odoo float_time text ("1:30", "01:30", "1,5", "1.5 h", "90 min") → minutes.
+ * Null when empty, not a time or out of range; never guesses from partial text.
+ */
+export function parseFloatTime(value: string | null | undefined): number | null {
+  const text = (value ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+  if (!text) return null;
+  let minutes = NaN;
+  const clock = /^(\d{1,6}):([0-5]\d)(?::[0-5]\d)?(?: ?h)?$/.exec(text);
+  const decimal = /^(\d{1,6}(?:[.,]\d{1,4})?) ?(h|hora|horas|hours?)?$/.exec(text);
+  const onlyMinutes = /^(\d{1,7}) ?(m|min|mins|minutos?|minutes?)$/.exec(text);
+  if (clock) minutes = Number(clock[1]) * 60 + Number(clock[2]);
+  else if (decimal) minutes = Math.round(Number((decimal[1] ?? '').replace(',', '.')) * 60);
+  else if (onlyMinutes) minutes = Number(onlyMinutes[1]);
+  return Number.isSafeInteger(minutes) && minutes >= 0 && minutes <= MAX_ESTIMATE_MINUTES
+    ? minutes
+    : null;
+}
+
+/** Minutes as Odoo shows float_time: "1:30". */
+export function formatFloatTime(minutes: number): string {
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
 }
 
 export function fold(text: string): string {

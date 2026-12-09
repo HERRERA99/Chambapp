@@ -5,6 +5,8 @@ import { normalizeOdooId, normalizeOdooUrl } from '../../../domain/odoo';
 import { Button } from '../../../shared/ui/Button';
 import { InputField, SelectField } from '../../../shared/ui/FormField';
 import { Modal } from '../../../shared/ui/Modal';
+import { MarkdownField } from '../../../shared/ui/MarkdownField';
+import { MAX_TASK_DESCRIPTION_LENGTH, cleanTaskDescription } from '../../../domain/taskDescription';
 import { useFeedback } from '../../../shared/feedback/FeedbackContext';
 import { useCommand } from '../../workspace/useCommand';
 import { useExtension } from '../../extension/useExtension';
@@ -67,7 +69,7 @@ export function TaskForm({
         ...(task ? { id: task.id, version: task.version } : {}),
         proyecto_id: project,
         titulo: title.trim(),
-        descripcion: description.trim() || null,
+        descripcion: cleanTaskDescription(description),
         odoo_id: normalizeOdooId(odooId),
         odoo_url: normalizeOdooUrl(odooUrl),
         estado: status,
@@ -122,10 +124,12 @@ export function TaskForm({
             </option>
           ))}
         </SelectField>
-        <InputField
+        <MarkdownField
           label={tx('Descripción')}
           value={description}
-          onChange={(event) => setDescription(event.target.value)}
+          onChange={setDescription}
+          maxLength={MAX_TASK_DESCRIPTION_LENGTH}
+          placeholder={tx('Qué hay que hacer, criterios, enlaces… (admite Markdown)')}
           disabled={pending}
         />
         <div className="form-grid">

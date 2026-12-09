@@ -118,6 +118,9 @@ export type PopupRequest =
       title: string;
       choice: ImportChoice;
       allowPossibleDuplicate: boolean;
+      code?: string | null;
+      estimacionMinutos?: number | null;
+      descripcion?: string | null;
     }
   | { type: 'queue-list' }
   | { type: 'queue-action'; requestId: string; action: QueueAction };

@@ -13,6 +13,12 @@ export type ImportInput = {
   choice: ImportChoice;
   /** Required when only the T… code matches an existing task. */
   allowPossibleDuplicate: boolean;
+  /** Odoo code to keep (edited in the popup); absent: the detected one. */
+  code?: string | null;
+  /** Estimate in minutes; absent: what Odoo showed (planned hours). */
+  estimacionMinutos?: number | null;
+  /** Markdown description; absent: the one read from Odoo. */
+  descripcion?: string | null;
 };
 
 type ProjectLike = {
@@ -41,6 +47,8 @@ export type ImportRepository<P extends ProjectLike, T extends TaskLike> = {
       titulo: string;
       odoo_id: string | null;
       odoo_url: string | null;
+      estimacion_minutos: number | null;
+      descripcion: string | null;
     },
     userId: string,
   ): Promise<T>;
@@ -72,7 +80,12 @@ export function createImporter<P extends ProjectLike, T extends TaskLike>(
       repository.loadTasks(input.userId),
       repository.loadProjects(input.userId),
     ]);
-    const existing = findExistingTask(tasks, input.detected);
+    const code = input.code === undefined ? input.detected.code : input.code;
+    const estimate =
+      input.estimacionMinutos === undefined
+        ? (input.detected.plannedMinutes ?? null)
+        : input.estimacionMinutos;
+    const existing = findExistingTask(tasks, { ...input.detected, code });
     if (existing?.kind === 'same') return { kind: 'existing', task: existing.task };
     if (existing?.kind === 'possible' && !input.allowPossibleDuplicate)
       return { kind: 'possible-duplicate', task: existing.task };
@@ -96,8 +109,13 @@ export function createImporter<P extends ProjectLike, T extends TaskLike>(
       {
         proyecto_id: projectId,
         titulo: title,
-        odoo_id: input.detected.code,
+        odoo_id: code,
         odoo_url: normalizeOdooUrl(input.detected.url),
+        estimacion_minutos: estimate,
+        descripcion:
+          input.descripcion === undefined
+            ? input.detected.description?.trim() || null
+            : input.descripcion?.trim() || null,
       },
       input.userId,
     );

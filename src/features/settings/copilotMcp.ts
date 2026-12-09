@@ -14,14 +14,50 @@ export function mcpServerConfig(origin: string) {
   return { type: 'http' as const, url: mcpUrl(origin) };
 }
 
-/** Text to paste in VS Code's mcp.json when the install link cannot be used. */
+/** Name of the server entry used from containers (dev containers, Copilot CLI in Docker…). */
+export const CONTAINER_SERVER = 'chambapp-contenedores';
+
+/**
+ * The same server as other containers on this PC reach it: Docker Desktop (and Podman)
+ * give every container the name host.docker.internal for the PC, whatever the project.
+ * nginx accepts that Host on /mcp only.
+ */
+export function containerMcpUrl(origin: string) {
+  const port = new URL(origin).port || '80';
+  return `http://host.docker.internal:${port}/mcp`;
+}
+
+export function containerMcpServerConfig(origin: string) {
+  return { type: 'http' as const, url: containerMcpUrl(origin) };
+}
+
+/**
+ * Text to paste in VS Code's mcp.json when the install link cannot be used. Both entries:
+ * VS Code may run a user-profile server on this PC or inside the dev container of the
+ * window, and each address only works on one side, so Copilot finds one either way.
+ */
 export function mcpJson(origin: string) {
-  return JSON.stringify({ servers: { chambapp: mcpServerConfig(origin) } }, null, 2);
+  return JSON.stringify(
+    {
+      servers: {
+        chambapp: mcpServerConfig(origin),
+        [CONTAINER_SERVER]: containerMcpServerConfig(origin),
+      },
+    },
+    null,
+    2,
+  );
 }
 
 /** `vscode:mcp/install?…` link: VS Code asks for confirmation and adds the server. */
 export function vscodeInstallLink(origin: string, insiders = false) {
   const config = { name: 'chambapp', ...mcpServerConfig(origin) };
+  return `${insiders ? 'vscode-insiders' : 'vscode'}:mcp/install?${encodeURIComponent(JSON.stringify(config))}`;
+}
+
+/** Install link of the entry for containers. */
+export function containerInstallLink(origin: string, insiders = false) {
+  const config = { name: CONTAINER_SERVER, ...containerMcpServerConfig(origin) };
   return `${insiders ? 'vscode-insiders' : 'vscode'}:mcp/install?${encodeURIComponent(JSON.stringify(config))}`;
 }
 

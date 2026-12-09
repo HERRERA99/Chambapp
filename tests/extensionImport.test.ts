@@ -15,6 +15,8 @@ type Task = {
   proyecto_id: string;
   odoo_id: string | null;
   odoo_url: string | null;
+  estimacion_minutos?: number | null;
+  descripcion?: string | null;
   eliminado_en: string | null;
 };
 
@@ -50,6 +52,8 @@ function fakeRepository(current = { userId: 'user-a' }) {
         titulo: string;
         odoo_id: string | null;
         odoo_url: string | null;
+        estimacion_minutos: number | null;
+        descripcion: string | null;
       },
       userId: string,
     ) => {
@@ -71,6 +75,7 @@ const input = (extra: Partial<ImportInput> = {}): ImportInput => ({
     title: 'Migrar datos',
     projectName: 'Formación',
     code: 'T9',
+    plannedMinutes: 90,
   },
   title: 'Migrar datos',
   choice: { kind: 'project', projectId: 'p1' },
@@ -154,4 +159,56 @@ test('an import queued for one account never writes into another', async () => {
   // Same Odoo task requested by the other account is a different job.
   repository.current.userId = 'user-b';
   assert.equal((await importTask(input({ userId: 'user-b' }))).kind, 'created');
+});
+
+test('the planned hours from Odoo become the estimate', async () => {
+  const repository = fakeRepository();
+  await createImporter(repository)(input());
+  assert.equal(repository.tasks[0]!.estimacion_minutos, 90);
+});
+
+test('values typed in the popup replace what Odoo showed or fill what was missing', async () => {
+  const repository = fakeRepository();
+  const importTask = createImporter(repository);
+  const detected = {
+    ...input().detected,
+    title: '',
+    projectName: '',
+    code: null,
+    plannedMinutes: null,
+  };
+  await importTask(
+    input({ detected, title: 'Escrita a mano', code: 'T77', estimacionMinutos: 150 }),
+  );
+  assert.deepEqual(
+    {
+      titulo: repository.tasks[0]!.titulo,
+      odoo_id: repository.tasks[0]!.odoo_id,
+      estimacion_minutos: repository.tasks[0]!.estimacion_minutos,
+    },
+    { titulo: 'Escrita a mano', odoo_id: 'T77', estimacion_minutos: 150 },
+  );
+});
+
+test('clearing the code and the hours in the popup imports neither', async () => {
+  const repository = fakeRepository();
+  await createImporter(repository)(input({ code: null, estimacionMinutos: null }));
+  assert.equal(repository.tasks[0]!.odoo_id, null);
+  assert.equal(repository.tasks[0]!.estimacion_minutos, null);
+});
+
+test('the Odoo description is imported as Markdown, or as the user edited it', async () => {
+  const repository = fakeRepository();
+  const importTask = createImporter(repository);
+  const detected = { ...input().detected, description: '## Alcance\n\n- Clientes' };
+  await importTask(input({ detected }));
+  assert.equal(repository.tasks[0]!.descripcion, '## Alcance\n\n- Clientes');
+  const other = {
+    ...detected,
+    recordId: 10,
+    url: 'https://empresa.odoo.com/odoo/project/1/tasks/10',
+    code: 'T10',
+  };
+  await importTask(input({ detected: other, descripcion: '  ' }));
+  assert.equal(repository.tasks[1]!.descripcion, null);
 });

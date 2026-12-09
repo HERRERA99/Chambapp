@@ -2193,5 +2193,15 @@
   "Última copia": "Dernière sauvegarde",
   "Último cambio": "Dernière modification",
   "Último fin: {{0}} · {{1}}": "Dernière fin : {{0}} · {{1}}",
-  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ pour naviguer · Entrée pour exécuter · Échap pour fermer"
+  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ pour naviguer · Entrée pour exécuter · Échap pour fermer",
+  "Desde contenedores (Dev Containers)": "Depuis des conteneurs (Dev Containers)",
+  "Si programas dentro de contenedores, Copilot puede ejecutarse dentro de ellos y allí 127.0.0.1 es el propio contenedor. Añade también esta segunda entrada: usa host.docker.internal, que todos los contenedores de Docker Desktop resuelven a este equipo, así que sirve para cualquier proyecto sin configurar nada en cada uno. Solo da acceso al MCP, no a la app ni a su API.": "Si vous codez dans des conteneurs, Copilot peut s'exécuter à l'intérieur, où 127.0.0.1 est le conteneur lui-même. Ajoutez aussi cette seconde entrée : elle utilise host.docker.internal, que tous les conteneurs de Docker Desktop résolvent vers cet ordinateur, elle fonctionne donc pour tout projet sans rien configurer dans chacun. Elle ne donne accès qu'au MCP, pas à l'app ni à son API.",
+  "Añadir para contenedores": "Ajouter pour les conteneurs",
+  "Con las dos entradas, en cada ventana de VS Code funciona una: la otra puede aparecer con error y se puede ignorar. Para Copilot CLI dentro de un contenedor, usa esta dirección.": "Avec les deux entrées, une fonctionne dans chaque fenêtre de VS Code : l'autre peut afficher une erreur, que vous pouvez ignorer. Pour Copilot CLI dans un conteneur, utilisez cette adresse.",
+  "Vista de la descripción": "Vue de la description",
+  "Escribir": "Écrire",
+  "Markdown: # títulos · **negrita** · - listas · [texto](enlace)": "Markdown : # titres · **gras** · - listes · [texte](lien)",
+  "Mostrar menos": "Afficher moins",
+  "Mostrar toda la descripción": "Afficher toute la description",
+  "Qué hay que hacer, criterios, enlaces… (admite Markdown)": "Ce qu'il faut faire, critères, liens… (Markdown accepté)"
 }

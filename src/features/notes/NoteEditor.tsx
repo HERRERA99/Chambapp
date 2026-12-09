@@ -12,7 +12,7 @@ import { fetchNoteRow } from '../../lib/supabase/vault.repository';
 import { encryptNote } from '../../lib/crypto/vault';
 import { useVault } from '../vault/useVault';
 import { openNoteRow } from './useNotes';
-import { MarkdownPreview } from './MarkdownPreview';
+import { MarkdownPreview } from '../../shared/ui/MarkdownPreview';
 import { NoteAssociations } from './NoteAssociations';
 import {
   MAX_NOTE_BYTES,

@@ -9,11 +9,20 @@
 #    random id, so any moz-extension origin is accepted there.
 #  - On /mcp (the MCP server for assistants such as GitHub Copilot), no web page or
 #    browser extension origin at all: clients outside the browser send none.
+#  - /mcp also answers to the names other containers use to reach this PC
+#    (host.docker.internal and friends), so Copilot inside any dev container works with
+#    no setup per project. The app and its API stay on 127.0.0.1/localhost only.
 
+# 1: this PC (everything). 2: another container on this PC (only /mcp).
 map $http_host $chambapp_host_ok {
     default 0;
     "127.0.0.1:${CHAMBAPP_PORT}" 1;
     "localhost:${CHAMBAPP_PORT}" 1;
+    "host.docker.internal:${CHAMBAPP_PORT}" 2;
+    "gateway.docker.internal:${CHAMBAPP_PORT}" 2;
+    "host.containers.internal:${CHAMBAPP_PORT}" 2;
+    "host.lima.internal:${CHAMBAPP_PORT}" 2;
+    "172.17.0.1:${CHAMBAPP_PORT}" 2;
 }
 
 map $http_origin $chambapp_origin_ok {
@@ -47,6 +56,9 @@ server {
     add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; connect-src 'self' https://nagerholidays.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
 
     location /rest/v1/ {
+        if ($chambapp_host_ok != 1) {
+            return 403;
+        }
         if ($chambapp_origin_ok = 0) {
             return 403;
         }
@@ -90,6 +102,9 @@ server {
     }
 
     location /downloads/ {
+        if ($chambapp_host_ok != 1) {
+            return 403;
+        }
         types {
             application/zip zip;
             application/x-xpinstall xpi;
@@ -100,11 +115,17 @@ server {
     }
 
     location /assets/ {
+        if ($chambapp_host_ok != 1) {
+            return 403;
+        }
         expires 1y;
         try_files $uri =404;
     }
 
     location / {
+        if ($chambapp_host_ok != 1) {
+            return 403;
+        }
         # The app shell is revalidated on every load, so an update shows up at once;
         # its hashed assets (/assets/) are cached for a year.
         expires -1;

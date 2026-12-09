@@ -2193,5 +2193,15 @@
   "Última copia": "Última còpia",
   "Último cambio": "Últim canvi",
   "Último fin: {{0}} · {{1}}": "Últim final: {{0}} · {{1}}",
-  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ per moure't · Enter per executar · Esc per tancar"
+  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ per moure't · Enter per executar · Esc per tancar",
+  "Desde contenedores (Dev Containers)": "Des de contenidors (Dev Containers)",
+  "Si programas dentro de contenedores, Copilot puede ejecutarse dentro de ellos y allí 127.0.0.1 es el propio contenedor. Añade también esta segunda entrada: usa host.docker.internal, que todos los contenedores de Docker Desktop resuelven a este equipo, así que sirve para cualquier proyecto sin configurar nada en cada uno. Solo da acceso al MCP, no a la app ni a su API.": "Si programes dins de contenidors, Copilot pot executar-se dins d'ells i allà 127.0.0.1 és el mateix contenidor. Afegeix també aquesta segona entrada: fa servir host.docker.internal, que tots els contenidors de Docker Desktop resolen a aquest equip, així que serveix per a qualsevol projecte sense configurar res a cadascun. Només dona accés al MCP, no a l'app ni a la seva API.",
+  "Añadir para contenedores": "Afegeix per a contenidors",
+  "Con las dos entradas, en cada ventana de VS Code funciona una: la otra puede aparecer con error y se puede ignorar. Para Copilot CLI dentro de un contenedor, usa esta dirección.": "Amb les dues entrades, a cada finestra de VS Code en funciona una: l'altra pot aparèixer amb error i es pot ignorar. Per a Copilot CLI dins d'un contenidor, fes servir aquesta adreça.",
+  "Vista de la descripción": "Vista de la descripció",
+  "Escribir": "Escriure",
+  "Markdown: # títulos · **negrita** · - listas · [texto](enlace)": "Markdown: # títols · **negreta** · - llistes · [text](enllaç)",
+  "Mostrar menos": "Mostra'n menys",
+  "Mostrar toda la descripción": "Mostra tota la descripció",
+  "Qué hay que hacer, criterios, enlaces… (admite Markdown)": "Què cal fer, criteris, enllaços… (admet Markdown)"
 }

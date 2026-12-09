@@ -2193,5 +2193,15 @@
   "Última copia": "Last backup",
   "Último cambio": "Last change",
   "Último fin: {{0}} · {{1}}": "Last end: {{0}} · {{1}}",
-  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ to move · Enter to run · Esc to close"
+  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ to move · Enter to run · Esc to close",
+  "Desde contenedores (Dev Containers)": "From containers (Dev Containers)",
+  "Si programas dentro de contenedores, Copilot puede ejecutarse dentro de ellos y allí 127.0.0.1 es el propio contenedor. Añade también esta segunda entrada: usa host.docker.internal, que todos los contenedores de Docker Desktop resuelven a este equipo, así que sirve para cualquier proyecto sin configurar nada en cada uno. Solo da acceso al MCP, no a la app ni a su API.": "If you code inside containers, Copilot may run inside them, where 127.0.0.1 is the container itself. Add this second entry too: it uses host.docker.internal, which every Docker Desktop container resolves to this computer, so it works for any project with no per-project setup. It only gives access to the MCP, not to the app or its API.",
+  "Añadir para contenedores": "Add for containers",
+  "Con las dos entradas, en cada ventana de VS Code funciona una: la otra puede aparecer con error y se puede ignorar. Para Copilot CLI dentro de un contenedor, usa esta dirección.": "With both entries, one works in each VS Code window: the other may show an error and can be ignored. For Copilot CLI inside a container, use this address.",
+  "Vista de la descripción": "Description view",
+  "Escribir": "Write",
+  "Markdown: # títulos · **negrita** · - listas · [texto](enlace)": "Markdown: # headings · **bold** · - lists · [text](link)",
+  "Mostrar menos": "Show less",
+  "Mostrar toda la descripción": "Show the whole description",
+  "Qué hay que hacer, criterios, enlaces… (admite Markdown)": "What needs doing, criteria, links… (Markdown supported)"
 }

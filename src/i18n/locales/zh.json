@@ -2193,5 +2193,15 @@
   "Última copia": "上次备份",
   "Último cambio": "上次更改",
   "Último fin: {{0}} · {{1}}": "上次结束：{{0}} · {{1}}",
-  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ 移动 · Enter 执行 · Esc 关闭"
+  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ 移动 · Enter 执行 · Esc 关闭",
+  "Desde contenedores (Dev Containers)": "从容器中使用（Dev Containers）",
+  "Si programas dentro de contenedores, Copilot puede ejecutarse dentro de ellos y allí 127.0.0.1 es el propio contenedor. Añade también esta segunda entrada: usa host.docker.internal, que todos los contenedores de Docker Desktop resuelven a este equipo, así que sirve para cualquier proyecto sin configurar nada en cada uno. Solo da acceso al MCP, no a la app ni a su API.": "如果你在容器内编程，Copilot 可能在容器内运行，而在那里 127.0.0.1 指的是容器本身。请同时添加第二个条目：它使用 host.docker.internal，所有 Docker Desktop 容器都会将其解析为这台电脑，因此适用于任何项目，无需逐个配置。它只开放 MCP，不开放应用或其 API。",
+  "Añadir para contenedores": "为容器添加",
+  "Con las dos entradas, en cada ventana de VS Code funciona una: la otra puede aparecer con error y se puede ignorar. Para Copilot CLI dentro de un contenedor, usa esta dirección.": "有了这两个条目，每个 VS Code 窗口中都有一个可用：另一个可能显示错误，可以忽略。容器内的 Copilot CLI 请使用此地址。",
+  "Vista de la descripción": "描述视图",
+  "Escribir": "编写",
+  "Markdown: # títulos · **negrita** · - listas · [texto](enlace)": "Markdown：# 标题 · **粗体** · - 列表 · [文本](链接)",
+  "Mostrar menos": "收起",
+  "Mostrar toda la descripción": "显示完整描述",
+  "Qué hay que hacer, criterios, enlaces… (admite Markdown)": "要做什么、标准、链接……（支持 Markdown）"
 }
