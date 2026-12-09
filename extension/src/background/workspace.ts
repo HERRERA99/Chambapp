@@ -83,12 +83,19 @@ export async function createTask(
     titulo: string;
     odoo_id: string | null;
     odoo_url: string | null;
+    estimacion_minutos?: number | null;
+    descripcion?: string | null;
   },
   expectedUserId?: string,
 ): Promise<Task> {
   const created = await command<Task>(
     'crear_tarea',
-    { ...task, descripcion: null, estado: 'pendiente', estimacion_minutos: null },
+    {
+      ...task,
+      descripcion: task.descripcion ?? null,
+      estado: 'pendiente',
+      estimacion_minutos: task.estimacion_minutos ?? null,
+    },
     expectedUserId,
   );
   assertTask(created as never);

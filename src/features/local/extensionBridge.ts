@@ -44,7 +44,12 @@ export async function answerLocal(op: LocalOperation, userId: string): Promise<u
         throw new DataError(translateError('PROYECTO_NO_DISPONIBLE'));
       return executeCommand(
         'crear_tarea',
-        { ...op.tarea, descripcion: null, estado: 'pendiente', estimacion_minutos: null },
+        {
+          ...op.tarea,
+          descripcion: op.tarea.descripcion ?? null,
+          estado: 'pendiente',
+          estimacion_minutos: op.tarea.estimacion_minutos ?? null,
+        },
         undefined,
         userId,
       );

@@ -3,7 +3,9 @@ import test from 'node:test';
 import {
   cleanProjectName,
   findExistingTask,
+  formatFloatTime,
   normalizeOdooCode,
+  parseFloatTime,
   parseOdooTaskUrl,
   splitTaskTitle,
   suggestProject,
@@ -103,4 +105,28 @@ test('splitTaskTitle takes the T code from "[T…] title" and leaves the rest', 
   assert.deepEqual(splitTaskTitle('Revisar [T1]'), { code: null, title: 'Revisar [T1]' });
   // Nothing left after the code: keep the original title.
   assert.deepEqual(splitTaskTitle('[T1]'), { code: 'T1', title: '[T1]' });
+});
+
+test('parseFloatTime reads Odoo float_time and common hour formats as minutes', () => {
+  assert.equal(parseFloatTime('1:30'), 90);
+  assert.equal(parseFloatTime('01:05'), 65);
+  assert.equal(parseFloatTime('120:00'), 7200);
+  assert.equal(parseFloatTime('0:00'), 0);
+  assert.equal(parseFloatTime('1,5'), 90);
+  assert.equal(parseFloatTime('2.25 h'), 135);
+  assert.equal(parseFloatTime('45 min'), 45);
+  assert.equal(parseFloatTime(''), null);
+  assert.equal(parseFloatTime(null), null);
+  assert.equal(parseFloatTime('1:75'), null);
+  assert.equal(parseFloatTime('abc'), null);
+  assert.equal(parseFloatTime('-1:00'), null);
+  assert.equal(parseFloatTime('99999999'), null);
+  assert.equal(formatFloatTime(90), '1:30');
+  assert.equal(formatFloatTime(5), '0:05');
+});
+
+test('parseOdooTaskUrl accepts a /web form hash without the model only for a task form', () => {
+  const url = `${origin}/web#id=42&action=310&view_type=form`;
+  assert.equal(parseOdooTaskUrl(url), null);
+  assert.deepEqual(parseOdooTaskUrl(url, { assumeTask: true }), { origin, recordId: 42 });
 });

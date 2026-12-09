@@ -2193,5 +2193,15 @@
   "Última copia": "Última copia",
   "Último cambio": "Último cambio",
   "Último fin: {{0}} · {{1}}": "Último fin: {{0}} · {{1}}",
-  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ para moverte · Enter para executar · Esc para pechar"
+  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ para moverte · Enter para executar · Esc para pechar",
+  "Desde contenedores (Dev Containers)": "Desde contedores (Dev Containers)",
+  "Si programas dentro de contenedores, Copilot puede ejecutarse dentro de ellos y allí 127.0.0.1 es el propio contenedor. Añade también esta segunda entrada: usa host.docker.internal, que todos los contenedores de Docker Desktop resuelven a este equipo, así que sirve para cualquier proyecto sin configurar nada en cada uno. Solo da acceso al MCP, no a la app ni a su API.": "Se programas dentro de contedores, Copilot pode executarse dentro deles e alí 127.0.0.1 é o propio contedor. Engade tamén esta segunda entrada: usa host.docker.internal, que todos os contedores de Docker Desktop resolven a este equipo, así que serve para calquera proxecto sen configurar nada en cada un. Só dá acceso ao MCP, non á app nin á súa API.",
+  "Añadir para contenedores": "Engadir para contedores",
+  "Con las dos entradas, en cada ventana de VS Code funciona una: la otra puede aparecer con error y se puede ignorar. Para Copilot CLI dentro de un contenedor, usa esta dirección.": "Coas dúas entradas, en cada xanela de VS Code funciona unha: a outra pode aparecer con erro e pódese ignorar. Para Copilot CLI dentro dun contedor, usa este enderezo.",
+  "Vista de la descripción": "Vista da descrición",
+  "Escribir": "Escribir",
+  "Markdown: # títulos · **negrita** · - listas · [texto](enlace)": "Markdown: # títulos · **negra** · - listas · [texto](ligazón)",
+  "Mostrar menos": "Amosar menos",
+  "Mostrar toda la descripción": "Amosar toda a descrición",
+  "Qué hay que hacer, criterios, enlaces… (admite Markdown)": "Que hai que facer, criterios, ligazóns… (admite Markdown)"
 }

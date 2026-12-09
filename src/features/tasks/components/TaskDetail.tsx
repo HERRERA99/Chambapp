@@ -20,6 +20,7 @@ import { useWorkspace } from '../../workspace/useWorkspace';
 import { OdooLink } from './OdooLink';
 import { taskStatusLabels } from '../taskLabels';
 import { tx } from '../../../i18n/tx';
+import { TaskDescription } from './TaskDescription';
 
 export function TaskDetail({
   task,
@@ -116,7 +117,7 @@ export function TaskDetail({
         <h2 className="task-detail__title">{task.titulo}</h2>
         <p className="muted">{project?.nombre ?? tx('Proyecto no disponible')}</p>
         <OdooLink task={task} />
-        {task.descripcion ? <p className="muted section-intro">{task.descripcion}</p> : null}
+        {task.descripcion ? <TaskDescription content={task.descripcion} /> : null}
         <div className="task-detail__actions">
           <Button
             icon={active ? 'stop' : 'play'}

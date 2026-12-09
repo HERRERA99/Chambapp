@@ -1296,7 +1296,12 @@ function registerTools() {
     {
       proyecto: z.string().describe('Id o nombre del proyecto.'),
       titulo: z.string().trim().min(1).max(300),
-      descripcion: optionalText,
+      descripcion: z
+        .string()
+        .trim()
+        .max(100_000)
+        .optional()
+        .describe('Descripción en Markdown (títulos, listas, enlaces…).'),
       estado: z.enum(['pendiente', 'en_curso', 'completada']).optional(),
       estimacion_horas: z.number().min(0).optional(),
       odoo_id: optionalText.describe('T seguido de dígitos, p. ej. T12345.'),
@@ -1312,7 +1317,7 @@ function registerTools() {
         payload({
           proyecto_id: project.id,
           titulo,
-          descripcion: descripcion ?? null,
+          descripcion: descripcion || null,
           estado: estado ?? 'pendiente',
           estimacion_minutos:
             estimacion_horas === undefined ? null : Math.round(estimacion_horas * 60),
@@ -1330,7 +1335,11 @@ function registerTools() {
     {
       tarea: z.string().describe('Id o nombre.'),
       titulo: optionalText,
-      descripcion: z.string().optional(),
+      descripcion: z
+        .string()
+        .max(100_000)
+        .optional()
+        .describe('Descripción en Markdown; vacía para quitarla.'),
       estado: z.enum(['pendiente', 'en_curso', 'completada']).optional(),
       estimacion_horas: z.number().min(0).nullable().optional(),
       proyecto: optionalText.describe('Mover a otro proyecto (id o nombre).'),

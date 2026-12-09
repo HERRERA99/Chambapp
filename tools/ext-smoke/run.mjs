@@ -279,6 +279,9 @@ check(
       detection.detected?.title === 'Migrar datos' &&
       detection.detected?.projectName === 'Formación' &&
       detection.detected?.code === 'T9' &&
+      detection.detected?.plannedMinutes === 750 &&
+      detection.detected?.description ===
+        '## Alcance\n\nMigrar los **datos** antiguos.\n\n- Clientes\n- Facturas' &&
       detection.detected?.recordId === 9,
     JSON.stringify(detection),
   );

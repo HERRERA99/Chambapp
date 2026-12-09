@@ -2,6 +2,7 @@ import Markdown from 'react-markdown';
 import type { Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { tx } from '../../i18n/tx';
+import './markdown.css';
 
 const components: Components = {
   a({ href, children, title }) {

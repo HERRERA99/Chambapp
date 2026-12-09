@@ -536,3 +536,15 @@ select:disabled {
   font-size: 12px;
   color: var(--text);
 }
+
+/* Description imported from Odoo: long Markdown, scrolls inside the popup. */
+.task-description-input {
+  resize: vertical;
+  min-height: 96px;
+  max-height: 260px;
+  font:
+    11.5px/1.6 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+}

@@ -2,7 +2,7 @@
 
 La extensión de Chambapp (Chrome, Edge y Firefox 140 o superior; Manifest V3) añade tres funciones:
 
-1. **Importar tareas de Odoo.** En la ficha de una tarea de tu Odoo el icono muestra `+`; el popup permite añadirla a Chambapp con su título, ID `T…`, enlace y proyecto.
+1. **Importar tareas de Odoo.** En la ficha de una tarea de tu Odoo el icono muestra `+`; el popup permite añadirla a Chambapp con su título, ID `T…`, enlace, proyecto y horas planificadas (como estimación). Todo es editable, y si Odoo no deja leer algún dato el popup lo avisa y se escribe a mano: la importación nunca se bloquea por un campo que falte.
 2. **Enviar partes a Odoo** desde **Parte semanal** («Enviar seleccionados» / «Enviar todos»). La extensión abre la tarea en Odoo, crea la línea en «Partes de horas» usando la propia web (sin API), recarga y comprueba que la línea quedó guardada, y solo entonces marca los partes como imputados.
 3. **Gestor de contraseñas** conectado a la bóveda de Chambapp: desbloqueo con la clave maestra, autobloqueo, búsqueda, sugerencias para la web actual, rellenar usuario y contraseña, copiar, generar, crear y editar.
 
@@ -161,7 +161,7 @@ Desde la 0.9.0 la extensión muestra los recordatorios (ver la [guía de uso](gu
 
 ## Límites conocidos
 
-- La automatización depende del HTML de Odoo (textos en español/inglés, ids de campos). Se reconoce el campo de proyecto como `project_id` o `display_project_id`, y el código `T…` de la tarea en el campo `code` o al principio del título (`[T457973] …`). El envío espera hasta 60 s a que Odoo muestre la tarea. Otras versiones pueden necesitar ajustar `extension/src/content/odoo-timesheet.ts`.
+- La automatización depende del HTML de Odoo (textos en español/inglés, ids de campos). La detección (`extension/src/shared/odooForm.ts`) lee solo el formulario principal, fuera de diálogos, listas de partes y chatter (que repiten nombres de campo), con una lista explícita por dato: título `name` (o el breadcrumb), proyecto `display_project_id` o `project_id`, código `T…` en `code` o al principio del título (`[T457973] …`) y horas planificadas `planned_hours` o `allocated_hours` (`float_time`, `1:30` → 90 min). Basta con que la URL sea de una tarea, o que el formulario tenga un campo propio de tarea, para que el icono muestre `+` aunque falten datos. El envío espera hasta 60 s a que Odoo muestre la tarea. Otras versiones pueden necesitar ajustar `extension/src/content/odoo-timesheet.ts`.
 - El bloqueo de edición durante un envío solo afecta a las pestañas de Chambapp de este navegador. Importar la misma tarea a la vez desde dos navegadores podría duplicarla.
 - Los tiempos con segundos (redondeo 0) se envían a Odoo redondeados al minuto superior.
 - No hay captura automática de contraseñas al iniciar sesión en webs ni menú dentro de los campos.
