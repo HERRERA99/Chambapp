@@ -9,6 +9,7 @@ import { DEFAULT_LOCAL_ORIGIN, normalizeLocalOrigin } from '../shared/backend';
 import type { Backend } from '../shared/backend';
 import { cloudAvailable } from '../shared/cloud';
 import { errorMessage } from '../shared/feedback';
+import { FIELD_KEYS, FIELD_LABELS } from '../shared/taskSites';
 
 const lockLabel = (minutes: AutoLock) =>
   minutes === 0 ? 'Al cerrar el navegador' : `Tras ${minutes} min sin usarla`;
@@ -100,6 +101,17 @@ export function Options() {
       setError(errorMessage(cause));
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function forgetSite(origin: string, name: string) {
+    setError('');
+    setSaved('');
+    try {
+      setState(await ask<ExtensionState>({ type: 'task-site-remove', origin }));
+      setSaved(`Chambapp ya no lee las tareas de ${name}.`);
+    } catch (cause) {
+      setError(errorMessage(cause));
     }
   }
 
@@ -252,6 +264,56 @@ export function Options() {
             comprobar que la línea se guardó con ese día.
           </span>
         </div>
+      </section>
+
+      <section className="panel stack">
+        <div>
+          <p className="eyebrow">Importar tareas</p>
+          <h2>Tus apps de tareas</h2>
+          <p className="muted">
+            Chambapp puede leer tareas de Jira, Odoo o cualquier otra web. Abre una tarea en esa
+            web, pulsa el icono de Chambapp y elige «Enseñar a Chambapp a leer esta página»: haces
+            clic en cada dato y aceptas. Si un día la web cambia y algo deja de leerse, repite lo
+            mismo.
+          </p>
+        </div>
+        {state?.taskSites.length ? (
+          <ul className="list">
+            {state.taskSites.map((site) => (
+              <li key={site.origin} className="list-item site-item">
+                <div className="row" style={{ width: '100%' }}>
+                  <strong>{site.name}</strong>
+                  <span className="mono dim truncate">{site.origin}</span>
+                  <span className="spacer" />
+                  <Button
+                    variant="ghost"
+                    icon="trash"
+                    onClick={() => void forgetSite(site.origin, site.name)}
+                  >
+                    Olvidar
+                  </Button>
+                </div>
+                <div className="row row--wrap">
+                  {FIELD_KEYS.map((field) => (
+                    <span
+                      key={field}
+                      className={`badge ${site.fields[field] ? 'badge--success' : ''}`}
+                      title={site.fields[field] ? 'Elegido en la página' : 'Sin elegir'}
+                    >
+                      {site.fields[field] ? '✓ ' : ''}
+                      {FIELD_LABELS[field]}
+                    </span>
+                  ))}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="dim">
+            Todavía no has enseñado a Chambapp ninguna web.
+            {state?.settings.odooOrigin ? ' Tu Odoo se lee automáticamente.' : ''}
+          </p>
+        )}
       </section>
 
       <section className="panel stack">

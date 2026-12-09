@@ -47,9 +47,12 @@ import {
   resolveOrphans,
 } from './odooQueue';
 import { forgetTab, importDetected, setDetected, tabContext } from './odooTasks';
+import { onPermissionAdded, pickerPending, savePicked, startPicker } from './taskSites';
 import {
   getSettings,
+  getTaskSites,
   hasOdooPermission,
+  removeTaskSite,
   setAutoLock,
   setBackend,
   setDateFormat,
@@ -141,6 +144,7 @@ async function state(): Promise<ExtensionState> {
     vault: userId ? await vaultStatus(userId).catch(() => 'locked' as const) : 'signed-out',
     settings,
     odooPermission: await hasOdooPermission(settings.odooOrigin),
+    taskSites: await getTaskSites(),
   };
 }
 
@@ -330,6 +334,15 @@ async function handlePage(request: PopupRequest): Promise<unknown> {
       return autofill(Number(request.tabId), String(request.credentialId), request.confirmedOrigin);
     case 'tab-context':
       return tabContext(Number(request.tabId));
+    case 'picker-start':
+      await startPicker(Number(request.tabId));
+      return null;
+    case 'picker-pending':
+      await pickerPending(Number(request.tabId));
+      return null;
+    case 'task-site-remove':
+      await removeTaskSite(String(request.origin));
+      return state();
     case 'import-task': {
       const result = await importDetected(request);
       if (result.kind === 'created')
@@ -382,6 +395,7 @@ chrome.runtime.onMessage.addListener((raw, sender, respond) => {
     request?: PopupRequest;
     message?: unknown;
     task?: unknown;
+    result?: unknown;
   };
   if (envelope?.channel === 'page') {
     if (!isExtensionPage(sender) || !envelope.request) return false;
@@ -412,11 +426,22 @@ chrome.runtime.onMessage.addListener((raw, sender, respond) => {
       .then(respond, () => respond(null));
     return true;
   }
-  if (envelope?.channel === 'odoo-detect') {
+  // 'odoo-detect': detectors injected by an older version, until their tab reloads.
+  if (envelope?.channel === 'task-detect' || envelope?.channel === 'odoo-detect') {
     if (sender.id !== chrome.runtime.id || sender.tab?.id === undefined || sender.frameId !== 0)
       return false;
     void setDetected(sender.tab.id, envelope.task ?? null, sender.url);
     return false;
+  }
+  if (envelope?.channel === 'picker-save') {
+    // Only the picker, in the top frame of the tab it was opened in.
+    if (sender.id !== chrome.runtime.id || sender.tab?.id === undefined || sender.frameId !== 0)
+      return false;
+    savePicked(sender.tab.id, sender.url, (envelope.result ?? {}) as { name?: unknown }).then(
+      (site) => respond({ ok: true, data: site } satisfies PopupResponse),
+      (cause) => respond({ ok: false, error: message(cause) } satisfies PopupResponse),
+    );
+    return true;
   }
   return false;
 });
@@ -426,6 +451,8 @@ chrome.runtime.onConnect.addListener((port) => {
     handleAttemptPort(port);
   else port.disconnect();
 });
+
+chrome.permissions.onAdded.addListener(() => void onPermissionAdded().catch(() => undefined));
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   void forgetTab(tabId);

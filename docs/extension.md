@@ -99,6 +99,15 @@ El acceso con correo y contraseña no necesita nada más. La extensión tiene su
 
 Icono → menú → **Ajustes** → «Dirección de Odoo» (por ejemplo `https://empresa.odoo.com`) → **Guardar y conceder permiso**. La extensión solo pide permiso para ese origen. Elige también el **formato de fecha** con el que tu Odoo muestra los partes (por defecto `dd/mm/aaaa`): se usa para escribir la fecha y comprobar la línea guardada. Para que Parte semanal pueda enviar, el enlace de Odoo de la tarea debe ser de ese mismo origen.
 
+### Otras apps de tareas (Jira, Odoo o cualquier web)
+
+La extensión puede importar tareas de cualquier web, no solo de Odoo. Abre una tarea en esa web, pulsa el icono de Chambapp → pestaña **Tareas** → **Enseñar a Chambapp a leer esta página**. El navegador pide permiso solo para esa web y aparece un recuadro guiado: en cada paso haces clic en un dato de la tarea (nombre, proyecto, código, horas planificadas y descripción), ves lo que leerá Chambapp y pulsas **Sí, es esto** (o **Coger más** / **Coger menos** para ajustar lo resaltado, o **No aparece en esta página**). Al final pones nombre a la app y **Guardar**. Desde entonces, en las tareas de esa web el icono muestra `+`.
+
+- Qué se guarda (`extension/src/shared/taskSites.ts`, en `chrome.storage.local`): por web, un selector CSS de cada dato hecho con sus atributos más estables (`id`, `name`, `data-testid`, `aria-label`…) y la etiqueta que tiene al lado («Proyecto», «Assignee»…), más la forma de la dirección de una tarea (`/browse/*`, `?selectedIssue=*`). Si la web cambia su HTML y el selector deja de encontrar el dato, se busca junto a su etiqueta. Si aun así algo deja de leerse, basta con repetir el proceso: no hace falta una versión nueva de la extensión.
+- En **tu Odoo** el mismo botón aparece como «¿Algún dato sale mal? Elegirlos en la página»: los datos elegidos tienen prioridad sobre la detección automática y, si Odoo cambia tanto que el formulario no se reconoce, se usan solos en las direcciones de tareas.
+- Un código que no es un ID de Odoo (`ABC-123`) se guarda al principio del nombre: «[ABC-123] Título». Las horas admiten `2:30`, `2,5`, `2 h`, `150 min` y `3h 30m`.
+- Las webs configuradas se ven, y se pueden olvidar (se retira su permiso), en Ajustes → **Tus apps de tareas**. El envío de partes sigue siendo solo para Odoo.
+
 ## Cómo probarla
 
 ### Pruebas automáticas
@@ -152,7 +161,7 @@ Desde la 0.9.0 la extensión muestra los recordatorios (ver la [guía de uso](gu
 
 ## Seguridad
 
-- Permisos de host: solo Chambapp (`chambapp-tracker.vercel.app`, `127.0.0.1:5173`), Supabase y el Odoo configurado. Rellenar contraseñas usa `activeTab` (solo tras pulsar en el popup) y solo en el marco principal.
+- Permisos de host: solo Chambapp (`chambapp-tracker.vercel.app`, `127.0.0.1:5173`), Supabase, el Odoo configurado y las webs de tareas que el usuario enseñó (pedido al pulsar el botón, retirado al olvidarlas). El recuadro de elegir datos vive en un shadow root cerrado y solo escribe textos con `textContent`; la web y la forma de sus direcciones las calcula el service worker a partir de la pestaña, nunca de lo que envía la página. Rellenar contraseñas usa `activeTab` (solo tras pulsar en el popup) y solo en el marco principal.
 - Solo se rellena sin preguntar en el mismo host de la entrada (ignorando `www.`) y con HTTPS. Subdominios, otras webs y cualquier página sin HTTPS piden confirmación, ligada al origen exacto de la pestaña.
 - Al bloquear la bóveda (a mano, por tiempo, al cerrar sesión o cambiar de cuenta) se borran las entradas descifradas y se cierran las vistas abiertas del popup.
 - La clave de la bóveda se guarda únicamente en `chrome.storage.session` (memoria del navegador, inaccesible para los scripts de las páginas) y se borra al bloquear, cerrar sesión, cambiar de cuenta, caducar o cerrar el navegador.

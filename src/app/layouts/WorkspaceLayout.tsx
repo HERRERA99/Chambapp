@@ -27,6 +27,7 @@ import { ExtensionProvider } from '../../features/extension/ExtensionProvider';
 import { ExtensionDownloadButton } from '../../features/extension/ExtensionDownloadButton';
 import { ExtensionStatusChip } from '../../features/extension/ExtensionStatusChip';
 import { CommandPalette } from '../../features/command-palette/CommandPalette';
+import { TutorialProvider } from '../../features/tutorial/TutorialProvider';
 
 import { tx } from '../../i18n/tx';
 const collapsedKey = 'chambapp:sidebar-collapsed';
@@ -133,178 +134,180 @@ export function WorkspaceLayout() {
     // Keyed by account: the extension status and its queue belong to one user.
     <ExtensionProvider key={user?.id}>
       <RemindersProvider>
-        <div className={`workspace ${collapsed ? 'workspace--collapsed' : ''}`}>
-          <a href="#workspace-content" className="skip-link">
-            {tx('Saltar al contenido')}
-          </a>
-          {menuOpen ? (
-            <button
-              className="sidebar-backdrop"
-              aria-label={tx('Cerrar navegación')}
-              onClick={() => setMenuOpen(false)}
-            />
-          ) : null}
-          <aside
-            id="workspace-navigation"
-            className={`sidebar ${menuOpen ? 'sidebar--open' : ''}`}
-            aria-label={tx('Panel de navegación')}
-          >
-            <div className="sidebar__brand">
-              <Brand compact to={paths.dashboard} label={tx('Chambapp · Hoy')} />
-              <Link
-                to={paths.dashboard}
-                className="sidebar__mark"
-                aria-label={tx('Chambapp · Hoy')}
-              >
-                <img src="/brand/favicon.svg" alt="" width="34" height="34" />
-              </Link>
-              <IconButton
-                className="sidebar__close"
-                icon="close"
-                label={tx('Cerrar menú')}
+        <TutorialProvider>
+          <div className={`workspace ${collapsed ? 'workspace--collapsed' : ''}`}>
+            <a href="#workspace-content" className="skip-link">
+              {tx('Saltar al contenido')}
+            </a>
+            {menuOpen ? (
+              <button
+                className="sidebar-backdrop"
+                aria-label={tx('Cerrar navegación')}
                 onClick={() => setMenuOpen(false)}
               />
-              <IconButton
-                className="sidebar__collapse"
-                icon={collapsed ? 'sidebarOpen' : 'sidebarClose'}
-                label={collapsed ? tx('Mostrar menú') : tx('Ocultar menú')}
-                aria-expanded={!collapsed}
-                onClick={toggleCollapsed}
-              />
-              <div className="sidebar__metadata">
-                <Badge tone="accent">
-                  <span className="status-dot" /> {tx('Mi espacio')}
-                </Badge>
-                <span className="mono dim">0.1</span>
+            ) : null}
+            <aside
+              id="workspace-navigation"
+              className={`sidebar ${menuOpen ? 'sidebar--open' : ''}`}
+              aria-label={tx('Panel de navegación')}
+            >
+              <div className="sidebar__brand">
+                <Brand compact to={paths.dashboard} label={tx('Chambapp · Hoy')} />
+                <Link
+                  to={paths.dashboard}
+                  className="sidebar__mark"
+                  aria-label={tx('Chambapp · Hoy')}
+                >
+                  <img src="/brand/favicon.svg" alt="" width="34" height="34" />
+                </Link>
+                <IconButton
+                  className="sidebar__close"
+                  icon="close"
+                  label={tx('Cerrar menú')}
+                  onClick={() => setMenuOpen(false)}
+                />
+                <IconButton
+                  className="sidebar__collapse"
+                  icon={collapsed ? 'sidebarOpen' : 'sidebarClose'}
+                  label={collapsed ? tx('Mostrar menú') : tx('Ocultar menú')}
+                  aria-expanded={!collapsed}
+                  onClick={toggleCollapsed}
+                />
+                <div className="sidebar__metadata">
+                  <Badge tone="accent">
+                    <span className="status-dot" /> {tx('Mi espacio')}
+                  </Badge>
+                  <span className="mono dim">0.1</span>
+                </div>
               </div>
-            </div>
-            <nav aria-label={tx('Navegación principal')}>{navigationItems.map(renderItem)}</nav>
-            <div className="sidebar__bottom">
-              <div className="sidebar__settings">{renderItem(settingsItem)}</div>
-              <div className="preview-note">
-                <Icon name="globe" size={15} />
-                <span>
-                  {tx('Zona horaria')}
-                  <br />
-                  <span className="dim">{profile?.zona_horaria}</span>
-                </span>
-              </div>
-              <ExtensionDownloadButton onClick={() => setMenuOpen(false)} />
-              <div className="sidebar__profile">
-                <span className="avatar">{initials}</span>
-                <div>
-                  <strong>{profile?.nombre}</strong>
-                  <span className="dim" title={isLocalEdition ? undefined : user?.email}>
-                    {isLocalEdition ? tx('Chambapp local · datos en este PC') : user?.email}
+              <nav aria-label={tx('Navegación principal')}>{navigationItems.map(renderItem)}</nav>
+              <div className="sidebar__bottom">
+                <div className="sidebar__settings">{renderItem(settingsItem)}</div>
+                <div className="preview-note">
+                  <Icon name="globe" size={15} />
+                  <span>
+                    {tx('Zona horaria')}
+                    <br />
+                    <span className="dim">{profile?.zona_horaria}</span>
                   </span>
                 </div>
-                {isLocalEdition ? null : (
-                  <IconButton
-                    icon="logout"
-                    label={tx('Cerrar sesión')}
-                    disabled={signingOut}
-                    onClick={() => void signOut()}
-                  />
-                )}
-              </div>
-            </div>
-          </aside>
-          <div className="workspace__body">
-            <header className="workspace-header">
-              <div className="workspace-header__breadcrumb">
-                <IconButton
-                  className="mobile-menu"
-                  icon="menu"
-                  label={tx('Abrir navegación')}
-                  aria-expanded={menuOpen}
-                  aria-controls="workspace-navigation"
-                  onClick={() => setMenuOpen(true)}
-                />
-                <span className="eyebrow">{tx('Mi espacio')}</span>
-                <span className="dim">/</span>
-                <strong>{title}</strong>
-              </div>
-              <div className="workspace-header__actions">
-                <button
-                  type="button"
-                  className="header-chip command-palette-trigger"
-                  aria-keyshortcuts="Control+K Meta+K"
-                  aria-label={tx('Buscar acciones, páginas y tareas')}
-                  onClick={() => setPaletteOpen(true)}
-                >
-                  <Icon name="search" size={15} />
-                  <span className="command-palette-trigger__label">{tx('Buscar')}</span>
-                  <kbd>{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
-                </button>
-                <AttendanceControls compact />
-                <div className="header-tracker">
-                  <TimerDisplay compact />
-                </div>
-                <ExtensionStatusChip />
-                <NavLink
-                  to={paths.settings}
-                  className="avatar avatar--accent"
-                  aria-label={tx('Mi perfil')}
-                >
-                  {initials}
-                </NavLink>
-              </div>
-            </header>
-            {paletteOpen ? (
-              <CommandPalette
-                onClose={() => setPaletteOpen(false)}
-                onSignOut={isLocalEdition ? undefined : () => void signOut()}
-              />
-            ) : null}
-            <main id="workspace-content" tabIndex={-1} className="workspace-content">
-              {error ? (
-                <div className="page-stack">
-                  <Notice title={tx('No se pudieron actualizar los datos')}>
-                    {tx('{{0}} Se muestran los últimos datos cargados.', {
-                      0: translateError(error),
-                    })}
-                  </Notice>
-                  <Button onClick={() => void reload()}>{tx('Actualizar')}</Button>
-                </div>
-              ) : null}
-              {tracker.error ? (
-                <div role="alert" className="form-error">
-                  {tracker.error}
-                  {tracker.pending
-                    ? tx(' Usa Reintentar en el cronómetro para confirmar la operación.')
-                    : ''}
-                </div>
-              ) : null}
-              {attendance.error ? (
-                <div role="alert" className="form-error">
-                  {attendance.error}
-                  {attendance.pending
-                    ? tx(' Reintenta el fichaje pendiente para confirmar el resultado.')
-                    : ''}
-                </div>
-              ) : null}
-              {attendance.pending && !attendance.error ? (
-                <Notice title={tx('Fichaje pendiente de confirmar')}>
-                  {tx(
-                    'Usa Reintentar fichaje para comprobar el resultado. Se conservan los instantes del intento original.',
+                <ExtensionDownloadButton onClick={() => setMenuOpen(false)} />
+                <div className="sidebar__profile">
+                  <span className="avatar">{initials}</span>
+                  <div>
+                    <strong>{profile?.nombre}</strong>
+                    <span className="dim" title={isLocalEdition ? undefined : user?.email}>
+                      {isLocalEdition ? tx('Chambapp local · datos en este PC') : user?.email}
+                    </span>
+                  </div>
+                  {isLocalEdition ? null : (
+                    <IconButton
+                      icon="logout"
+                      label={tx('Cerrar sesión')}
+                      disabled={signingOut}
+                      onClick={() => void signOut()}
+                    />
                   )}
-                </Notice>
+                </div>
+              </div>
+            </aside>
+            <div className="workspace__body">
+              <header className="workspace-header">
+                <div className="workspace-header__breadcrumb">
+                  <IconButton
+                    className="mobile-menu"
+                    icon="menu"
+                    label={tx('Abrir navegación')}
+                    aria-expanded={menuOpen}
+                    aria-controls="workspace-navigation"
+                    onClick={() => setMenuOpen(true)}
+                  />
+                  <span className="eyebrow">{tx('Mi espacio')}</span>
+                  <span className="dim">/</span>
+                  <strong>{title}</strong>
+                </div>
+                <div className="workspace-header__actions">
+                  <button
+                    type="button"
+                    className="header-chip command-palette-trigger"
+                    aria-keyshortcuts="Control+K Meta+K"
+                    aria-label={tx('Buscar acciones, páginas y tareas')}
+                    onClick={() => setPaletteOpen(true)}
+                  >
+                    <Icon name="search" size={15} />
+                    <span className="command-palette-trigger__label">{tx('Buscar')}</span>
+                    <kbd>{isMac ? '⌘ K' : 'Ctrl K'}</kbd>
+                  </button>
+                  <AttendanceControls compact />
+                  <div className="header-tracker">
+                    <TimerDisplay compact />
+                  </div>
+                  <ExtensionStatusChip />
+                  <NavLink
+                    to={paths.settings}
+                    className="avatar avatar--accent"
+                    aria-label={tx('Mi perfil')}
+                  >
+                    {initials}
+                  </NavLink>
+                </div>
+              </header>
+              {paletteOpen ? (
+                <CommandPalette
+                  onClose={() => setPaletteOpen(false)}
+                  onSignOut={isLocalEdition ? undefined : () => void signOut()}
+                />
               ) : null}
-              {/* Keyed by account: switching users drops any key held in memory. */}
-              <VaultProvider key={user?.id}>
-                {isLocalEdition ? null : <LocalBanners />}
-                {entry && tabs.length > 0 ? (
-                  <SectionTabs label={tx(entry.label)} tabs={tabs} />
+              <main id="workspace-content" tabIndex={-1} className="workspace-content">
+                {error ? (
+                  <div className="page-stack">
+                    <Notice title={tx('No se pudieron actualizar los datos')}>
+                      {tx('{{0}} Se muestran los últimos datos cargados.', {
+                        0: translateError(error),
+                      })}
+                    </Notice>
+                    <Button onClick={() => void reload()}>{tx('Actualizar')}</Button>
+                  </div>
                 ) : null}
-                <Outlet />
-              </VaultProvider>
-            </main>
-            <footer className="workspace-footer">
-              <span>{tx('Chambapp')}</span>
-              <span>{tx('Tiempos exactos · Duración imputada configurable')}</span>
-            </footer>
+                {tracker.error ? (
+                  <div role="alert" className="form-error">
+                    {tracker.error}
+                    {tracker.pending
+                      ? tx(' Usa Reintentar en el cronómetro para confirmar la operación.')
+                      : ''}
+                  </div>
+                ) : null}
+                {attendance.error ? (
+                  <div role="alert" className="form-error">
+                    {attendance.error}
+                    {attendance.pending
+                      ? tx(' Reintenta el fichaje pendiente para confirmar el resultado.')
+                      : ''}
+                  </div>
+                ) : null}
+                {attendance.pending && !attendance.error ? (
+                  <Notice title={tx('Fichaje pendiente de confirmar')}>
+                    {tx(
+                      'Usa Reintentar fichaje para comprobar el resultado. Se conservan los instantes del intento original.',
+                    )}
+                  </Notice>
+                ) : null}
+                {/* Keyed by account: switching users drops any key held in memory. */}
+                <VaultProvider key={user?.id}>
+                  {isLocalEdition ? null : <LocalBanners />}
+                  {entry && tabs.length > 0 ? (
+                    <SectionTabs label={tx(entry.label)} tabs={tabs} />
+                  ) : null}
+                  <Outlet />
+                </VaultProvider>
+              </main>
+              <footer className="workspace-footer">
+                <span>{tx('Chambapp')}</span>
+                <span>{tx('Tiempos exactos · Duración imputada configurable')}</span>
+              </footer>
+            </div>
           </div>
-        </div>
+        </TutorialProvider>
       </RemindersProvider>
     </ExtensionProvider>
   );

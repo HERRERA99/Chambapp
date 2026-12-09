@@ -6,9 +6,13 @@ import { DEFAULT_LOCAL_ORIGIN, normalizeLocalOrigin } from '../shared/backend';
 import type { Backend } from '../shared/backend';
 import type { DateFormat } from '../shared/automation';
 import { cloudAvailable, defaultBackend } from '../shared/cloud';
+import { TASK_SITES_KEY, parseTaskSite, parseTaskSites, upsertTaskSite } from '../shared/taskSites';
+import type { TaskSite } from '../shared/taskSites';
 
 const SETTINGS_KEY = 'chambapp_settings_v1';
-const DETECTOR_ID = 'chambapp-odoo-detect';
+const DETECTOR_ID = 'chambapp-task-detect';
+/** Id of the detector before it also read other apps (removed at startup). */
+const OLD_DETECTOR_ID = 'chambapp-odoo-detect';
 const LOCAL_BRIDGE_ID = 'chambapp-app-bridge-local';
 
 function storedLocalOrigin(value: unknown) {
@@ -94,18 +98,62 @@ export async function setOdooOrigin(value: string | null) {
   await syncDetector();
 }
 
-/** Keeps the dynamic content script in line with the saved origin and its permission. */
+export async function getTaskSites(): Promise<TaskSite[]> {
+  return parseTaskSites((await chrome.storage.local.get(TASK_SITES_KEY))[TASK_SITES_KEY]);
+}
+
+/** The site configured for an origin (Odoo's included), or null. */
+export async function taskSiteFor(origin: string): Promise<TaskSite | null> {
+  return (await getTaskSites()).find((site) => site.origin === origin) ?? null;
+}
+
+/** Saves the fields the user picked on a site (its origin must already be allowed). */
+export async function saveTaskSite(value: unknown): Promise<TaskSite> {
+  const site = parseTaskSite(value);
+  if (!site) throw new Error('La configuración de los campos no es válida.');
+  // Odoo is read anyway: there the picks only correct what it does not find.
+  if (!site.fields.title && site.origin !== (await getSettings()).odooOrigin)
+    throw new Error('Elige al menos el nombre de la tarea.');
+  if (!(await hasOdooPermission(site.origin)))
+    throw new Error('Concede el permiso para leer esa web y vuelve a intentarlo.');
+  const saved = { ...site, updatedAt: Date.now() };
+  await chrome.storage.local.set({
+    [TASK_SITES_KEY]: upsertTaskSite(await getTaskSites(), saved),
+  });
+  await syncDetector();
+  return saved;
+}
+
+/** Forgets the fields of a site, and its permission when nothing else needs it. */
+export async function removeTaskSite(origin: string) {
+  const sites = (await getTaskSites()).filter((site) => site.origin !== origin);
+  await chrome.storage.local.set({ [TASK_SITES_KEY]: sites });
+  await dropUnusedPermission(origin, await getSettings(), sites);
+  await syncDetector();
+}
+
+/** Keeps the dynamic content script in line with the saved origins and their permissions. */
 export async function syncDetector() {
   const { odooOrigin } = await getSettings();
-  const registered = await chrome.scripting.getRegisteredContentScripts({ ids: [DETECTOR_ID] });
+  const registered = await chrome.scripting.getRegisteredContentScripts({
+    ids: [DETECTOR_ID, OLD_DETECTOR_ID],
+  });
   if (registered.length)
-    await chrome.scripting.unregisterContentScripts({ ids: [DETECTOR_ID] }).catch(() => undefined);
-  if (!odooOrigin || !(await hasOdooPermission(odooOrigin))) return;
+    await chrome.scripting
+      .unregisterContentScripts({ ids: registered.map((script) => script.id) })
+      .catch(() => undefined);
+  const origins = [odooOrigin, ...(await getTaskSites()).map((site) => site.origin)].filter(
+    (origin): origin is string => !!origin,
+  );
+  const allowed: string[] = [];
+  for (const origin of new Set(origins))
+    if (await hasOdooPermission(origin)) allowed.push(originPattern(origin));
+  if (!allowed.length) return;
   await chrome.scripting.registerContentScripts([
     {
       id: DETECTOR_ID,
-      matches: [originPattern(odooOrigin)],
-      js: ['content/odoo-detect.js'],
+      matches: [...new Set(allowed)],
+      js: ['content/task-detect.js'],
       runAt: 'document_idle',
       allFrames: false,
       persistAcrossSessions: true,
@@ -162,11 +210,16 @@ export async function syncLocalBridge() {
  * (Firefox), so two addresses on different ports share one: it is kept while the
  * Odoo address or the local installation (in local mode) still needs it.
  */
-async function dropUnusedPermission(previous: string, settings: Settings) {
+async function dropUnusedPermission(
+  previous: string,
+  settings: Settings,
+  sites?: readonly TaskSite[],
+) {
   const pattern = originPattern(previous);
   const needed = [
     settings.odooOrigin,
     settings.backend === 'local' ? settings.localOrigin : null,
+    ...(sites ?? (await getTaskSites())).map((site) => site.origin),
   ].filter((origin): origin is string => !!origin);
   if (needed.some((origin) => originPattern(origin) === pattern)) return;
   await chrome.permissions.remove({ origins: [pattern] }).catch(() => false);

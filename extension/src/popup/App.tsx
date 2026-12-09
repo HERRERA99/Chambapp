@@ -49,7 +49,7 @@ export function App() {
     return () => chrome.runtime.onMessage.removeListener(listener);
   }, []);
 
-  // Opens on "Odoo" when the active tab is a detected Odoo task.
+  // Opens on "Tareas" when the active tab shows a detected task.
   useEffect(() => {
     if (tab || !state?.user || !browserTab) return;
     void chrome.action
@@ -141,7 +141,7 @@ export function App() {
           <nav className="popup__tabs" aria-label="Secciones">
             <div className="segmented">
               <button type="button" aria-pressed={tab === 'odoo'} onClick={() => setTab('odoo')}>
-                <Icon name="clock" size={14} /> Odoo
+                <Icon name="tasks" size={14} /> Tareas
               </button>
               <button
                 type="button"

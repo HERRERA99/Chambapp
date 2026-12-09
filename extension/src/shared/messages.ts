@@ -10,6 +10,7 @@ import type { QueuePhase } from './queue';
 import type { DateFormat } from './automation';
 import type { Backend } from './backend';
 import type { HeraAction, HeraDayPlan } from './hera';
+import type { TaskSite } from './taskSites';
 
 export type VaultStatus = 'signed-out' | 'none' | 'locked' | 'unlocked';
 
@@ -35,6 +36,8 @@ export type ExtensionState = {
   vault: VaultStatus;
   settings: Settings;
   odooPermission: boolean;
+  /** Task apps whose fields the user picked (Odoo's own included). */
+  taskSites: TaskSite[];
 };
 
 export type ProjectOption = { id: string; nombre: string; origen?: 'nube' | 'local' };
@@ -122,6 +125,11 @@ export type PopupRequest =
       estimacionMinutos?: number | null;
       descripcion?: string | null;
     }
+  /** Opens the field picker over the page of the tab. */
+  | { type: 'picker-start'; tabId: number }
+  /** The popup is asking for the site's permission: open the picker once it is granted. */
+  | { type: 'picker-pending'; tabId: number }
+  | { type: 'task-site-remove'; origin: string }
   | { type: 'queue-list' }
   | { type: 'queue-action'; requestId: string; action: QueueAction };
 

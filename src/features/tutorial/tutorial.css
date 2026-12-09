@@ -1,0 +1,480 @@
+/* First-visit tutorial: a modal with one illustration per slide. */
+.tutorial {
+  width: min(560px, calc(100% - 32px));
+  padding: 22px 26px 24px;
+  overflow: hidden;
+}
+.tutorial__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.tutorial__slide {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  min-height: 360px;
+  align-content: start;
+}
+.tutorial__slide h2 {
+  margin: 8px 0 0;
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.2;
+}
+.tutorial__slide p {
+  max-width: 420px;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.tutorial__slide--next {
+  animation: tutorial-in-next 0.32s ease-out;
+}
+.tutorial__slide--back {
+  animation: tutorial-in-back 0.32s ease-out;
+}
+@keyframes tutorial-in-next {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes tutorial-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+.tutorial__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+.tutorial__dots {
+  display: flex;
+  gap: 6px;
+}
+.tutorial__dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: var(--border);
+  cursor: pointer;
+  transition:
+    width 0.2s,
+    background 0.2s;
+}
+.tutorial__dot[aria-selected='true'] {
+  width: 24px;
+  background: var(--accent);
+}
+.tutorial__dot:focus-visible {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+.tutorial__actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ------------------------------------------------------------- illustrations */
+.tutorial-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 210px;
+  margin-top: 6px;
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 30% 20%, #ff2e5626, transparent 55%),
+    radial-gradient(circle at 80% 90%, #88cbb21f, transparent 50%), var(--surface-low);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.tutorial-line {
+  display: block;
+  height: 8px;
+  width: 60%;
+  border-radius: 99px;
+  background: var(--border);
+}
+.tutorial-line--short {
+  width: 40px;
+}
+.tutorial-line--title {
+  height: 12px;
+  width: 55%;
+  background: #6b6470;
+}
+.tutorial-window {
+  width: min(330px, 80%);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 16px 40px #0008;
+  overflow: hidden;
+}
+.tutorial-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-raised);
+}
+.tutorial-rows {
+  display: grid;
+  gap: 10px;
+  padding: 14px 12px;
+}
+.tutorial-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  color: var(--text-muted, #a9a4ad);
+  animation: tutorial-rise 0.5s ease-out both;
+  animation-delay: calc(var(--d, 0) * 0.12s + 0.15s);
+}
+.tutorial-rows .tutorial-row {
+  padding: 0;
+}
+@keyframes tutorial-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* Welcome: the logo with the app's icons around it. */
+.tutorial-logo {
+  border-radius: 18px;
+  box-shadow: 0 0 0 10px #ff2e5614;
+  animation: tutorial-pop 0.6s cubic-bezier(0.2, 1.4, 0.5, 1) both;
+}
+@keyframes tutorial-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.tutorial-orbit {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  color: var(--accent-soft);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  transform: rotate(calc(var(--i) * 60deg)) translateX(92px) rotate(calc(var(--i) * -60deg));
+  animation: tutorial-float 3s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.5s);
+}
+@keyframes tutorial-float {
+  50% {
+    translate: 0 -6px;
+  }
+}
+
+/* Timer */
+.tutorial-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-family: var(--font-mono, monospace);
+  font-size: 13px;
+  color: #fff;
+  background: #ff2e5633;
+  border: 1px solid #ff2e5666;
+}
+.tutorial-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: tutorial-blink 1.2s infinite;
+}
+@keyframes tutorial-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+.tutorial-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.tutorial-btn--accent {
+  color: #fff;
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+}
+.tutorial-cursor {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50% 50% 50% 0;
+  background: #fff;
+  box-shadow: 0 2px 8px #0009;
+  animation: tutorial-cursor 3s ease-in-out infinite;
+}
+@keyframes tutorial-cursor {
+  0% {
+    transform: translate(40px, 70px);
+  }
+  45%,
+  60% {
+    transform: translate(140px, -58px) scale(0.85);
+  }
+  100% {
+    transform: translate(40px, 70px);
+  }
+}
+
+/* Tasks */
+.tutorial-board {
+  display: grid;
+  grid-template-columns: repeat(3, 96px);
+  gap: 12px;
+  align-items: start;
+}
+.tutorial-column {
+  display: grid;
+  gap: 8px;
+}
+.tutorial-chip {
+  width: 34px;
+  height: 6px;
+  border-radius: 99px;
+}
+.tutorial-card {
+  padding: 12px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid;
+  animation: tutorial-rise 0.5s ease-out both;
+  animation-delay: calc(var(--d, 0) * 0.1s + 0.1s);
+}
+
+/* Week */
+.tutorial-chart {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  height: 150px;
+  padding-top: 10px;
+}
+.tutorial-goal {
+  position: absolute;
+  left: -10px;
+  right: -10px;
+  top: 10px;
+  border-top: 2px dashed #88cbb299;
+}
+.tutorial-col {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  height: 100%;
+  grid-template-rows: 1fr auto;
+}
+.tutorial-bar-fill {
+  align-self: end;
+  width: 30px;
+  height: var(--h);
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, var(--accent), var(--accent-deep));
+  transform-origin: bottom;
+  animation: tutorial-grow 0.7s cubic-bezier(0.2, 1, 0.4, 1) both;
+  animation-delay: calc(var(--d) * 0.1s + 0.1s);
+}
+.tutorial-bar-fill--done {
+  background: linear-gradient(180deg, #a6e3cc, #4d9c80);
+}
+@keyframes tutorial-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.tutorial-day {
+  font-size: 12px;
+  color: var(--text-muted, #a9a4ad);
+}
+
+/* Attendance */
+.tutorial-clock {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tutorial-punch {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  animation: tutorial-pop 0.5s cubic-bezier(0.2, 1.4, 0.5, 1) both;
+}
+.tutorial-punch strong {
+  font-family: var(--font-mono, monospace);
+  font-size: 18px;
+}
+.tutorial-punch--in {
+  color: #88cbb2;
+}
+.tutorial-punch--out {
+  color: var(--accent-soft);
+  animation-delay: 1.1s;
+}
+.tutorial-track {
+  width: 110px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--border);
+  overflow: hidden;
+}
+.tutorial-track-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #88cbb2, var(--accent));
+  transform-origin: left;
+  animation: tutorial-fill 1s 0.3s ease-in-out both;
+}
+@keyframes tutorial-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Extension */
+.tutorial-dots {
+  display: flex;
+  gap: 4px;
+}
+.tutorial-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+}
+.tutorial-url {
+  flex: 1;
+  height: 16px;
+  border-radius: 99px;
+  background: var(--surface-low);
+}
+.tutorial-ext {
+  position: relative;
+  display: grid;
+}
+.tutorial-ext b {
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: #fff;
+  background: var(--accent-deep);
+  animation: tutorial-pop 0.5s 0.9s cubic-bezier(0.2, 1.4, 0.5, 1) both;
+}
+.tutorial-page {
+  display: grid;
+  gap: 10px;
+  padding: 16px 14px 18px;
+}
+.tutorial-pick {
+  padding: 6px;
+  border: 2px solid var(--accent);
+  border-radius: 6px;
+  background: #ff2e561a;
+  animation: tutorial-pop 0.5s 0.4s ease-out both;
+}
+
+/* Palette */
+.tutorial-keys {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted, #a9a4ad);
+}
+.tutorial-keys kbd {
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-bottom-width: 3px;
+  background: var(--surface-raised);
+  font-size: 12px;
+  color: var(--text);
+}
+.tutorial-palette .tutorial-row {
+  padding: 8px 12px;
+}
+.tutorial-palette .tutorial-row:first-of-type {
+  background: #ff2e561a;
+}
+.tutorial-typing {
+  height: 10px;
+  width: 0;
+  border-right: 2px solid var(--accent);
+  background: var(--border);
+  border-radius: 2px;
+  animation: tutorial-type 1.6s steps(8) 0.2s infinite alternate;
+}
+@keyframes tutorial-type {
+  to {
+    width: 120px;
+  }
+}
+
+@media (max-width: 560px) {
+  .tutorial {
+    padding: 18px;
+  }
+  .tutorial__slide {
+    min-height: 330px;
+  }
+  .tutorial-art {
+    height: 180px;
+  }
+  .tutorial-orbit {
+    transform: rotate(calc(var(--i) * 60deg)) translateX(74px) rotate(calc(var(--i) * -60deg));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tutorial *,
+  .tutorial *::before,
+  .tutorial *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

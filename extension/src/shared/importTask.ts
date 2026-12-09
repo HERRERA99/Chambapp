@@ -19,6 +19,8 @@ export type ImportInput = {
   estimacionMinutos?: number | null;
   /** Markdown description; absent: the one read from Odoo. */
   descripcion?: string | null;
+  /** Another app's task: the key of a stored task link (see findExistingTask). */
+  appKey?: (url: string) => string | null;
 };
 
 type ProjectLike = {
@@ -85,7 +87,7 @@ export function createImporter<P extends ProjectLike, T extends TaskLike>(
       input.estimacionMinutos === undefined
         ? (input.detected.plannedMinutes ?? null)
         : input.estimacionMinutos;
-    const existing = findExistingTask(tasks, { ...input.detected, code });
+    const existing = findExistingTask(tasks, { ...input.detected, code }, input.appKey);
     if (existing?.kind === 'same') return { kind: 'existing', task: existing.task };
     if (existing?.kind === 'possible' && !input.allowPossibleDuplicate)
       return { kind: 'possible-duplicate', task: existing.task };
@@ -123,7 +125,7 @@ export function createImporter<P extends ProjectLike, T extends TaskLike>(
   }
 
   return function importTask(input: ImportInput): Promise<ImportResult<T>> {
-    const key = `${input.userId}|${input.detected.origin}#${input.detected.recordId}`;
+    const key = `${input.userId}|${input.detected.app?.key ?? `${input.detected.origin}#${input.detected.recordId}`}`;
     const current = inFlight.get(key);
     if (current) return current;
     const next = chain.then(() => run(input));
