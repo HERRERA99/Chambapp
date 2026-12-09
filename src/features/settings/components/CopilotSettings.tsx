@@ -2,7 +2,13 @@ import { Button } from '../../../shared/ui/Button';
 import { Icon } from '../../../shared/ui/Icon';
 import { Notice, Panel } from '../../../shared/ui/Panel';
 import { useFeedback } from '../../../shared/feedback/FeedbackContext';
-import { mcpJson, mcpUrl, vscodeInstallLink } from '../copilotMcp';
+import {
+  containerInstallLink,
+  containerMcpUrl,
+  mcpJson,
+  mcpUrl,
+  vscodeInstallLink,
+} from '../copilotMcp';
 import { tx } from '../../../i18n/tx';
 
 /** Local edition: connect GitHub Copilot (or another MCP client) to this installation. */
@@ -39,6 +45,38 @@ export function CopilotSettings() {
         <p className="field__hint">
           {tx(
             'VS Code te pedirá confirmación. Después, en el chat de Copilot elige el modo Agente y activa las herramientas de «chambapp».',
+          )}
+        </p>
+      </Panel>
+
+      <Panel title={tx('Desde contenedores (Dev Containers)')} icon="code">
+        <p className="muted">
+          {tx(
+            'Si programas dentro de contenedores, Copilot puede ejecutarse dentro de ellos y allí 127.0.0.1 es el propio contenedor. Añade también esta segunda entrada: usa host.docker.internal, que todos los contenedores de Docker Desktop resuelven a este equipo, así que sirve para cualquier proyecto sin configurar nada en cada uno. Solo da acceso al MCP, no a la app ni a su API.',
+          )}
+        </p>
+        <div className="actions">
+          <a className="button button--primary" href={containerInstallLink(origin)}>
+            <Icon name="external" size={16} />
+            {tx('Añadir para contenedores')}
+          </a>
+          <a className="button button--secondary" href={containerInstallLink(origin, true)}>
+            {tx('VS Code Insiders')}
+          </a>
+        </div>
+        <div className="actions">
+          <code>{containerMcpUrl(origin)}</code>
+          <Button
+            icon="copy"
+            variant="ghost"
+            onClick={() => void copy(containerMcpUrl(origin), 'Dirección')}
+          >
+            {tx('Copiar')}
+          </Button>
+        </div>
+        <p className="field__hint">
+          {tx(
+            'Con las dos entradas, en cada ventana de VS Code funciona una: la otra puede aparecer con error y se puede ignorar. Para Copilot CLI dentro de un contenedor, usa esta dirección.',
           )}
         </p>
       </Panel>

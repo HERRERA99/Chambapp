@@ -20,7 +20,22 @@ test('VS Code install link carries a named HTTP server', () => {
 
 test('manual configuration is VS Code mcp.json', () => {
   assert.deepEqual(JSON.parse(mcpJson('http://127.0.0.1:47800')), {
-    servers: { chambapp: { type: 'http', url: 'http://127.0.0.1:47800/mcp' } },
+    servers: {
+      chambapp: { type: 'http', url: 'http://127.0.0.1:47800/mcp' },
+      'chambapp-contenedores': { type: 'http', url: 'http://host.docker.internal:47800/mcp' },
+    },
+  });
+});
+
+test('containers reach the same port through host.docker.internal', async () => {
+  const { containerMcpUrl, containerInstallLink } =
+    await import('../src/features/settings/copilotMcp.ts');
+  assert.equal(containerMcpUrl('http://localhost:47801'), 'http://host.docker.internal:47801/mcp');
+  const link = containerInstallLink('http://127.0.0.1:47800');
+  assert.deepEqual(JSON.parse(decodeURIComponent(link.split('?')[1]!)), {
+    name: 'chambapp-contenedores',
+    type: 'http',
+    url: 'http://host.docker.internal:47800/mcp',
   });
 });
 
