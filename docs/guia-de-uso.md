@@ -15,6 +15,8 @@ Qué hace cada pantalla de Chambapp, cómo se cuenta el tiempo y qué ofrece la 
 
 El menú lateral tiene ocho entradas. **Ajustes** está al pie, junto al perfil, y el logo lleva a **Hoy**.
 
+La primera vez que entras (después de la configuración inicial) se abre un **tutorial** visual de un minuto: cronómetro, proyectos y tareas, semana, fichajes, extensión y `Ctrl K`. Se puede saltar, y se vuelve a ver desde **Ajustes → Perfil → Ver el tutorial** o buscando «tutorial» con `Ctrl K`. Se recuerda en tu perfil, así que no vuelve a salir en otro navegador.
+
 ### Hoy (`/resumen`)
 
 - Fichar entrada y salida con la hora del servidor, o a mano.
@@ -104,6 +106,7 @@ El cronómetro guarda cada operación (iniciar, detener) antes de enviarla. Si f
 
 Funciona en Chrome, Edge y Firefox (140 o superior), con la nube o con Chambapp local (**Opciones → Conexión**).
 
+- **Tareas de cualquier web**: en Jira o cualquier otra app, pulsa **Enseñar a Chambapp a leer esta página**, haz clic en cada dato de la tarea y acepta; desde entonces el icono muestra «+» en sus tareas. Si un día la web cambia, se repite igual (ver [extension.md](extension.md#otras-apps-de-tareas-jira-odoo-o-cualquier-web)).
 - **Odoo**: importa la tarea que tienes abierta en Odoo y envía los partes desde Semana. Crea la línea de horas en la propia web de Odoo, con tu sesión y sin API, comprueba que se guardó y la marca como imputada.
 - **Hera**: añade tu último fichaje con un clic o **recupera los fichajes de una semana**: eliges la semana con las flechas y añade todos sus fichajes disponibles sin duplicar los que ya tienes. Lee también las solicitudes de cambio pendientes.
 - **Contraseñas**: desbloquea la bóveda, sugiere las de la web actual y las rellena.

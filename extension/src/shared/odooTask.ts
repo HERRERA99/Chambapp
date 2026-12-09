@@ -1,9 +1,12 @@
 import { isOdooId } from '../../../src/domain/odoo.ts';
 
-/** Task read from an Odoo task form. */
+/** Task read from an Odoo task form, or from a page of another app the user configured. */
 export type DetectedTask = {
   origin: string;
+  /** Odoo record id; 0 for a task of another app (see `app`). */
   recordId: number;
+  /** Another app (Jira…): its name and the key of the task page (see taskPageKey). */
+  app?: { name: string; key: string };
   url: string;
   title: string;
   projectName: string;
@@ -123,7 +126,12 @@ export function parseFloatTime(value: string | null | undefined): number | null 
   const clock = /^(\d{1,6}):([0-5]\d)(?::[0-5]\d)?(?: ?h)?$/.exec(text);
   const decimal = /^(\d{1,6}(?:[.,]\d{1,4})?) ?(h|hora|horas|hours?)?$/.exec(text);
   const onlyMinutes = /^(\d{1,7}) ?(m|min|mins|minutos?|minutes?)$/.exec(text);
+  // Jira and others: "3h 30m", "3 h 30 min", "2 horas 15 minutos".
+  const hoursMinutes =
+    /^(\d{1,6}) ?(?:h|hora|horas|hours?) ?(\d{1,2}) ?(?:m|min|mins|minutos?|minutes?)$/.exec(text);
   if (clock) minutes = Number(clock[1]) * 60 + Number(clock[2]);
+  else if (hoursMinutes && Number(hoursMinutes[2]) < 60)
+    minutes = Number(hoursMinutes[1]) * 60 + Number(hoursMinutes[2]);
   else if (decimal) minutes = Math.round(Number((decimal[1] ?? '').replace(',', '.')) * 60);
   else if (onlyMinutes) minutes = Number(onlyMinutes[1]);
   return Number.isSafeInteger(minutes) && minutes >= 0 && minutes <= MAX_ESTIMATE_MINUTES
@@ -151,10 +159,14 @@ export function fold(text: string): string {
  */
 export function findExistingTask<T extends TaskLike>(
   tasks: readonly T[],
-  detected: Pick<DetectedTask, 'origin' | 'recordId' | 'code'>,
+  detected: Pick<DetectedTask, 'origin' | 'recordId' | 'code' | 'app'>,
+  /** Key of a stored task's link for another app (taskPageKey of its site). */
+  appKey?: (url: string) => string | null,
 ): { kind: 'same' | 'possible'; task: T } | null {
   const live = tasks.filter((task) => !task.eliminado_en);
   const same = live.find((task) => {
+    if (detected.app)
+      return !!task.odoo_url && !!appKey && appKey(task.odoo_url) === detected.app.key;
     const parsed = task.odoo_url ? parseOdooTaskUrl(task.odoo_url, { assumeTask: true }) : null;
     return parsed?.origin === detected.origin && parsed.recordId === detected.recordId;
   });

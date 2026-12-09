@@ -13,7 +13,9 @@ import {
   MAX_TASK_DESCRIPTION_LENGTH,
   cleanTaskDescription,
 } from '../../../src/domain/taskDescription';
-import { getSettings } from './settings';
+import { getSettings, taskSiteFor } from './settings';
+import { taskPageKey } from '../shared/taskSites';
+import type { TaskSite } from '../shared/taskSites';
 import type { Project, Task } from '../../../src/domain/models';
 import { createProject, createTask, loadProjects, loadStorageMode, loadTasks } from './workspace';
 import { requireSession } from './supabase';
@@ -67,7 +69,13 @@ const isEstimate = (value: unknown): value is number =>
 function isDetectedTask(value: unknown): value is DetectedTask {
   if (!value || typeof value !== 'object') return false;
   const task = value as Record<string, unknown>;
+  const app = task.app as Record<string, unknown> | undefined;
   return (
+    (app === undefined ||
+      (!!app &&
+        typeof app === 'object' &&
+        typeof app.name === 'string' &&
+        typeof app.key === 'string')) &&
     typeof task.origin === 'string' &&
     typeof task.recordId === 'number' &&
     typeof task.url === 'string' &&
@@ -83,40 +91,83 @@ function isDetectedTask(value: unknown): value is DetectedTask {
   );
 }
 
-/** Stores what the detector saw in a tab of the configured Odoo, and updates the badge. */
-export async function setDetected(tabId: number, value: unknown, senderUrl: string | undefined) {
+/** The detected task as the worker keeps it: every text cut to what a task can hold. */
+function trimmed(value: DetectedTask, extra: Pick<DetectedTask, 'origin' | 'recordId' | 'app'>) {
+  return {
+    ...extra,
+    url: value.url,
+    title: Array.from(value.title.trim()).slice(0, 300).join(''),
+    projectName: Array.from(value.projectName.trim()).slice(0, 200).join(''),
+    code: normalizeOdooCode(value.code),
+    plannedMinutes: value.plannedMinutes ?? null,
+    description: value.description ?? '',
+  };
+}
+
+/**
+ * What a detector reported, if it can be trusted: an Odoo task of the configured Odoo,
+ * or a task page of an app the user configured, always on the tab's own address.
+ */
+async function trustedTask(value: unknown, senderUrl: string): Promise<DetectedTask | null> {
+  if (!isDetectedTask(value)) return null;
+  const senderOrigin = new URL(senderUrl).origin;
   const { odooOrigin } = await getSettings();
-  let task: DetectedTask | null = null;
-  if (isDetectedTask(value) && senderUrl) {
-    const parsed = parseOdooTaskUrl(value.url, { assumeTask: true });
-    // Trust only what matches the tab's own address on the configured Odoo.
+  if (value.app) {
+    const site = await taskSiteFor(senderOrigin);
+    const key = site ? taskPageKey(site.page, value.url) : null;
+    // The reported page must be the tab's own task page on that site.
     if (
-      parsed &&
-      parsed.origin === odooOrigin &&
-      new URL(senderUrl).origin === odooOrigin &&
-      parsed.recordId === value.recordId
+      !site ||
+      site.origin === odooOrigin ||
+      !key ||
+      key !== value.app.key ||
+      new URL(value.url).origin !== senderOrigin ||
+      taskPageKey(site.page, senderUrl) !== key
     )
-      task = {
-        origin: parsed.origin,
-        recordId: parsed.recordId,
-        url: value.url,
-        title: Array.from(value.title.trim()).slice(0, 300).join(''),
-        projectName: Array.from(value.projectName.trim()).slice(0, 200).join(''),
-        code: normalizeOdooCode(value.code),
-        plannedMinutes: value.plannedMinutes ?? null,
-        description: value.description ?? '',
-      };
+      return null;
+    return trimmed(value, { origin: site.origin, recordId: 0, app: { name: site.name, key } });
   }
+  const parsed = parseOdooTaskUrl(value.url, { assumeTask: true });
+  // Trust only what matches the tab's own address on the configured Odoo.
+  if (
+    !parsed ||
+    parsed.origin !== odooOrigin ||
+    senderOrigin !== odooOrigin ||
+    parsed.recordId !== value.recordId
+  )
+    return null;
+  return trimmed(value, { origin: parsed.origin, recordId: parsed.recordId });
+}
+
+/** Stores what the detector saw in a tab of a configured task app, and updates the badge. */
+export async function setDetected(tabId: number, value: unknown, senderUrl: string | undefined) {
+  const task = senderUrl ? await trustedTask(value, senderUrl) : null;
   if (task) await chrome.storage.session.set({ [detectedKey(tabId)]: task });
   else await chrome.storage.session.remove(detectedKey(tabId));
   await chrome.action.setBadgeBackgroundColor({ tabId, color: '#cc003c' }).catch(() => undefined);
   await chrome.action.setBadgeText({ tabId, text: task ? '+' : '' }).catch(() => undefined);
+  const appName = task?.app?.name ?? 'Odoo';
   await chrome.action
     .setTitle({
       tabId,
-      title: task ? `Chambapp · Añadir «${task.title || 'tarea de Odoo'}»` : 'Chambapp',
+      title: task ? `Chambapp · Añadir «${task.title || `tarea de ${appName}`}»` : 'Chambapp',
     })
     .catch(() => undefined);
+}
+
+/** Whether the tab still shows the detected task. */
+function stillShown(detected: DetectedTask, url: string | undefined, site: TaskSite | null) {
+  if (!url) return false;
+  if (detected.app) return !!site && taskPageKey(site.page, url) === detected.app.key;
+  const current = parseOdooTaskUrl(url, { assumeTask: true });
+  return current?.recordId === detected.recordId && current.origin === detected.origin;
+}
+
+/** Key of a stored task's link on the app of the detected task (null for Odoo tasks). */
+async function appKeyFor(detected: DetectedTask) {
+  if (!detected.app) return undefined;
+  const site = await taskSiteFor(detected.origin);
+  return site ? (url: string) => taskPageKey(site.page, url) : undefined;
 }
 
 export async function forgetTab(tabId: number) {
@@ -135,9 +186,9 @@ export async function tabContext(tabId: number): Promise<TabContext> {
     projects: [],
   };
   // A detection only counts while the tab still shows that record.
-  const current = tab?.url ? parseOdooTaskUrl(tab.url, { assumeTask: true }) : null;
-  if (!detected || current?.recordId !== detected.recordId || current.origin !== detected.origin)
-    return base;
+  if (!detected) return base;
+  const site = detected.app ? await taskSiteFor(detected.origin) : null;
+  if (!stillShown(detected, tab?.url, site)) return base;
   const { account } = await requireSession();
   const local = await localData(account);
   const [tasks, projects] = await Promise.all([
@@ -145,7 +196,7 @@ export async function tabContext(tabId: number): Promise<TabContext> {
     allProjects(account, local),
   ]);
   const names = new Map(projects.map((project) => [project.id, project.nombre]));
-  const existing = findExistingTask(tasks, detected);
+  const existing = findExistingTask(tasks, detected, await appKeyFor(detected));
   const active = projects.filter((project) => !project.archivado_en);
   return {
     ...base,
@@ -203,7 +254,7 @@ export async function importDetected(input: {
   descripcion?: string | null;
 }) {
   const detected = await detectedFor(input.tabId);
-  if (!detected) throw new Error('Abre una tarea de Odoo para añadirla.');
+  if (!detected) throw new Error('Abre una tarea para añadirla.');
   // The importer passes this account key to every read and write it makes.
   const typedCode = typeof input.code === 'string' ? input.code.trim() : '';
   const code = typedCode ? normalizeOdooCode(typedCode) : null;
@@ -231,6 +282,7 @@ export async function importDetected(input: {
     title: input.title,
     choice: input.choice,
     allowPossibleDuplicate: input.allowPossibleDuplicate,
+    appKey: await appKeyFor(detected),
   });
   return { kind: result.kind, titulo: result.task.titulo };
 }

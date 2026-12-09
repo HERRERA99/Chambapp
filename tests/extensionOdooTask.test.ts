@@ -109,6 +109,9 @@ test('splitTaskTitle takes the T code from "[T…] title" and leaves the rest', 
 
 test('parseFloatTime reads Odoo float_time and common hour formats as minutes', () => {
   assert.equal(parseFloatTime('1:30'), 90);
+  assert.equal(parseFloatTime('3h 30m'), 210);
+  assert.equal(parseFloatTime('2 horas 15 minutos'), 135);
+  assert.equal(parseFloatTime('2h 75m'), null);
   assert.equal(parseFloatTime('01:05'), 65);
   assert.equal(parseFloatTime('120:00'), 7200);
   assert.equal(parseFloatTime('0:00'), 0);

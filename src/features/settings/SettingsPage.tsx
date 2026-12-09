@@ -28,6 +28,7 @@ import { isLocalEdition } from '../../lib/edition';
 import { APP_VERSION } from '../../lib/appVersion';
 import { REPOSITORY_URL } from '../../lib/project';
 import { useExtension } from '../extension/useExtension';
+import { useTutorial } from '../tutorial/useTutorial';
 import '../vault/vault.css';
 import {
   initialSchedule,
@@ -89,6 +90,7 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
   const { hash } = useLocation();
   const extension = useExtension();
   const navigate = useNavigate();
+  const tutorial = useTutorial();
   const active = sectionFromHash(hash);
   const roundingDirty = profile.intervaloRedondeo !== baseline.intervaloRedondeo;
   const remindersDirty = JSON.stringify(profile.reminders) !== JSON.stringify(baseline.reminders);
@@ -460,6 +462,16 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
               }}
               disabled={saving}
             />
+            {tutorial ? (
+              <Panel title={tx('Tutorial')} icon="info" className="settings-tutorial">
+                <p className="muted section-intro">
+                  {tx('Un recorrido visual de un minuto por lo principal de Chambapp.')}
+                </p>
+                <Button icon="play" onClick={tutorial.open}>
+                  {tx('Ver el tutorial')}
+                </Button>
+              </Panel>
+            ) : null}
           </div>
           <div hidden={active !== 'datos'}>
             {isLocalEdition ? (

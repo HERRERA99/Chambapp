@@ -7,6 +7,91 @@ import { Button, ErrorText, Notice } from '../shared/ui';
 import { errorMessage } from '../shared/feedback';
 import { MAX_TASK_DESCRIPTION_LENGTH } from '../../../src/domain/taskDescription';
 import { formatFloatTime, normalizeOdooCode, parseFloatTime } from '../shared/odooTask';
+import { originPattern } from '../shared/patterns';
+
+/** Origin of a web page (http/https), or null for browser pages, files… */
+function webOrigin(url: string | undefined | null): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return ['http:', 'https:'].includes(parsed.protocol) ? parsed.origin : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Opens the field picker on the tab: asks for the site's permission (it needs this
+ * click), then the worker shows the guided overlay and the popup closes.
+ */
+async function teach(tabId: number, origin: string) {
+  const asking = chrome.permissions.request({ origins: [originPattern(origin)] });
+  // Firefox closes the popup while it asks: the worker opens the picker once granted.
+  void ask({ type: 'picker-pending', tabId }).catch(() => undefined);
+  const granted = await asking;
+  if (!granted) throw new Error('Sin el permiso Chambapp no puede leer esta web.');
+  await ask({ type: 'picker-start', tabId });
+  window.close();
+}
+
+/** "Enseñar a Chambapp a leer esta página": the entry to the field picker. */
+function TeachCard({
+  tab,
+  configured,
+  detected,
+}: {
+  tab: chrome.tabs.Tab;
+  configured: string | null;
+  detected: boolean;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const origin = webOrigin(tab.url);
+  if (!origin || tab.id === undefined) return null;
+  const start = () => {
+    setBusy(true);
+    setError('');
+    teach(tab.id!, origin).catch((cause: unknown) => {
+      setError(errorMessage(cause));
+      setBusy(false);
+    });
+  };
+  if (detected)
+    return (
+      <div className="stack stack--tight">
+        <Button variant="ghost" icon="edit" disabled={busy} onClick={start}>
+          ¿Algún dato sale mal? Elegirlos en la página
+        </Button>
+        <ErrorText>{error}</ErrorText>
+      </div>
+    );
+  return (
+    <Notice
+      icon="generate"
+      title={
+        configured
+          ? `Esto no parece una tarea de ${configured}`
+          : '¿Es esta la página de una tarea?'
+      }
+    >
+      <p>
+        {configured
+          ? 'Abre una tarea en esta web. Si ya estás en una, vuelve a enseñarle a Chambapp dónde está cada dato.'
+          : 'Enséñale a Chambapp a leerla: haz clic en el nombre, el proyecto y el resto de datos de la tarea, y acepta. Sirve para Jira, Odoo o cualquier otra web.'}
+      </p>
+      <Button
+        variant={configured ? 'secondary' : 'primary'}
+        icon="generate"
+        style={{ marginTop: 8 }}
+        disabled={busy}
+        onClick={start}
+      >
+        {configured ? 'Volver a elegir los datos' : 'Enseñar a Chambapp a leer esta página'}
+      </Button>
+      <ErrorText>{error}</ErrorText>
+    </Notice>
+  );
+}
 
 const statusLabel: Record<QueueView['status'], { text: string; tone: string }> = {
   pending: { text: 'En cola', tone: '' },
@@ -21,6 +106,7 @@ const NEW_PROJECT = '__new__';
 
 function TaskImport({ context, onDone }: { context: TabContext; onDone: () => void }) {
   const detected = context.detected!;
+  const appName = detected.app?.name ?? 'Odoo';
   const [title, setTitle] = useState(detected.title);
   const [project, setProject] = useState(
     context.suggestedProjectId ?? (detected.projectName ? NEW_PROJECT : ''),
@@ -37,7 +123,7 @@ function TaskImport({ context, onDone }: { context: TabContext; onDone: () => vo
   const missing = [
     !detected.title && 'nombre',
     !detected.projectName && !context.suggestedProjectId && 'proyecto',
-    !detected.code && 'ID de Odoo',
+    !detected.code && !detected.app && 'ID de Odoo',
     (detected.plannedMinutes === null || detected.plannedMinutes === undefined) &&
       'horas planificadas',
     !detected.description && 'descripción',
@@ -50,7 +136,7 @@ function TaskImport({ context, onDone }: { context: TabContext; onDone: () => vo
   if (context.existing?.kind === 'same')
     return (
       <section className="panel task-card stack--tight stack">
-        <p className="eyebrow">Tarea de Odoo</p>
+        <p className="eyebrow">Tarea de {appName}</p>
         <h2>{heading}</h2>
         <p className="form-ok">
           Ya está en Chambapp como «{context.existing.titulo}» en {context.existing.proyecto}.
@@ -105,20 +191,22 @@ function TaskImport({ context, onDone }: { context: TabContext; onDone: () => vo
     <form className="panel task-card stack" onSubmit={submit}>
       <div className="stack stack--tight">
         <div className="row">
-          <p className="eyebrow">Tarea de Odoo detectada</p>
+          <p className="eyebrow">Tarea de {appName} detectada</p>
           <span className="spacer" />
           {detected.code ? <span className="badge">{detected.code}</span> : null}
         </div>
         <h2>{heading}</h2>
         {detected.projectName ? (
-          <p className="dim">Proyecto en Odoo: {detected.projectName}</p>
+          <p className="dim">
+            Proyecto en {appName}: {detected.projectName}
+          </p>
         ) : null}
       </div>
       {missing.length ? (
         <Notice icon="info" title="Completa lo que falta">
           <p>
-            No se ha podido leer de Odoo: {missing.join(', ')}. Rellénalo abajo antes de añadirla
-            (el ID, las horas y la descripción son opcionales).
+            No se ha podido leer de {appName}: {missing.join(', ')}. Rellénalo abajo antes de
+            añadirla (el ID, las horas y la descripción son opcionales).
           </p>
         </Notice>
       ) : null}
@@ -214,7 +302,7 @@ function TaskImport({ context, onDone }: { context: TabContext; onDone: () => vo
           value={description}
           maxLength={MAX_TASK_DESCRIPTION_LENGTH}
           rows={6}
-          placeholder="Se copia de Odoo; puedes escribirla o editarla."
+          placeholder={`Se copia de ${appName}; puedes escribirla o editarla.`}
           spellCheck={false}
           onChange={(event) => setDescription(event.target.value)}
           disabled={busy}
@@ -323,7 +411,7 @@ export function OdooView({ state, tab }: { state: ExtensionState; tab: chrome.ta
   useEffect(() => {
     let cancelled = false;
     Promise.all([
-      tab?.id !== undefined && origin
+      tab?.id !== undefined && webOrigin(tab.url)
         ? ask<TabContext>({ type: 'tab-context', tabId: tab.id })
         : Promise.resolve(null),
       ask<QueueView[]>({ type: 'queue-list' }),
@@ -365,15 +453,11 @@ export function OdooView({ state, tab }: { state: ExtensionState; tab: chrome.ta
     }
   }
 
-  if (!state.settings.odooOrigin || !state.odooPermission)
-    return (
-      <Notice icon="settings" title="Configura tu Odoo">
-        <p>Indica la dirección de tu Odoo en los ajustes para detectar tareas y enviar partes.</p>
-        <Button style={{ marginTop: 8 }} onClick={() => void chrome.runtime.openOptionsPage()}>
-          Abrir ajustes
-        </Button>
-      </Notice>
-    );
+  const odooReady = !!state.settings.odooOrigin && state.odooPermission;
+  const pageOrigin = webOrigin(tab?.url);
+  const configured =
+    state.taskSites.find((site) => site.origin === pageOrigin)?.name ??
+    (pageOrigin && pageOrigin === state.settings.odooOrigin ? 'Odoo' : null);
 
   return (
     <div className="stack">
@@ -384,17 +468,27 @@ export function OdooView({ state, tab }: { state: ExtensionState; tab: chrome.ta
           context={context}
           onDone={() => setVersion((value) => value + 1)}
         />
-      ) : (
-        <Notice icon="external" title="Abre una tarea en Odoo">
+      ) : null}
+      {tab ? <TeachCard tab={tab} configured={configured} detected={!!context?.detected} /> : null}
+      {!context?.detected && !pageOrigin ? (
+        <Notice icon="external" title="Abre una tarea">
           <p>
-            En la ficha de una tarea de <span className="mono">{state.settings.odooOrigin}</span> el
-            icono muestra «+» y aquí podrás añadirla a Chambapp.
+            En la página de una tarea (de {state.settings.odooOrigin ? 'tu Odoo, ' : ''}Jira o
+            cualquier otra web) el icono muestra «+» y aquí podrás añadirla a Chambapp.
           </p>
         </Notice>
-      )}
+      ) : null}
       <div className="section-title">
         <p className="eyebrow">Envíos a Odoo</p>
       </div>
+      {odooReady ? null : (
+        <Notice icon="settings" title="Configura tu Odoo">
+          <p>Indica la dirección de tu Odoo en los ajustes para enviar partes de horas.</p>
+          <Button style={{ marginTop: 8 }} onClick={() => void chrome.runtime.openOptionsPage()}>
+            Abrir ajustes
+          </Button>
+        </Notice>
+      )}
       <QueueList items={queue} busy={acting} onAction={(id, action) => void act(id, action)} />
     </div>
   );

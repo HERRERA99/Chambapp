@@ -12,7 +12,9 @@ import {
 } from './odooTask.ts';
 import type { DetectedTask } from './odooTask.ts';
 import { htmlToMarkdown } from './htmlToMarkdown.ts';
-import { MAX_TASK_DESCRIPTION_LENGTH } from '../../../src/domain/taskDescription.ts';
+import { readPick } from './fieldReader.ts';
+import { limitDescription, readPickedValues } from './siteTask.ts';
+import type { FieldKey, TaskSite } from './taskSites.ts';
 
 /** Areas of a form whose fields are not the task's own. */
 const FOREIGN =
@@ -48,11 +50,7 @@ export function readDescription(form: Element): string {
     )) {
       const content = widget.querySelector(HTML_CONTENT) ?? widget;
       const markdown = htmlToMarkdown(content);
-      if (markdown)
-        return markdown.length > MAX_TASK_DESCRIPTION_LENGTH
-          ? `${markdown.slice(0, MAX_TASK_DESCRIPTION_LENGTH - 2)}
-…`
-          : markdown;
+      if (markdown) return limitDescription(markdown);
     }
   }
   return '';
@@ -134,25 +132,45 @@ function breadcrumbTitle(root: ParentNode): string {
  * Task of the main form, or null when the page is not a task form. Missing values come
  * back empty (title, project) or null (code, hours): the popup asks for them.
  */
-export function readOdooTask(root: ParentNode, href: string): DetectedTask | null {
+export function readOdooTask(
+  root: ParentNode,
+  href: string,
+  /** Fields the user picked on this Odoo: they win over the built-in ones when found. */
+  site?: TaskSite | null,
+): DetectedTask | null {
   const form = mainForm(root);
-  if (!form) return null;
   const explicit = parseOdooTaskUrl(href);
+  if (!form) {
+    // Odoo changed its markup: on a task address the picked fields still read the task.
+    if (!explicit || !site?.fields.title) return null;
+    const values = readPickedValues(root, site);
+    return values.title
+      ? { origin: explicit.origin, recordId: explicit.recordId, url: href, ...values }
+      : null;
+  }
   const parsed = explicit ?? parseOdooTaskUrl(href, { assumeTask: true });
   if (!parsed) return null;
   // A route that does not name tasks must show a task form.
   if (!explicit && !hasField(form, TASK_MARKERS)) return null;
-  const rawTitle = readFormField(form, TITLE_FIELDS) || breadcrumbTitle(root);
+  const picked = (field: FieldKey) => {
+    const pick = site?.fields[field];
+    return pick ? readPick(root, pick, field) : '';
+  };
+  const rawTitle = picked('title') || readFormField(form, TITLE_FIELDS) || breadcrumbTitle(root);
   const fromTitle = splitTaskTitle(rawTitle);
-  const hours = readFormField(form, HOURS_FIELDS);
+  const hours = picked('hours') || readFormField(form, HOURS_FIELDS);
+  const description = picked('description');
   return {
     origin: parsed.origin,
     recordId: parsed.recordId,
     url: href,
     title: fromTitle.title,
-    projectName: cleanProjectName(readFormField(form, PROJECT_FIELDS)),
-    code: normalizeOdooCode(readFormField(form, CODE_FIELDS)) ?? fromTitle.code,
+    projectName: cleanProjectName(picked('project') || readFormField(form, PROJECT_FIELDS)),
+    code:
+      normalizeOdooCode(picked('code')) ??
+      normalizeOdooCode(readFormField(form, CODE_FIELDS)) ??
+      fromTitle.code,
     plannedMinutes: parseFloatTime(hours),
-    description: readDescription(form),
+    description: description ? limitDescription(description) : readDescription(form),
   };
 }

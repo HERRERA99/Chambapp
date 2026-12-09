@@ -17,6 +17,16 @@ test('configuración inicial: perfil, jornada, redondeo y primer proyecto', asyn
   await page.getByLabel('Primer proyecto (opcional)').fill('Proyecto E2E');
   await page.getByRole('button', { name: 'Guardar y abrir Workspace' }).click();
   await expect(page).toHaveURL(/\/resumen/);
+  // First visit: the tutorial opens once; skipping it is kept in the profile, so the
+  // next tests (new browser contexts) do not see it.
+  const welcome = page.getByRole('dialog', { name: '¡Bienvenido a Chambapp!' });
+  await expect(welcome).toBeVisible();
+  await welcome.getByRole('button', { name: 'Siguiente', exact: true }).click();
+  const tutorial = page.getByRole('dialog', { name: 'Cronometra lo que haces' });
+  await expect(tutorial).toBeVisible();
+  await tutorial.getByRole('button', { name: 'Saltar tutorial', exact: true }).click();
+  await expect(tutorial).toBeHidden();
+  await page.waitForLoadState('networkidle');
 });
 
 test('tareas: crear una tarea en el proyecto', async ({ page }) => {

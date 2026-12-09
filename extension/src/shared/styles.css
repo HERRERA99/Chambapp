@@ -548,3 +548,7 @@ select:disabled {
     Consolas,
     monospace;
 }
+.site-item {
+  flex-direction: column;
+  align-items: stretch;
+}

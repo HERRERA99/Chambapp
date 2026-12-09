@@ -74,25 +74,30 @@ const pages = build({
   },
 });
 
-const contentScripts = ['app-bridge', 'odoo-detect', 'odoo-timesheet', 'autofill-page'].map(
-  (name) =>
-    build({
-      ...common,
-      publicDir: false,
-      build: {
-        outDir: resolve(outDir, 'content'),
-        emptyOutDir: false,
-        sourcemap: watch ? 'inline' : false,
-        minify: !watch,
-        ...watchOptions,
-        lib: {
-          entry: resolve(here, `src/content/${name}.ts`),
-          formats: ['iife'],
-          name: `chambapp_${name.replace(/-/g, '_')}`,
-          fileName: () => `${name}.js`,
-        },
+const contentScripts = [
+  'app-bridge',
+  'task-detect',
+  'field-picker',
+  'odoo-timesheet',
+  'autofill-page',
+].map((name) =>
+  build({
+    ...common,
+    publicDir: false,
+    build: {
+      outDir: resolve(outDir, 'content'),
+      emptyOutDir: false,
+      sourcemap: watch ? 'inline' : false,
+      minify: !watch,
+      ...watchOptions,
+      lib: {
+        entry: resolve(here, `src/content/${name}.ts`),
+        formats: ['iife'],
+        name: `chambapp_${name.replace(/-/g, '_')}`,
+        fileName: () => `${name}.js`,
       },
-    }),
+    },
+  }),
 );
 
 await Promise.all([pages, ...contentScripts]);

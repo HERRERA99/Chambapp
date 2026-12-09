@@ -11,6 +11,7 @@ import { translateError } from '../../i18n/errors';
 import { msg, tx } from '../../i18n/tx';
 import type { PaletteItem } from './paletteSearch';
 import type { PaletteNavigationState } from './paletteState';
+import { useTutorial } from '../tutorial/useTutorial';
 
 // Settings sections (SettingsPage reads the section from the URL hash).
 const SETTINGS_SECTIONS: readonly { id: string; label: string; icon: IconName }[] = [
@@ -28,6 +29,7 @@ const SETTINGS_SECTIONS: readonly { id: string; label: string; icon: IconName }[
 export function usePaletteItems({ onSignOut }: { onSignOut?: () => void }): PaletteItem[] {
   const navigate = useNavigate();
   const notify = useFeedback();
+  const tutorial = useTutorial();
   const { data } = useWorkspace();
   const tracker = useTracker();
   const attendance = useAttendance();
@@ -139,6 +141,16 @@ export function usePaletteItems({ onSignOut }: { onSignOut?: () => void }): Pale
       icon: 'plus',
       run: () =>
         navigate(paths.tasks, { state: { nuevaTarea: true } satisfies PaletteNavigationState }),
+    });
+  if (tutorial)
+    items.push({
+      id: 'ver-tutorial',
+      group: 'acciones',
+      title: tx('Ver el tutorial'),
+      keywords: 'ayuda guía recorrido tour help bienvenida',
+      icon: 'info',
+      searchOnly: true,
+      run: tutorial.open,
     });
   if (onSignOut)
     items.push({
