@@ -200,16 +200,44 @@
           log.push('add-line');
           const modal = document.createElement('div');
           modal.className = 'modal';
+          // "ai": the Odoo with an AI proposal. Typing the description runs a slow
+          // onchange that redraws "Tiempo Real" (losing what was typed meanwhile), and
+          // a required "Respuesta Seleccionada" must be chosen before saving.
+          const ai = mode === 'ai';
           modal.innerHTML = `
           <div class="o_form_view">
             <div name="date"><input id="date" /></div>
             <div name="name"><input id="name" /></div>
-            <div name="unit_amount"><input id="unit_amount" /></div>
+            ${
+              ai
+                ? `<div name="propuesta_ia" class="o_field_widget o_readonly_modifier"><span></span></div>
+            <label for="respuesta_seleccionada">Respuesta Seleccionada</label>
+            <div name="respuesta_seleccionada" class="o_field_widget o_required_modifier o_field_selection">
+              <select id="respuesta_seleccionada"><option value="false" style="display:none"></option><option value='"propuesta_ia"'>Propuesta IA</option><option value='"propuesta_usuario"'>Propuesta Usuario</option></select>
+            </div>`
+                : ''
+            }
+            <label for="unit_amount">Tiempo Real</label>
+            <div name="unit_amount" class="o_field_widget o_field_float_time"><input id="unit_amount" /></div>
           </div>
           <div class="modal-footer">
             <button type="button" class="o_form_button_save" data-hotkey="c">Guardar y cerrar</button>
           </div>`;
           document.body.append(modal);
+          if (ai) {
+            const select = modal.querySelector('select');
+            select.value = 'false';
+            modal.querySelector('#name').addEventListener('change', () => {
+              log.push('ai-onchange');
+              document.body.classList.add('loading');
+              setTimeout(() => {
+                modal.querySelector('[name="propuesta_ia"] span').textContent = 'Resumen de la IA';
+                const field = modal.querySelector('[name="unit_amount"]');
+                field.innerHTML = '<input id="unit_amount" value="00:00" />';
+                document.body.classList.remove('loading');
+              }, 2500);
+            });
+          }
           modal.querySelector('.o_form_button_save').addEventListener('click', () => {
             log.push('line-save');
             // "ignored-line": Odoo drops the first click on "Guardar y cerrar".
@@ -221,6 +249,16 @@
             if (mode === 'invalid') {
               modal.querySelector('[name="unit_amount"]').classList.add('o_field_invalid');
               return;
+            }
+            if (ai) {
+              const choice = modal.querySelector('select').value;
+              if (!choice || choice === 'false') {
+                modal
+                  .querySelector('[name="respuesta_seleccionada"]')
+                  .classList.add('o_field_invalid');
+                return;
+              }
+              log.push(`choice:${choice}`);
             }
             unsaved.push({ date: value('date'), name: value('name'), time: value('unit_amount') });
             modal.remove();

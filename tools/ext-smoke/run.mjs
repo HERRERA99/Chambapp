@@ -167,6 +167,14 @@ check(
 );
 const invalid = await attempt('invalid');
 check('campo inválido: falla', invalid.done.type === 'failed', invalid.done.error);
+const ai = await attempt('ai');
+check(
+  'Odoo con propuesta IA (onchange lento y respuesta obligatoria): guarda una línea con las horas',
+  ai.done.type === 'form-saved' &&
+    ai.after === ai.before + 1 &&
+    ai.log.includes('choice:"propuesta_usuario"'),
+  `${ai.messages.join(' → ')} · ${ai.done.error ?? ''} · antes ${ai.before}, después ${ai.after}`,
+);
 const noAck = await attempt('normal', { ack: false });
 check(
   'sin confirmación del worker: no pulsa guardar',

@@ -3,6 +3,7 @@ import test from 'node:test';
 import type { Attendance, TimeEntry, WorkspaceData } from '../src/domain/models.ts';
 import {
   dashboardSummary,
+  estimateExit,
   formatDashboardDayTitle,
   formatDashboardPercent,
   parseDashboardDate,
@@ -43,6 +44,14 @@ function sessionFor(fecha: string, seconds: number): Attendance {
   return { id: inicio_en, inicio_en, fin_en, eliminado_en: null } as Attendance;
 }
 
+/** The fields these tests check (the exit estimate and live time have their own). */
+function core(today: Record<string, unknown>) {
+  const rest = { ...today };
+  delete rest.exit;
+  delete rest.liveSeconds;
+  return rest;
+}
+
 function workspace(entries: TimeEntry[], fichajes: Attendance[]): WorkspaceData {
   return {
     profile: { zona_horaria: zone, preferencias: {} },
@@ -65,7 +74,7 @@ test('summarizes today via buildWeekOverview with no alerts when all is green an
     [sessionFor(monday, 10_000), sessionFor(today, 7200)],
   );
   const summary = dashboardSummary(data, today, now);
-  assert.deepEqual(summary.today, {
+  assert.deepEqual(core(summary.today), {
     workedSeconds: 7200,
     imputedSeconds: 7200,
     imputedPercent: 100,
@@ -121,7 +130,7 @@ test('uses singular for one unsent Odoo part and handles an empty weekend day as
   const sunday = '2026-11-22';
   const data = workspace([part('mon', monday, 9500)], [sessionFor(monday, 10_000)]);
   const summary = dashboardSummary(data, sunday, '2026-11-22T12:00:00Z');
-  assert.deepEqual(summary.today, {
+  assert.deepEqual(core(summary.today), {
     workedSeconds: 0,
     imputedSeconds: 0,
     imputedPercent: null,
@@ -145,7 +154,7 @@ test('uses selected past date for day summary and hides alerts outside today', (
   );
 
   const sameWeekPast = dashboardSummary(data, today, now, tuesday);
-  assert.deepEqual(sameWeekPast.today, {
+  assert.deepEqual(core(sameWeekPast.today), {
     workedSeconds: 10_000,
     imputedSeconds: 8400,
     imputedPercent: 84,
@@ -155,7 +164,7 @@ test('uses selected past date for day summary and hides alerts outside today', (
   assert.deepEqual(sameWeekPast.alerts, []);
 
   const otherWeekPast = dashboardSummary(data, today, now, previousWeekDay);
-  assert.deepEqual(otherWeekPast.today, {
+  assert.deepEqual(core(otherWeekPast.today), {
     workedSeconds: 10_000,
     imputedSeconds: 8750,
     imputedPercent: 87.5,
@@ -165,7 +174,7 @@ test('uses selected past date for day summary and hides alerts outside today', (
   assert.deepEqual(otherWeekPast.alerts, []);
 
   const futureDay = dashboardSummary(data, today, now, '2026-11-21');
-  assert.deepEqual(futureDay.today, {
+  assert.deepEqual(core(futureDay.today), {
     workedSeconds: 0,
     imputedSeconds: 0,
     imputedPercent: null,
@@ -194,7 +203,7 @@ test('falls back to today on invalid dates and formats or shifts valid dates', (
     [sessionFor(tuesday, 10_000), sessionFor(today, 7200)],
   );
   const invalidSummary = dashboardSummary(data, today, now, '2026-02-30');
-  assert.deepEqual(invalidSummary.today, {
+  assert.deepEqual(core(invalidSummary.today), {
     workedSeconds: 7200,
     imputedSeconds: 7200,
     imputedPercent: 100,
@@ -202,4 +211,67 @@ test('falls back to today on invalid dates and formats or shifts valid dates', (
     provisional: false,
   });
   assert.equal(invalidSummary.alerts.length, 2);
+});
+
+test('the running task counts towards the day percentage', () => {
+  const data = workspace([part('a', today, 3600)], [sessionFor(today, 4 * 3600)]);
+  const closed = dashboardSummary(data, today, now, today).today;
+  assert.equal(closed.imputedPercent, 25);
+  const live = dashboardSummary(data, today, now, today, 1800).today;
+  assert.equal(live.liveSeconds, 1800);
+  assert.equal(live.imputedPercent, 37.5);
+  assert.equal(live.imputedSeconds, 3600);
+});
+
+test('estimates when the workday ends from the target and the clocked time', () => {
+  const base = { date: today, today, now, targetSeconds: 8 * 3600 };
+  const open = [{ end: null, provisional: true }];
+  assert.deepEqual(estimateExit({ ...base, workedSeconds: 5 * 3600, attendance: open }), {
+    kind: 'estimated',
+    at: '2026-11-20T18:00:00.000Z',
+    targetSeconds: 8 * 3600,
+    remainingSeconds: 3 * 3600,
+  });
+  const closedAt = '2026-11-20T13:00:00.000Z';
+  const closed = [{ end: closedAt, provisional: false }];
+  assert.equal(
+    estimateExit({ ...base, workedSeconds: 5 * 3600, attendance: closed }).kind,
+    'paused',
+  );
+  assert.equal(
+    estimateExit({ ...base, workedSeconds: 9 * 3600, attendance: open }).at,
+    '2026-11-20T14:00:00.000Z',
+  );
+  assert.equal(estimateExit({ ...base, workedSeconds: 9 * 3600, attendance: closed }).at, closedAt);
+  assert.deepEqual(estimateExit({ ...base, workedSeconds: 0, attendance: [] }), {
+    kind: 'not-started',
+    at: '2026-11-20T23:00:00.000Z',
+    targetSeconds: 8 * 3600,
+    remainingSeconds: 8 * 3600,
+  });
+  assert.equal(
+    estimateExit({ ...base, targetSeconds: 0, workedSeconds: 0, attendance: [] }).kind,
+    'none',
+  );
+  assert.deepEqual(
+    estimateExit({ ...base, date: thursday, workedSeconds: 3600, attendance: closed }),
+    { kind: 'past', at: closedAt, targetSeconds: 8 * 3600, remainingSeconds: 7 * 3600 },
+  );
+});
+
+test('uses the weekday target from the schedule before the workday row exists', () => {
+  const data = workspace([], [sessionFor(today, 2 * 3600)]);
+  data.configurations = [
+    {
+      id: 'c',
+      usuario_id: 'u',
+      minutos_semanales: 2340,
+      vigente_desde: '2026-01-05',
+      creado_en: '',
+    },
+  ];
+  data.days = [{ configuracion_id: 'c', dia_semana: 5, minutos_objetivo: 6 * 60 }];
+  const exit = dashboardSummary(data, today, now, today).today.exit;
+  assert.equal(exit.targetSeconds, 6 * 3600);
+  assert.equal(exit.remainingSeconds, 4 * 3600);
 });

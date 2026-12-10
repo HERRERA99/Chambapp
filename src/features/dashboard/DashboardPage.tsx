@@ -10,7 +10,6 @@ import { Button, ButtonLink, IconButton } from '../../shared/ui/Button';
 import { Icon } from '../../shared/ui/Icon';
 import { Badge, Panel } from '../../shared/ui/Panel';
 import { StatGrid } from '../../shared/ui/StatGrid';
-import { breakSecondsBetween, breaksBetween } from '../../domain/breaks';
 import { BreakModal } from '../breaks/BreakModal';
 import { AttendanceControls } from '../attendance/AttendanceControls';
 import { useAttendance } from '../attendance/useAttendance';
@@ -21,6 +20,7 @@ import { OdooEntryStatus } from '../time-entries/components/OdooEntryStatus';
 import { TimerDisplay } from '../tracker/TimerDisplay';
 import { useTracker } from '../tracker/useTracker';
 import { useWorkspace } from '../workspace/useWorkspace';
+import type { DashboardExit } from './dashboardSelectors';
 import {
   dashboardSummary,
   formatDashboardPercent,
@@ -37,6 +37,46 @@ function hoursMinutes(seconds: number) {
   return formatHoursMinutes(Math.floor(seconds / 60));
 }
 
+/** The fourth card: when the workday is expected to end (see estimateExit). */
+function exitStat(exit: DashboardExit, zone: string) {
+  const at = exit.at ? formatTime(exit.at, zone) : '—';
+  const target = hoursMinutes(exit.targetSeconds);
+  const base = { label: tx('Salida estimada'), icon: 'logout' as const };
+  switch (exit.kind) {
+    case 'estimated':
+      return {
+        ...base,
+        value: at,
+        detail: tx('Quedan {{0}} de {{1}}', { 0: hoursMinutes(exit.remainingSeconds), 1: target }),
+      };
+    case 'paused':
+      return {
+        ...base,
+        value: at,
+        detail: tx('Si vuelves a fichar ahora · quedan {{0}}', {
+          0: hoursMinutes(exit.remainingSeconds),
+        }),
+      };
+    case 'not-started':
+      return {
+        ...base,
+        value: at,
+        detail: tx('Si entras ahora · objetivo {{0}}', { 0: target }),
+      };
+    case 'done':
+      return {
+        ...base,
+        value: at,
+        detail: tx('Objetivo de {{0}} cumplido', { 0: target }),
+        tone: 'success' as const,
+      };
+    case 'past':
+      return { ...base, label: tx('Salida'), value: at, detail: tx('Último fichaje del día') };
+    default:
+      return { ...base, value: '—', detail: tx('Sin objetivo para este día') };
+  }
+}
+
 export default function DashboardPage() {
   const { data } = useWorkspace();
   const tracker = useTracker();
@@ -49,16 +89,14 @@ export default function DashboardPage() {
   const today = DateTime.fromISO(attendance.now, { zone }).toISODate()!;
   const selectedDate = parseDashboardDate(search.get('fecha'), today);
   const isToday = selectedDate === today;
+  // The running task counts towards the day's percentage before it is stopped.
+  const liveSeconds =
+    tracker.active && tracker.active.fecha === selectedDate ? tracker.elapsedSeconds : 0;
   const summary = useMemo(
-    () => (data ? dashboardSummary(data, today, attendance.now, selectedDate) : null),
-    [data, today, attendance.now, selectedDate],
+    () => (data ? dashboardSummary(data, today, attendance.now, selectedDate, liveSeconds) : null),
+    [data, today, attendance.now, selectedDate, liveSeconds],
   );
   if (!data || !summary) return null;
-  const midnight = DateTime.fromISO(selectedDate, { zone });
-  const dayStart = midnight.toMillis();
-  const dayEnd = midnight.plus({ days: 1 }).toMillis();
-  const dayBreaks = breaksBetween(data.breaks ?? [], dayStart, dayEnd);
-  const dayBreakSeconds = breakSecondsBetween(data.breaks ?? [], dayStart, dayEnd);
 
   const { profile, entries, tasks, projects } = data;
   const { today: daySummary, alerts } = summary;
@@ -184,23 +222,13 @@ export default function DashboardPage() {
           {
             label: tx('% del día'),
             value: formatDashboardPercent(daySummary.imputedPercent),
-            detail: tx('Imputado sobre fichado'),
+            detail: daySummary.liveSeconds
+              ? tx('Imputado sobre fichado, con la tarea en curso')
+              : tx('Imputado sobre fichado'),
             icon: 'gauge',
             tone: daySummary.tone,
           },
-          {
-            label: tx('Descansos'),
-            value: hoursMinutes(dayBreakSeconds),
-            detail: dayBreaks.length
-              ? dayBreaks
-                  .map(
-                    (item) =>
-                      `${formatTime(item.inicio_en, zone)}–${formatTime(item.fin_en, zone)}`,
-                  )
-                  .join(' · ')
-              : tx('Tienen prioridad sobre las tareas'),
-            icon: 'coffee',
-          },
+          exitStat(daySummary.exit, zone),
         ]}
       />
       {alerts.length ? (

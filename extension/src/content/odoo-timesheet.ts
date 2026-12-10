@@ -160,7 +160,20 @@ async function openTimesheets(deadline = Infinity) {
   return waitFor('la lista «Partes de horas» de la tarea', timesheetList, 20_000, deadline);
 }
 
+/** The label Odoo shows next to a field (falls back to its technical name). */
+function fieldLabel(field: Element) {
+  const scope = field.closest('.modal, .o_form_view') ?? document;
+  const control = field.querySelector('input:not([type="hidden"]), select, textarea');
+  const id = control?.id || field.getAttribute('name');
+  const label = id ? scope.querySelector(`label[for="${CSS.escape(id)}"]`) : null;
+  return (
+    normalize(label?.textContent).replace(/\?$/, '').trim() || field.getAttribute('name') || ''
+  );
+}
+
 function errors(): string | null {
+  for (const field of document.querySelectorAll('.o_form_view .o_field_invalid'))
+    if (visible(field)) return `Odoo marca como no válido el campo «${fieldLabel(field)}».`;
   const selectors = [
     '.o_error_dialog',
     '.modal .o_dialog_warning',
@@ -168,7 +181,6 @@ function errors(): string | null {
     '.o_notification .text-bg-danger',
     '.o_notification_manager .bg-danger',
     '.o_notification.o_notification_danger',
-    '.o_form_view .o_field_invalid',
     '.o_form_view .o_invalid',
   ];
   for (const selector of selectors)
@@ -249,6 +261,97 @@ function input(scope: ParentNode, name: string) {
       `[name="${name}"] input, [name="${name}"] textarea, #${name}, input[id^="${name}_"], textarea[id^="${name}_"]`,
     ) ?? null
   );
+}
+
+// ---------------------------------------------------------------- filling the line
+
+/** Odoo has finished its requests (onchanges can be slow) and stayed idle for a moment. */
+async function settle(timeout = 90_000) {
+  let idleSince = 0;
+  await waitFor(
+    'que Odoo termine de procesar la línea',
+    () => {
+      if (odooBusy()) {
+        idleSince = 0;
+        return false;
+      }
+      idleSince ||= Date.now();
+      return Date.now() - idleSince >= 400;
+    },
+    timeout,
+  );
+}
+
+function sameValue(name: string, actual: string, expected: string) {
+  if (name === 'unit_amount') return minutes(normalize(actual)) === minutes(normalize(expected));
+  return normalize(actual) === normalize(expected);
+}
+
+/**
+ * Types a value the way a person would and checks Odoo kept it. Odoo re-renders the
+ * line while its onchanges run (some, like an AI proposal, take seconds) and can
+ * replace the input or put back an older value, so the field is looked up again after
+ * Odoo settles and typed again if needed.
+ */
+async function fill(scope: ParentNode, name: string, value: string) {
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    const field = await waitFor(`el campo ${name} de la línea`, () => input(scope, name), 20_000);
+    setValue(field, value);
+    // Leaving the field commits it (float_time and dates are parsed on change/blur).
+    field.dispatchEvent(new FocusEvent('blur'));
+    field.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    field.blur();
+    await sleep(150);
+    await settle();
+    const current = input(scope, name);
+    if (current && sameValue(name, current.value, value)) return;
+  }
+  throw new Error(`Odoo no aceptó el valor del campo ${name}.`);
+}
+
+/** The line's own fields that Odoo requires and are still empty (labels). */
+function emptyRequired(scope: ParentNode) {
+  const skip =
+    '.o_readonly_modifier, .o_field_boolean, .o_field_html, .o_field_many2many_tags, .o_field_many2many_binary';
+  const missing: string[] = [];
+  for (const field of scope.querySelectorAll<HTMLElement>('.o_field_widget.o_required_modifier')) {
+    if (field.matches(skip) || !visible(field)) continue;
+    const select = field.querySelector('select');
+    const control = field.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+      'input:not([type="hidden"]):not([type="checkbox"]), textarea',
+    );
+    const empty = select
+      ? !select.value || select.value === 'false'
+      : control
+        ? !normalize(control.value)
+        : false;
+    if (empty) missing.push(fieldLabel(field));
+  }
+  return missing;
+}
+
+/**
+ * Some Odoo instances add their own required choice to the line, such as which text
+ * goes to the client: the AI proposal or the user's own description. Chambapp sends
+ * the user's description, so it picks that one when the choice is still empty.
+ */
+async function chooseOwnText(scope: ParentNode) {
+  for (const select of scope.querySelectorAll<HTMLSelectElement>(
+    '.o_required_modifier select, select[id^="respuesta_seleccionada"]',
+  )) {
+    if (!visible(select) || (select.value && select.value !== 'false')) continue;
+    const option = [...select.options].find((item) =>
+      /usuario|user/i.test(`${item.value} ${item.textContent}`),
+    );
+    if (!option) continue;
+    select.focus();
+    select.value = option.value;
+    select.dispatchEvent(new Event('input', { bubbles: true }));
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    select.blur();
+    await sleep(150);
+    await settle();
+  }
 }
 
 // ---------------------------------------------------------------- counting
@@ -423,21 +526,32 @@ async function run(session: Session) {
         return { scope: row as ParentNode, modal: null };
       return null;
     });
+    // The description first: its onchange is the slow one in some Odoo instances (it
+    // builds an AI proposal) and may redraw the rest of the line when it finishes.
     const values: [string, string][] = [
-      ['date', date],
       ['name', config.descripcion],
+      ['date', date],
       ['unit_amount', config.horasFormato],
     ];
+    await settle();
+    for (const [name, value] of values) await fill(form.scope, name, value);
+    // A late onchange may have put an older value back: check them all once more.
+    await settle();
     for (const [name, value] of values) {
-      const field = input(form.scope, name);
-      if (!field) throw new Error(`No se encontró el campo ${name} en Odoo.`);
-      setValue(field, value);
-      await sleep(80);
-      if (normalize(field.value) !== normalize(value))
-        throw new Error(`Odoo no aceptó el valor del campo ${name}.`);
+      const current = input(form.scope, name);
+      if (!current || !sameValue(name, current.value, value)) await fill(form.scope, name, value);
     }
+    await chooseOwnText(form.scope);
+    // Nothing left focused in the line, so Odoo has committed every value before saving.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    await settle();
     const problem = errors();
     if (problem) throw new Error(problem);
+    const missing = emptyRequired(form.scope);
+    if (missing.length)
+      throw new Error(
+        `Odoo pide rellenar ${missing.map((label) => `«${label}»`).join(', ')} en la línea y Chambapp no sabe qué poner. Imputa esta línea a mano en Odoo.`,
+      );
 
     // ---- write boundary: from here on Odoo may have stored the line.
     if (form.modal) {
@@ -455,13 +569,17 @@ async function run(session: Session) {
         return button && enabled(button) ? button : null;
       });
       dialogClicks.click(save);
-      await waitFor('el cierre del formulario de la línea', () => {
-        const shown = errors();
-        if (shown) throw new Error(shown);
-        if (!visible(form.modal) || !form.modal!.isConnected) return true;
-        dialogClicks.retry();
-        return false;
-      });
+      await waitFor(
+        'el cierre del formulario de la línea',
+        () => {
+          const shown = errors();
+          if (shown) throw new Error(shown);
+          if (!visible(form.modal) || !form.modal!.isConnected) return true;
+          dialogClicks.retry();
+          return false;
+        },
+        90_000,
+      );
     } else {
       await writeBoundary();
     }

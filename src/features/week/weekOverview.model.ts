@@ -7,7 +7,7 @@ import type { WorkspaceData } from '../../domain/models';
 import { buildTimesheetWeek } from '../timesheet/timesheet.model.ts';
 import { buildWeek } from './week.model.ts';
 
-function imputationTone(
+export function imputationTone(
   percent: number | null,
   thresholds: ImputationThresholds,
 ): 'success' | 'warning' | 'danger' | null {

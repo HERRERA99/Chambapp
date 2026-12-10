@@ -21,7 +21,7 @@ La primera vez que entras (después de la configuración inicial) se abre un **t
 
 - Fichar entrada y salida con la hora del servidor, o a mano.
 - Iniciar, pausar y detener el cronómetro de una tarea, también «a otra hora» (inicio retroactivo).
-- Métricas del día: **fichado**, **imputado**, **% del día** con semáforo y **descansos**.
+- Métricas del día: **fichado**, **imputado**, **% del día** con semáforo (cuenta también la tarea que está en marcha) y **salida estimada**: la hora a la que acabarás hoy según el objetivo de ese día de la semana (Ajustes → Jornada laboral) y lo que ya llevas fichado. Es una estimación: si no estás fichando, supone que vuelves a fichar ahora.
 - Avisos de la semana (días sin cuadrar, partes pendientes de enviar a Odoo).
 - Botones **Nuevo registro**, **Descanso** y **Ver semana**. Las flechas y el selector de fecha muestran cualquier otro día.
 
@@ -92,7 +92,7 @@ Las direcciones antiguas siguen funcionando: `/mi-semana`, `/parte-semanal` y `/
 | **Fichaje**         | Entrada y salida exactas, sin redondeo. Varias sesiones al día, una abierta como máximo y tramos que cruzan la medianoche. No se solapan entre sí.                                                                      |
 | **Parte**           | Tiempo de una tarea con inicio y fin exactos (con segundos). Cada parte guarda el redondeo vigente al crearlo.                                                                                                          |
 | **Imputado**        | Los partes de una misma tarea y día se suman y se redondean **una sola vez** hacia arriba, igual que se envían a Odoo. Cada imputación ya enviada se redondea por separado.                                             |
-| **% del día**       | Imputado ÷ fichado. Puede superar el 100 %. Un fichaje abierto aporta tiempo provisional.                                                                                                                               |
+| **% del día**       | Imputado ÷ fichado. Puede superar el 100 %. Un fichaje abierto aporta tiempo provisional y, en el panel de Hoy, la tarea en marcha suma su tiempo aunque no se haya detenido.                                           |
 | **Solapes**         | Si un parte pisa a otro, **la tarea más larga se recorta o se divide en dos y la más corta queda en medio**. Antes de guardar se muestra qué cambiará. Nunca se tocan partes imputados en Odoo, en curso ni enviándose. |
 | **Descansos**       | Tienen prioridad sobre cualquier tarea: cortan los partes que pisan, los partes nuevos se parten a su alrededor y un cronómetro que pasó por encima se corta al detenerlo. No cuentan como tiempo sin parte.            |
 | **Asuntos propios** | Se restan del objetivo del día elegido. Festivos y vacaciones anulan el día entero.                                                                                                                                     |
