@@ -28,11 +28,13 @@ const check = (name, ok, detail = '') => {
 
 // ---------------------------------------------------------------- fake Odoo server
 const fakeOdoo = readFileSync(join(root, 'tools/ext-smoke/odoo-task.html'));
+const fakeTracker = readFileSync(join(root, 'tools/ext-smoke/generic-task.html'));
 const login = `<!doctype html><form><input type="email" autocomplete="username"><input type="password"><button>Entrar</button></form>`;
 const server = createServer((request, response) => {
   const url = new URL(request.url, ORIGIN);
   response.setHeader('content-type', 'text/html; charset=utf-8');
   if (url.pathname.startsWith('/odoo/')) return response.end(fakeOdoo);
+  if (url.pathname.startsWith('/app/')) return response.end(fakeTracker);
   if (url.pathname === '/login') return response.end(login);
   response.statusCode = 404;
   response.end('no');
@@ -47,6 +49,7 @@ const manifest = JSON.parse(readFileSync(join(extension, 'manifest.json'), 'utf8
 manifest.host_permissions.push('http://127.0.0.1/*');
 writeFileSync(join(extension, 'manifest.json'), JSON.stringify(manifest, null, 2));
 const timesheetScript = readFileSync(join(extension, 'content/odoo-timesheet.js'), 'utf8');
+const runnerScript = readFileSync(join(extension, 'content/impute-runner.js'), 'utf8');
 const exampleScript = readFileSync(
   join(root, 'tools/ext-smoke/reference-extension/manifest.json'),
   'utf8',
@@ -213,6 +216,138 @@ check(
   paginated.done.type === 'form-saved' && paginated.after === paginated.before + 1,
   `antes ${paginated.before}, después ${paginated.after}`,
 );
+
+// ---------------------------------------------------------------- 1b. taught recipe on any app
+// The steps a person records with «Enseñar a Chambapp a imputar aquí», replayed by
+// content/impute-runner.js on a fake issue tracker with the hours in a hidden tab.
+const ISSUE = `${ORIGIN}/app/issues/42`;
+const issuePage = { path: ['app', 'issues', '*'], hash: [], query: [] };
+const target = (selector, text = '', label = '') => ({ selector, text, label });
+const recipe = {
+  steps: [
+    { kind: 'click', target: target('#tab-worklog', 'Work log') },
+    { kind: 'click', target: target('section > button.log-work', 'Log work') },
+    { kind: 'fill', target: target('#nope-started', '', 'Date started'), value: 'date' },
+    { kind: 'fill', target: target('textarea[name="comment"]'), value: 'description' },
+    { kind: 'fill', target: target('input[name="spent"]', '', 'Time spent'), value: 'hours' },
+    {
+      kind: 'choose',
+      target: target('select[name="type"]', '', 'Type'),
+      option: 'meeting',
+      optionText: 'Meeting',
+    },
+    { kind: 'save', target: target('dialog button.save', 'Save') },
+  ],
+  dateFormat: 'dmy',
+  hoursFormat: 'jira',
+  updatedAt: Date.now(),
+};
+
+async function recipeAttempt(mode, { ack = true, taskKey = `${ISSUE}` } = {}) {
+  const page = await context.newPage();
+  const run = `${mode}-${Date.now()}`;
+  await page.addInitScript(harness);
+  await page.goto(`${ISSUE}?run=${run}&mode=${mode}`);
+  await page.evaluate((value) => (window.__harness.ack = value), ack);
+  await page.addScriptTag({ content: runnerScript });
+  const config = {
+    attemptId: 'r1',
+    deadline: Date.now() + 60_000,
+    origin: ORIGIN,
+    page: issuePage,
+    taskKey,
+    line: { fecha: '2026-11-02', descripcion: 'Revisión del módulo', minutos: 75 },
+    recipe,
+  };
+  const started = await page.evaluate((value) => globalThis.__chambappImpute.start(value), config);
+  if (!started) {
+    await page.close();
+    return { started };
+  }
+  await page.waitForFunction(() => window.__harness.done, null, { timeout: 70_000 });
+  const outcome = await page.evaluate(() => ({ ...window.__harness, log: window.__fakeLog }));
+  let after = null;
+  let rows = [];
+  if (outcome.done.type === 'form-saved') {
+    await page.reload();
+    await page.addScriptTag({ content: runnerScript });
+    after = await page.evaluate(
+      ({ taskKey: key, page: pattern, line, deadline }) =>
+        globalThis.__chambappImpute.count(key, pattern, line.descripcion, deadline),
+      config,
+    );
+    rows = await page.evaluate(() =>
+      [...document.querySelectorAll('#entries li')].map((li) => li.textContent),
+    );
+  }
+  await page.screenshot({ path: join(shots, `receta-${mode}${ack ? '' : '-noack'}.png`) });
+  await page.close();
+  const before = Number(
+    outcome.messages.find((item) => item.startsWith('counted:'))?.split(':')[1],
+  );
+  return { started, ...outcome, before, after, rows };
+}
+
+for (const mode of ['normal', 'slow']) {
+  const taught = await recipeAttempt(mode);
+  check(
+    `receta (${mode}): replica los pasos, guarda y verifica una línea en la pestaña oculta`,
+    taught.done.type === 'form-saved' &&
+      taught.after === taught.before + 1 &&
+      taught.rows.some(
+        (row) =>
+          row.includes('02/11/2026') &&
+          row.includes('Revisión del módulo') &&
+          row.includes('1h 15m') &&
+          row.includes('meeting'),
+      ) &&
+      taught.log.filter((step) => step === 'save').length === 1,
+    `${taught.messages.join(' → ')} · ${taught.done.error ?? ''} · antes ${taught.before}, después ${taught.after} · ${taught.rows.join(' | ')}`,
+  );
+}
+{
+  const invalid = await recipeAttempt('invalid');
+  check(
+    'receta: la app rechaza un valor → falla con su mensaje',
+    invalid.done.type === 'failed',
+    invalid.done.error,
+  );
+  const noAck = await recipeAttempt('normal', { ack: false });
+  check(
+    'receta sin confirmación del worker: no pulsa guardar',
+    noAck.done.type === 'failed' && !noAck.log.includes('save'),
+    noAck.done.error,
+  );
+  const other = await recipeAttempt('normal', { taskKey: `${ORIGIN}/app/issues/43` });
+  check('receta en otra tarea: no empieza', other.started === false);
+}
+{
+  // The recorder's overlay opens over the page without breaking it.
+  const recorderScript = readFileSync(join(extension, 'content/impute-recorder.js'), 'utf8');
+  const page = await context.newPage();
+  const pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(String(error)));
+  await page.addInitScript(harness);
+  await page.goto(`${ISSUE}?run=recorder-${Date.now()}`);
+  await page.addScriptTag({ content: recorderScript });
+  await page.evaluate(() =>
+    globalThis.__chambappRecorder({ name: 'Tracker', dateFormat: 'dmy', previous: 0 }),
+  );
+  const shown = await page.evaluate(
+    () => document.querySelectorAll('chambapp-impute-recorder').length,
+  );
+  await page.screenshot({ path: join(shots, 'grabador.png') });
+  await page.evaluate(() => globalThis.__chambappRecorderClose?.());
+  const closed = await page.evaluate(
+    () => document.querySelectorAll('chambapp-impute-recorder').length,
+  );
+  await page.close();
+  check(
+    'grabador: se abre y se cierra sin errores',
+    shown === 1 && closed === 0 && pageErrors.length === 0,
+    pageErrors.join(' | '),
+  );
+}
 
 // ---------------------------------------------------------------- 2. parity with the reference extension (tools/ext-smoke/reference-extension)
 {

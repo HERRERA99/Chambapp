@@ -47,7 +47,15 @@ import {
   resolveOrphans,
 } from './odooQueue';
 import { forgetTab, importDetected, setDetected, tabContext } from './odooTasks';
-import { onPermissionAdded, pickerPending, savePicked, startPicker } from './taskSites';
+import {
+  onPermissionAdded,
+  pickerPending,
+  removeRecipe,
+  savePicked,
+  saveRecipe,
+  startPicker,
+  startRecorder,
+} from './taskSites';
 import {
   getSettings,
   getTaskSites,
@@ -340,6 +348,15 @@ async function handlePage(request: PopupRequest): Promise<unknown> {
     case 'picker-pending':
       await pickerPending(Number(request.tabId));
       return null;
+    case 'recorder-start':
+      await startRecorder(Number(request.tabId));
+      return null;
+    case 'recorder-pending':
+      await pickerPending(Number(request.tabId), 'recorder');
+      return null;
+    case 'recipe-remove':
+      await removeRecipe(String(request.origin));
+      return state();
     case 'task-site-remove':
       await removeTaskSite(String(request.origin));
       return state();
@@ -396,6 +413,7 @@ chrome.runtime.onMessage.addListener((raw, sender, respond) => {
     message?: unknown;
     task?: unknown;
     result?: unknown;
+    recipe?: unknown;
   };
   if (envelope?.channel === 'page') {
     if (!isExtensionPage(sender) || !envelope.request) return false;
@@ -432,6 +450,16 @@ chrome.runtime.onMessage.addListener((raw, sender, respond) => {
       return false;
     void setDetected(sender.tab.id, envelope.task ?? null, sender.url);
     return false;
+  }
+  if (envelope?.channel === 'recipe-save') {
+    // Only the recorder, in the top frame of the tab it was opened in.
+    if (sender.id !== chrome.runtime.id || sender.tab?.id === undefined || sender.frameId !== 0)
+      return false;
+    saveRecipe(sender.url, envelope.recipe).then(
+      (site) => respond({ ok: true, data: site } satisfies PopupResponse),
+      (cause) => respond({ ok: false, error: message(cause) } satisfies PopupResponse),
+    );
+    return true;
   }
   if (envelope?.channel === 'picker-save') {
     // Only the picker, in the top frame of the tab it was opened in.

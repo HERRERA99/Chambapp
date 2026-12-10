@@ -11,7 +11,8 @@ export type AttemptResult =
 export type Attempt = {
   itemId: string;
   tabId: number;
-  config: AttemptConfig;
+  /** The attempt's id and the origin its page must stay on (Odoo or a taught app). */
+  config: Pick<AttemptConfig, 'attemptId' | 'origin'>;
   port: { postMessage(message: WorkerMessage): void; disconnect(): void } | null;
   /** The port may close without interrupting: final message received, or reload on purpose. */
   expectDisconnect: boolean;

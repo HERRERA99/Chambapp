@@ -1,0 +1,119 @@
+<!doctype html>
+<!--
+  Fake issue tracker for tools/ext-smoke/run.mjs: a task page (/app/issues/42) with a hidden
+  "Work log" tab and a "Log work" dialog, to replay a recorded imputation recipe.
+  ?run=<id> keeps the work log in localStorage for that run; ?mode=:
+    normal   saves after 300 ms
+    slow     saves after 3 s with a spinner and the button disabled
+    invalid  rejects the hours with an alert and keeps the dialog open
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>PROJ-42 Migrar datos</title>
+    <style>
+      body {
+        font: 14px system-ui;
+        margin: 24px;
+      }
+      .tabs button[aria-selected='true'] {
+        font-weight: bold;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      dialog label {
+        display: block;
+        margin: 8px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>PROJ-42 Migrar datos</h1>
+    <div class="tabs" role="tablist">
+      <button id="tab-details" role="tab" aria-selected="true">Details</button>
+      <button id="tab-worklog" role="tab" aria-selected="false">Work log</button>
+    </div>
+    <section id="details">Migrar los datos antiguos.</section>
+    <section id="worklog" hidden>
+      <button class="log-work" type="button">Log work</button>
+      <ul id="entries"></ul>
+    </section>
+    <dialog id="log-dialog">
+      <form method="dialog">
+        <h2>Log work</h2>
+        <label>Date started <input name="started" /></label>
+        <label>Work description <textarea name="comment"></textarea></label>
+        <label>Time spent <input name="spent" /></label>
+        <label
+          >Type
+          <select name="type">
+            <option value="">—</option>
+            <option value="dev">Development</option>
+            <option value="meeting">Meeting</option>
+          </select>
+        </label>
+        <p class="error" role="alert"></p>
+        <span class="spinner" hidden>Saving…</span>
+        <button class="save" type="button">Save</button>
+        <button class="cancel" type="button">Cancel</button>
+      </form>
+    </dialog>
+    <script>
+      const params = new URLSearchParams(location.search);
+      const mode = params.get('mode') ?? 'normal';
+      const key = `worklog:${params.get('run') ?? 'default'}`;
+      window.__fakeLog = [];
+      const entries = () => JSON.parse(localStorage.getItem(key) ?? '[]');
+      function render() {
+        document.querySelector('#entries').replaceChildren(
+          ...entries().map((entry) => {
+            const item = document.createElement('li');
+            item.innerHTML = `<span>${entry.started}</span> · <b>${entry.comment}</b> · ${entry.spent} · ${entry.type}`;
+            return item;
+          }),
+        );
+      }
+      render();
+      for (const tab of document.querySelectorAll('[role=tab]'))
+        tab.addEventListener('click', () => {
+          window.__fakeLog.push(`tab:${tab.textContent}`);
+          for (const other of document.querySelectorAll('[role=tab]'))
+            other.setAttribute('aria-selected', String(other === tab));
+          document.querySelector('#details').hidden = tab.id !== 'tab-details';
+          document.querySelector('#worklog').hidden = tab.id !== 'tab-worklog';
+        });
+      const dialog = document.querySelector('#log-dialog');
+      const form = dialog.querySelector('form');
+      document.querySelector('.log-work').addEventListener('click', () => {
+        window.__fakeLog.push('log-work');
+        form.reset();
+        dialog.querySelector('.error').textContent = '';
+        // Opens a moment later, like an app that loads the form.
+        setTimeout(() => dialog.showModal(), 300);
+      });
+      dialog.querySelector('.cancel').addEventListener('click', () => dialog.close());
+      dialog.querySelector('.save').addEventListener('click', () => {
+        window.__fakeLog.push('save');
+        const value = Object.fromEntries(new FormData(form));
+        if (mode === 'invalid' || !/^(\d+h)?( ?\d+m)?$/.test(value.spent) || !value.spent) {
+          dialog.querySelector('.error').textContent = 'Time spent is not valid.';
+          return;
+        }
+        const button = dialog.querySelector('.save');
+        button.disabled = true;
+        dialog.querySelector('.spinner').hidden = false;
+        setTimeout(
+          () => {
+            localStorage.setItem(key, JSON.stringify([...entries(), value]));
+            render();
+            button.disabled = false;
+            dialog.querySelector('.spinner').hidden = true;
+            dialog.close();
+          },
+          mode === 'slow' ? 3000 : 300,
+        );
+      });
+    </script>
+  </body>
+</html>

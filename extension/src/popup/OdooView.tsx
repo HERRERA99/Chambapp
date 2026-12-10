@@ -34,6 +34,74 @@ async function teach(tabId: number, origin: string) {
   window.close();
 }
 
+/** Opens the imputation recorder on the tab, the same way as the field picker. */
+async function teachImputation(tabId: number, origin: string) {
+  const asking = chrome.permissions.request({ origins: [originPattern(origin)] });
+  void ask({ type: 'recorder-pending', tabId }).catch(() => undefined);
+  const granted = await asking;
+  if (!granted) throw new Error('Sin el permiso Chambapp no puede imputar en esta web.');
+  await ask({ type: 'recorder-start', tabId });
+  window.close();
+}
+
+/**
+ * "Enseñar a Chambapp a imputar aquí": records, on a task page, the clicks and fields
+ * that log time in that app, so the send queue can replay them for any app.
+ */
+function ImputeCard({
+  tab,
+  name,
+  taught,
+  onRemoved,
+}: {
+  tab: chrome.tabs.Tab;
+  name: string;
+  taught: boolean;
+  onRemoved: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const origin = webOrigin(tab.url);
+  if (!origin || tab.id === undefined) return null;
+  const run = (job: () => Promise<unknown>) => {
+    setBusy(true);
+    setError('');
+    job().then(
+      () => setBusy(false),
+      (cause: unknown) => {
+        setError(errorMessage(cause));
+        setBusy(false);
+      },
+    );
+  };
+  const start = () => run(() => teachImputation(tab.id!, origin));
+  const remove = () =>
+    run(async () => {
+      await ask({ type: 'recipe-remove', origin });
+      onRemoved();
+    });
+  return (
+    <div className="stack stack--tight">
+      {taught ? (
+        <p className="muted">Chambapp imputa en {name} con los pasos que le enseñaste.</p>
+      ) : null}
+      <Button variant="ghost" icon="generate" disabled={busy} onClick={start}>
+        {taught
+          ? 'Volver a enseñar cómo imputar aquí'
+          : name === 'Odoo'
+            ? '¿Falla la imputación? Enséñale a imputar aquí'
+            : `Enseñar a Chambapp a imputar en ${name}`}
+      </Button>
+      {taught ? (
+        <Button variant="ghost" icon="close" disabled={busy} onClick={remove}>
+          Olvidar los pasos de imputación
+        </Button>
+      ) : null}
+      <ErrorText>{error}</ErrorText>
+    </div>
+  );
+}
+
 /** "Enseñar a Chambapp a leer esta página": the entry to the field picker. */
 function TeachCard({
   tab,
@@ -98,7 +166,7 @@ const statusLabel: Record<QueueView['status'], { text: string; tone: string }> =
   processing: { text: 'Enviando', tone: 'badge--accent' },
   success: { text: 'Imputado', tone: 'badge--success' },
   error: { text: 'Error', tone: 'badge--danger' },
-  uncertain: { text: 'Revisa Odoo', tone: 'badge--warning' },
+  uncertain: { text: 'Revisa la línea', tone: 'badge--warning' },
   'sent-unmarked': { text: 'Sin marcar', tone: 'badge--warning' },
 };
 
@@ -470,6 +538,14 @@ export function OdooView({ state, tab }: { state: ExtensionState; tab: chrome.ta
         />
       ) : null}
       {tab ? <TeachCard tab={tab} configured={configured} detected={!!context?.detected} /> : null}
+      {tab && configured && context?.detected ? (
+        <ImputeCard
+          tab={tab}
+          name={configured}
+          taught={!!state.taskSites.find((site) => site.origin === pageOrigin)?.imputation}
+          onRemoved={() => setVersion((value) => value + 1)}
+        />
+      ) : null}
       {!context?.detected && !pageOrigin ? (
         <Notice icon="external" title="Abre una tarea">
           <p>
@@ -479,7 +555,7 @@ export function OdooView({ state, tab }: { state: ExtensionState; tab: chrome.ta
         </Notice>
       ) : null}
       <div className="section-title">
-        <p className="eyebrow">Envíos a Odoo</p>
+        <p className="eyebrow">Envíos de horas</p>
       </div>
       {odooReady ? null : (
         <Notice icon="settings" title="Configura tu Odoo">
