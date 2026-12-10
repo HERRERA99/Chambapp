@@ -614,8 +614,14 @@ async function runAttempt(item: QueueItem): Promise<void> {
       // The description, one more time on the task page than before saving.
       const [counted] = await chrome.scripting.executeScript({
         target: { tabId, frameIds: [0] },
-        func: (taskKey: string, page: TaskSite['page'], descripcion: string, deadline: number) =>
-          globalThis.__chambappImpute?.count(taskKey, page, descripcion, deadline) ?? null,
+        // executeScript waits for the returned promise; awaited here so that is explicit.
+        func: async (
+          taskKey: string,
+          page: TaskSite['page'],
+          descripcion: string,
+          deadline: number,
+        ) =>
+          (await globalThis.__chambappImpute?.count(taskKey, page, descripcion, deadline)) ?? null,
         args: [target.taskKey, target.site.page, item.request.descripcion, verifyDeadline],
       });
       releaseFocus();
