@@ -9,6 +9,7 @@
 | [guia-de-uso.md](guia-de-uso.md)           | Cada pantalla, cómo se cuenta el tiempo, la extensión y la privacidad.         |
 | [../docker/README.md](../docker/README.md) | Chambapp local (Docker): instalar, actualizar, copias y problemas frecuentes.  |
 | [extension.md](extension.md)               | Extensión de navegador: instalar, compilar, empaquetar, firmar y publicar.     |
+| [fichaje-hera.md](fichaje-hera.md)         | Cómo la extensión recoge los fichajes de Hera y qué habría que generalizar.    |
 | [copilot-mcp.md](copilot-mcp.md)           | Conectar GitHub Copilot (u otro cliente MCP) a Chambapp local.                 |
 | [datos-locales.md](datos-locales.md)       | Modo «Guardar en este navegador» (IndexedDB cifrado) de la edición en la nube. |
 

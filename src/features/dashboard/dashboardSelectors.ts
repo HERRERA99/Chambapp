@@ -1,17 +1,39 @@
 import { DateTime } from 'luxon';
 import type { WorkspaceData } from '../../domain/models.ts';
 import { mondayForDate } from '../../domain/time.ts';
-import { buildWeekOverview } from '../week/weekOverview.model.ts';
+import { buildWeekOverview, imputationTone } from '../week/weekOverview.model.ts';
+import { readImputationThresholds } from '../../domain/imputationThresholds.ts';
 
 const percentFormat = new Intl.NumberFormat('es', { maximumFractionDigits: 1 });
 const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
 
+/**
+ * When the workday is expected to end. Only an estimate: the day's target (Ajustes →
+ * Jornada laboral, one per weekday) minus what is already clocked, counted from now.
+ * - `estimated`: clocked in now; `at` is now plus what is left.
+ * - `paused`: clocked out after some work; `at` assumes clocking in again right now.
+ * - `not-started`: nothing clocked today; `at` assumes clocking in right now.
+ * - `done`: the target is already reached; `at` is the actual or current exit.
+ * - `past`: another day already over; `at` is its last clock-out.
+ * - `none`: no target and nothing to show (a free day, a future day).
+ */
+export type DashboardExit = {
+  kind: 'estimated' | 'paused' | 'not-started' | 'done' | 'past' | 'none';
+  at: string | null;
+  targetSeconds: number;
+  remainingSeconds: number;
+};
+
 type DashboardToday = {
   workedSeconds: number;
   imputedSeconds: number;
+  /** Running task time of the day, not yet consolidated into a part. */
+  liveSeconds: number;
+  /** Imputed (closed parts plus the running task) over clocked time. */
   imputedPercent: number | null;
   tone: 'success' | 'warning' | 'danger' | null;
   provisional: boolean;
+  exit: DashboardExit;
 };
 
 type DashboardAlert = {
@@ -52,6 +74,8 @@ export function dashboardSummary(
   today: string,
   now = new Date().toISOString(),
   selectedDate: string = today,
+  /** Seconds of the task running right now, if it belongs to the selected day. */
+  liveSeconds = 0,
 ): {
   today: DashboardToday;
   alerts: DashboardAlert[];
@@ -59,12 +83,32 @@ export function dashboardSummary(
   const date = parseDashboardDate(selectedDate, today);
   const overview = buildWeekOverview(data, mondayForDate(date), today, now);
   const current = overview.days.find((day) => day.date === date);
+  const report = overview.reportDays.find((day) => day.date === date);
+  const workedSeconds = current?.workedSeconds ?? report?.workedSeconds ?? 0;
+  const imputedSeconds = current?.imputedSeconds ?? 0;
+  const live = Math.max(0, liveSeconds);
+  const imputedPercent = workedSeconds > 0 ? ((imputedSeconds + live) * 100) / workedSeconds : null;
+  // Before today's workday row exists, its target is the weekday's from the schedule.
+  const targetSeconds = report
+    ? report.jornada
+      ? report.targetSeconds
+      : Math.max(0, report.plannedTargetSeconds - report.personalSeconds)
+    : 0;
   const todaySummary: DashboardToday = {
-    workedSeconds: current?.workedSeconds ?? 0,
-    imputedSeconds: current?.imputedSeconds ?? 0,
-    imputedPercent: current?.imputedPercent ?? null,
-    tone: current?.tone ?? null,
+    workedSeconds,
+    imputedSeconds,
+    liveSeconds: live,
+    imputedPercent,
+    tone: imputationTone(imputedPercent, readImputationThresholds(data.profile.preferencias)),
     provisional: current?.provisional ?? false,
+    exit: estimateExit({
+      date,
+      today,
+      now,
+      targetSeconds,
+      workedSeconds,
+      attendance: current?.attendance ?? [],
+    }),
   };
 
   if (date !== today) {
@@ -120,4 +164,43 @@ export function dashboardSummary(
   }
 
   return { today: todaySummary, alerts };
+}
+
+/** See {@link DashboardExit}. */
+export function estimateExit({
+  date,
+  today,
+  now,
+  targetSeconds,
+  workedSeconds,
+  attendance,
+}: {
+  date: string;
+  today: string;
+  now: string;
+  targetSeconds: number;
+  workedSeconds: number;
+  attendance: { end: string | null; provisional: boolean }[];
+}): DashboardExit {
+  const remainingSeconds = Math.max(0, targetSeconds - workedSeconds);
+  const base = { targetSeconds, remainingSeconds };
+  const nowMs = Date.parse(now);
+  const after = (seconds: number) => new Date(nowMs + Math.round(seconds) * 1000).toISOString();
+  const clockedIn = attendance.some((record) => record.provisional);
+  const lastEnd = attendance.reduce<string | null>(
+    (latest, record) => (record.end && (!latest || record.end > latest) ? record.end : latest),
+    null,
+  );
+  if (date < today)
+    return lastEnd ? { kind: 'past', at: lastEnd, ...base } : { kind: 'none', at: null, ...base };
+  if (date > today || targetSeconds <= 0) return { kind: 'none', at: null, ...base };
+  if (!attendance.length) return { kind: 'not-started', at: after(targetSeconds), ...base };
+  if (workedSeconds >= targetSeconds)
+    return {
+      kind: 'done',
+      // Clocked in: when the target was reached; otherwise the last clock-out.
+      at: clockedIn ? after(targetSeconds - workedSeconds) : lastEnd,
+      ...base,
+    };
+  return { kind: clockedIn ? 'estimated' : 'paused', at: after(remainingSeconds), ...base };
 }
