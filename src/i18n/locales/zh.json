@@ -1684,7 +1684,6 @@
   "Página {{0}} de {{1}}": "第 {{0}} 页，共 {{1}} 页",
   "Pídele algo. Por ejemplo:": "向它提个问题。例如：",
   "Pídeselo con tus palabras": "用你自己的话来说",
-  "Quedan {{0}} de {{1}}": "剩余 {{0}}（共 {{1}}）",
   "Quitar el campo {{0}}": "移除字段 {{0}}",
   "Quitar la resta {{0}}": "移除减项 {{0}}",
   "Quitar {{0}}": "移除 {{0}}",
@@ -2378,5 +2377,10 @@
   "Último cambio": "上次更改",
   "Último fichaje del día": "当天最后一次打卡",
   "Último fin: {{0}} · {{1}}": "上次结束：{{0}} · {{1}}",
-  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ 移动 · Enter 执行 · Esc 关闭"
+  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ 移动 · Enter 执行 · Esc 关闭",
+  "Faltaron {{0}} de {{1}}": "{{1}} 中还差 {{0}}",
+  "Te quedan {{0}} por fichar de {{1}}": "{{1}} 中还需打卡 {{0}}",
+  "Jornada de {{0}} completa · {{1}} de más": "{{0}} 工作日已完成 · 多出 {{1}}",
+  "Jornada de {{0}} completa": "{{0}} 工作日已完成",
+  "Si sigues fichado · jornada de {{0}}": "如果保持打卡 · {{0}} 工作日"
 }

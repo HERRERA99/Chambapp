@@ -24,8 +24,14 @@ export type DashboardExit = {
   remainingSeconds: number;
 };
 
-type DashboardToday = {
+export type DashboardToday = {
   workedSeconds: number;
+  /** The day's workday target (0 when there is none). */
+  targetSeconds: number;
+  /** Still to clock to reach the target (0 once reached). */
+  remainingSeconds: number;
+  /** Clocked beyond the target. */
+  extraSeconds: number;
   imputedSeconds: number;
   /** Running task time of the day, not yet consolidated into a part. */
   liveSeconds: number;
@@ -96,6 +102,9 @@ export function dashboardSummary(
     : 0;
   const todaySummary: DashboardToday = {
     workedSeconds,
+    targetSeconds,
+    remainingSeconds: Math.max(0, targetSeconds - workedSeconds),
+    extraSeconds: targetSeconds > 0 ? Math.max(0, workedSeconds - targetSeconds) : 0,
     imputedSeconds,
     liveSeconds: live,
     imputedPercent,

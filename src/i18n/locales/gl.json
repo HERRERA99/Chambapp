@@ -1684,7 +1684,6 @@
   "Página {{0}} de {{1}}": "Páxina {{0}} de {{1}}",
   "Pídele algo. Por ejemplo:": "Pídelle algo. Por exemplo:",
   "Pídeselo con tus palabras": "Pídello coas túas palabras",
-  "Quedan {{0}} de {{1}}": "Quedan {{0}} de {{1}}",
   "Quitar el campo {{0}}": "Quitar o campo {{0}}",
   "Quitar la resta {{0}}": "Quitar a resta {{0}}",
   "Quitar {{0}}": "Quitar {{0}}",
@@ -2378,5 +2377,10 @@
   "Último cambio": "Último cambio",
   "Último fichaje del día": "Última fichaxe do día",
   "Último fin: {{0}} · {{1}}": "Último fin: {{0}} · {{1}}",
-  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ para moverte · Enter para executar · Esc para pechar"
+  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ para moverte · Enter para executar · Esc para pechar",
+  "Faltaron {{0}} de {{1}}": "Faltaron {{0}} de {{1}}",
+  "Te quedan {{0}} por fichar de {{1}}": "Quédanche {{0}} por fichar de {{1}}",
+  "Jornada de {{0}} completa · {{1}} de más": "Xornada de {{0}} completa · {{1}} de máis",
+  "Jornada de {{0}} completa": "Xornada de {{0}} completa",
+  "Si sigues fichado · jornada de {{0}}": "Se segues fichado · xornada de {{0}}"
 }

@@ -20,7 +20,7 @@ import { OdooEntryStatus } from '../time-entries/components/OdooEntryStatus';
 import { TimerDisplay } from '../tracker/TimerDisplay';
 import { useTracker } from '../tracker/useTracker';
 import { useWorkspace } from '../workspace/useWorkspace';
-import type { DashboardExit } from './dashboardSelectors';
+import type { DashboardExit, DashboardToday } from './dashboardSelectors';
 import {
   dashboardSummary,
   formatDashboardPercent,
@@ -37,6 +37,48 @@ function hoursMinutes(seconds: number) {
   return formatHoursMinutes(Math.floor(seconds / 60));
 }
 
+/** The first card: what is clocked and what is left to clock for the day's target. */
+function clockedStat(
+  day: Pick<
+    DashboardToday,
+    'workedSeconds' | 'targetSeconds' | 'remainingSeconds' | 'extraSeconds' | 'provisional'
+  >,
+  past: boolean,
+) {
+  const base = {
+    label: tx('Fichado'),
+    value: hoursMinutes(day.workedSeconds),
+    icon: 'clock' as const,
+  };
+  const target = hoursMinutes(day.targetSeconds);
+  if (!day.targetSeconds)
+    return {
+      ...base,
+      detail: day.provisional ? tx('Provisional: jornada abierta') : tx('Entradas y salidas'),
+    };
+  if (day.remainingSeconds > 0)
+    return {
+      ...base,
+      detail: past
+        ? tx('Faltaron {{0}} de {{1}}', { 0: hoursMinutes(day.remainingSeconds), 1: target })
+        : tx('Te quedan {{0}} por fichar de {{1}}', {
+            0: hoursMinutes(day.remainingSeconds),
+            1: target,
+          }),
+    };
+  return {
+    ...base,
+    detail:
+      day.extraSeconds >= 60
+        ? tx('Jornada de {{0}} completa · {{1}} de más', {
+            0: target,
+            1: hoursMinutes(day.extraSeconds),
+          })
+        : tx('Jornada de {{0}} completa', { 0: target }),
+    tone: 'success' as const,
+  };
+}
+
 /** The fourth card: when the workday is expected to end (see estimateExit). */
 function exitStat(exit: DashboardExit, zone: string) {
   const at = exit.at ? formatTime(exit.at, zone) : '—';
@@ -47,7 +89,7 @@ function exitStat(exit: DashboardExit, zone: string) {
       return {
         ...base,
         value: at,
-        detail: tx('Quedan {{0}} de {{1}}', { 0: hoursMinutes(exit.remainingSeconds), 1: target }),
+        detail: tx('Si sigues fichado · jornada de {{0}}', { 0: target }),
       };
     case 'paused':
       return {
@@ -204,14 +246,7 @@ export default function DashboardPage() {
       </Panel>
       <StatGrid
         stats={[
-          {
-            label: tx('Fichado'),
-            value: hoursMinutes(daySummary.workedSeconds),
-            detail: daySummary.provisional
-              ? tx('Provisional: jornada abierta')
-              : tx('Entradas y salidas'),
-            icon: 'clock',
-          },
+          clockedStat(daySummary, selectedDate < today),
           {
             label: tx('Imputado'),
             value: hoursMinutes(daySummary.imputedSeconds),

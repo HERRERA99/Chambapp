@@ -1684,7 +1684,6 @@
   "Página {{0}} de {{1}}": "Page {{0}} sur {{1}}",
   "Pídele algo. Por ejemplo:": "Demandez-lui quelque chose. Par exemple :",
   "Pídeselo con tus palabras": "Demandez-le avec vos mots",
-  "Quedan {{0}} de {{1}}": "Reste {{0}} sur {{1}}",
   "Quitar el campo {{0}}": "Retirer le champ {{0}}",
   "Quitar la resta {{0}}": "Retirer la soustraction {{0}}",
   "Quitar {{0}}": "Retirer {{0}}",
@@ -2378,5 +2377,10 @@
   "Último cambio": "Dernière modification",
   "Último fichaje del día": "Dernier pointage du jour",
   "Último fin: {{0}} · {{1}}": "Dernière fin : {{0}} · {{1}}",
-  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ pour naviguer · Entrée pour exécuter · Échap pour fermer"
+  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ pour naviguer · Entrée pour exécuter · Échap pour fermer",
+  "Faltaron {{0}} de {{1}}": "Il a manqué {{0}} sur {{1}}",
+  "Te quedan {{0}} por fichar de {{1}}": "Il te reste {{0}} à pointer sur {{1}}",
+  "Jornada de {{0}} completa · {{1}} de más": "Journée de {{0}} complète · {{1}} en plus",
+  "Jornada de {{0}} completa": "Journée de {{0}} complète",
+  "Si sigues fichado · jornada de {{0}}": "Si tu restes pointé · journée de {{0}}"
 }
