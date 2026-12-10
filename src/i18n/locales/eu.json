@@ -1684,7 +1684,6 @@
   "Página {{0}} de {{1}}": "{{1}}(e)tik {{0}}. orria",
   "Pídele algo. Por ejemplo:": "Eskatu zerbait. Adibidez:",
   "Pídeselo con tus palabras": "Eskatu zure hitzekin",
-  "Quedan {{0}} de {{1}}": "{{0}} falta dira ({{1}})",
   "Quitar el campo {{0}}": "Kendu {{0}} eremua",
   "Quitar la resta {{0}}": "Kendu {{0}}. kenketa",
   "Quitar {{0}}": "Kendu {{0}}",
@@ -2378,5 +2377,10 @@
   "Último cambio": "Azken aldaketa",
   "Último fichaje del día": "Eguneko azken fitxaketa",
   "Último fin: {{0}} · {{1}}": "Azken amaiera: {{0}} · {{1}}",
-  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ mugitzeko · Enter exekutatzeko · Esc ixteko"
+  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ mugitzeko · Enter exekutatzeko · Esc ixteko",
+  "Faltaron {{0}} de {{1}}": "{{1}}-tik {{0}} falta izan ziren",
+  "Te quedan {{0}} por fichar de {{1}}": "{{1}}-tik {{0}} geratzen zaizkizu fitxatzeko",
+  "Jornada de {{0}} completa · {{1}} de más": "{{0}}-ko lanaldia osatuta · {{1}} gehiago",
+  "Jornada de {{0}} completa": "{{0}}-ko lanaldia osatuta",
+  "Si sigues fichado · jornada de {{0}}": "Fitxatuta jarraitzen baduzu · {{0}}-ko lanaldia"
 }

@@ -1684,7 +1684,6 @@
   "Página {{0}} de {{1}}": "Page {{0}} of {{1}}",
   "Pídele algo. Por ejemplo:": "Ask it something. For example:",
   "Pídeselo con tus palabras": "Ask in your own words",
-  "Quedan {{0}} de {{1}}": "{{0}} left of {{1}}",
   "Quitar el campo {{0}}": "Remove field {{0}}",
   "Quitar la resta {{0}}": "Remove subtraction {{0}}",
   "Quitar {{0}}": "Remove {{0}}",
@@ -2378,5 +2377,10 @@
   "Último cambio": "Last change",
   "Último fichaje del día": "Last clock-out of the day",
   "Último fin: {{0}} · {{1}}": "Last end: {{0}} · {{1}}",
-  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ to move · Enter to run · Esc to close"
+  "↑ ↓ para moverte · Enter para ejecutar · Esc para cerrar": "↑ ↓ to move · Enter to run · Esc to close",
+  "Faltaron {{0}} de {{1}}": "{{0}} short of {{1}}",
+  "Te quedan {{0}} por fichar de {{1}}": "{{0}} left to clock of {{1}}",
+  "Jornada de {{0}} completa · {{1}} de más": "{{0}} workday complete · {{1}} extra",
+  "Jornada de {{0}} completa": "{{0}} workday complete",
+  "Si sigues fichado · jornada de {{0}}": "If you stay clocked in · {{0}} workday"
 }

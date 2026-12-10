@@ -44,11 +44,14 @@ function sessionFor(fecha: string, seconds: number): Attendance {
   return { id: inicio_en, inicio_en, fin_en, eliminado_en: null } as Attendance;
 }
 
-/** The fields these tests check (the exit estimate and live time have their own). */
+/** The fields these tests check (the exit estimate, live time and target have their own). */
 function core(today: Record<string, unknown>) {
   const rest = { ...today };
   delete rest.exit;
   delete rest.liveSeconds;
+  delete rest.targetSeconds;
+  delete rest.remainingSeconds;
+  delete rest.extraSeconds;
   return rest;
 }
 
@@ -271,7 +274,21 @@ test('uses the weekday target from the schedule before the workday row exists', 
     },
   ];
   data.days = [{ configuracion_id: 'c', dia_semana: 5, minutos_objetivo: 6 * 60 }];
-  const exit = dashboardSummary(data, today, now, today).today.exit;
-  assert.equal(exit.targetSeconds, 6 * 3600);
-  assert.equal(exit.remainingSeconds, 4 * 3600);
+  const day = dashboardSummary(data, today, now, today).today;
+  assert.equal(day.exit.targetSeconds, 6 * 3600);
+  assert.equal(day.exit.remainingSeconds, 4 * 3600);
+  // The clocked card: clocked, still to clock and nothing extra yet.
+  assert.equal(day.workedSeconds, 2 * 3600);
+  assert.equal(day.targetSeconds, 6 * 3600);
+  assert.equal(day.remainingSeconds, 4 * 3600);
+  assert.equal(day.extraSeconds, 0);
+  data.fichajes = [sessionFor(today, 7 * 3600)];
+  const over = dashboardSummary(data, today, now, today).today;
+  assert.equal(over.remainingSeconds, 0);
+  assert.equal(over.extraSeconds, 3600);
+  data.days = [{ configuracion_id: 'c', dia_semana: 5, minutos_objetivo: 0 }];
+  const free = dashboardSummary(data, today, now, today).today;
+  assert.equal(free.targetSeconds, 0);
+  assert.equal(free.remainingSeconds, 0);
+  assert.equal(free.extraSeconds, 0);
 });

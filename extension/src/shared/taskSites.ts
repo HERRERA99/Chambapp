@@ -2,6 +2,8 @@
 // The user clicks each value on a task page (content/field-picker.ts); what is kept per
 // site is where each value is on the page and what the address of a task page looks like.
 // Pure functions only: the worker, the detector and the tests share them.
+import { parseImputeRecipe } from './imputeRecipe.ts';
+import type { ImputeRecipe } from './imputeRecipe.ts';
 
 /** Values the extension can read from a task page, in the order the picker asks for them. */
 export const FIELD_KEYS = ['title', 'project', 'code', 'hours', 'description'] as const;
@@ -38,6 +40,8 @@ export type TaskSite = {
   name: string;
   page: PagePattern;
   fields: Partial<Record<FieldKey, FieldPick>>;
+  /** How to log a timesheet line on a task page, when the user taught it. */
+  imputation?: ImputeRecipe;
   updatedAt: number;
 };
 
@@ -182,11 +186,13 @@ export function parseTaskSite(value: unknown): TaskSite | null {
     typeof site.name === 'string' && site.name.trim()
       ? Array.from(site.name.replace(/\s+/g, ' ').trim()).slice(0, 40).join('')
       : siteNameFromOrigin(origin);
+  const imputation = parseImputeRecipe(site.imputation);
   return {
     origin,
     name,
     page: { path: page.path, hash: page.hash, query: page.query },
     fields,
+    ...(imputation ? { imputation } : {}),
     updatedAt: typeof site.updatedAt === 'number' ? site.updatedAt : 0,
   };
 }

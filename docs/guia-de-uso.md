@@ -108,6 +108,7 @@ Funciona en Chrome, Edge y Firefox (140 o superior), con la nube o con Chambapp 
 
 - **Tareas de cualquier web**: en Jira o cualquier otra app, pulsa **Enseñar a Chambapp a leer esta página**, haz clic en cada dato de la tarea y acepta; desde entonces el icono muestra «+» en sus tareas. Si un día la web cambia, se repite igual (ver [extension.md](extension.md#otras-apps-de-tareas-jira-odoo-o-cualquier-web)).
 - **Odoo**: importa la tarea que tienes abierta en Odoo y envía los partes desde Semana. Crea la línea de horas en la propia web de Odoo, con tu sesión y sin API, comprueba que se guardó y la marca como imputada.
+- **Imputar en cualquier app**: en una tarea de Jira u otra web, pulsa **Enseñar a Chambapp a imputar en …** y haz una vez lo que harías a mano para apuntar horas (clics, fecha, descripción, horas y Guardar, que no se pulsa mientras grabas). Desde entonces los partes de esas tareas se envían desde Semana como los de Odoo (ver [extension.md](extension.md#enseñar-a-imputar-horas-en-cualquier-app)).
 - **Hera**: añade tu último fichaje con un clic o **recupera los fichajes de una semana**: eliges la semana con las flechas y añade todos sus fichajes disponibles sin duplicar los que ya tienes. Lee también las solicitudes de cambio pendientes.
 - **Contraseñas**: desbloquea la bóveda, sugiere las de la web actual y las rellena.
 

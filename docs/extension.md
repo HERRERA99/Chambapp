@@ -106,7 +106,23 @@ La extensión puede importar tareas de cualquier web, no solo de Odoo. Abre una 
 - Qué se guarda (`extension/src/shared/taskSites.ts`, en `chrome.storage.local`): por web, un selector CSS de cada dato hecho con sus atributos más estables (`id`, `name`, `data-testid`, `aria-label`…) y la etiqueta que tiene al lado («Proyecto», «Assignee»…), más la forma de la dirección de una tarea (`/browse/*`, `?selectedIssue=*`). Si la web cambia su HTML y el selector deja de encontrar el dato, se busca junto a su etiqueta. Si aun así algo deja de leerse, basta con repetir el proceso: no hace falta una versión nueva de la extensión.
 - En **tu Odoo** el mismo botón aparece como «¿Algún dato sale mal? Elegirlos en la página»: los datos elegidos tienen prioridad sobre la detección automática y, si Odoo cambia tanto que el formulario no se reconoce, se usan solos en las direcciones de tareas.
 - Un código que no es un ID de Odoo (`ABC-123`) se guarda al principio del nombre: «[ABC-123] Título». Las horas admiten `2:30`, `2,5`, `2 h`, `150 min` y `3h 30m`.
-- Las webs configuradas se ven, y se pueden olvidar (se retira su permiso), en Ajustes → **Tus apps de tareas**. El envío de partes sigue siendo solo para Odoo.
+- Las webs configuradas se ven, y se pueden olvidar (se retira su permiso), en Ajustes → **Tus apps de tareas**.
+
+### Enseñar a imputar horas en cualquier app
+
+Igual que con los datos de la tarea, se le puede enseñar a Chambapp **cómo se apuntan horas** en una web (Jira, Redmine, un Odoo que la automatización ya no entiende…). Abre una tarea de esa web, pulsa el icono → **Enseñar a Chambapp a imputar en …** (en Odoo: «¿Falla la imputación? Enséñale a imputar aquí»). Aparece un recuadro guiado y haces lo mismo que harías a mano, diciendo en cada paso qué vas a hacer:
+
+1. **Hacer clic** en algo (la pestaña «Work log», el botón «Log work»…): Chambapp lo pulsa de verdad para que veas el siguiente paso.
+2. **Escribir la fecha**, **la descripción** o **las horas**: haces clic en el campo y eliges el formato que usa la app (fecha `dd/mm/aaaa`, `mm/dd/aaaa` o `aaaa-mm-dd`; horas `02:30`, `2.5`, `2,5`, `150` o `2h 30m`). Se escribe un valor de ejemplo.
+3. **Elegir una opción** de una lista (tipo de trabajo, actividad…), siempre la misma.
+4. **Guardar**: haces clic en el botón que guarda. Chambapp **no lo pulsa** mientras graba, así que no se crea nada.
+
+Con **Deshacer** se quita el último paso. Al final, **Guardar la receta**. Para cambiarla basta con volver a enseñarla, y con **Olvidar los pasos de imputación** se borra (Odoo vuelve a su automatización de siempre).
+
+- Qué se guarda (`extension/src/shared/imputeRecipe.ts`, dentro de la web en `chrome.storage.local`): la lista de pasos (máximo 20), cada uno con un selector CSS del elemento, su texto («Log work») y la etiqueta del campo («Time spent»), más los formatos de fecha y horas. Una receta válida escribe al menos la descripción y las horas y termina en un único **Guardar**.
+- Al enviar desde Semana, la cola usa la receta si la tarea es de una web que la tiene (incluido Odoo: la receta tiene prioridad). Si no, Odoo usa la automatización de siempre, y otras webs dan el error «Chambapp aún no sabe imputar horas en …».
+- `content/impute-runner.ts` repite los pasos en una ventana de la extensión. Busca cada elemento por su selector y, si ya no existe, por su texto o por su etiqueta. Espera a que la página deje de cambiar tras cada paso y vuelve a escribir los valores que la app haya reiniciado. Pide la misma confirmación al worker antes de pulsar Guardar, y da por guardado el parte cuando el formulario se cierra o se vacía. Un mensaje de error de la app (`role="alert"`, campo `aria-invalid`) hace fallar el envío con ese mensaje.
+- **Verificación**: antes de rellenar se cuenta cuántas veces aparece la descripción en la página, incluido el texto oculto en pestañas no visibles. Tras guardar se recarga la tarea y se vuelve a contar. Si hay exactamente una más, el parte queda como imputado. Si la línea no se ve en la página de la tarea (por ejemplo, porque la app solo la muestra en otra pantalla), el envío queda en «Revisa Odoo» («Revisa la línea» en la extensión), para que lo compruebes en la app antes de decidir.
 
 ## Cómo probarla
 
@@ -120,7 +136,7 @@ Los tests `tests/extension*.test.ts` cubren el protocolo app↔extensión, la co
 
 ### Prueba en navegador con un Odoo falso
 
-`tools/ext-smoke/odoo-task.html` imita la ficha de una tarea de Odoo (modos normal, lento, rechazado, campo inválido y paginado). `tools/ext-smoke/run.mjs` carga la extensión en Edge, ejecuta el envío contra cada modo, compara los clics con la extensión de referencia (`tools/ext-smoke/reference-extension`), comprueba la detección, el recuento paginado y el autocompletado:
+`tools/ext-smoke/odoo-task.html` imita la ficha de una tarea de Odoo (modos normal, lento, rechazado, campo inválido, paginado y con propuesta IA). `tools/ext-smoke/generic-task.html` imita una app de incidencias con la pestaña «Work log» oculta y un diálogo «Log work», para reproducir una receta de imputación (normal, lenta y rechazada) y abrir el grabador. `tools/ext-smoke/run.mjs` carga la extensión en Edge, ejecuta el envío contra cada modo, compara los clics con la extensión de referencia (`tools/ext-smoke/reference-extension`), comprueba la detección, el recuento paginado y el autocompletado:
 
 ```bash
 npm i --no-save playwright-core

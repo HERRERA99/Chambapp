@@ -79,6 +79,8 @@ const contentScripts = [
   'task-detect',
   'field-picker',
   'odoo-timesheet',
+  'impute-recorder',
+  'impute-runner',
   'autofill-page',
 ].map((name) =>
   build({

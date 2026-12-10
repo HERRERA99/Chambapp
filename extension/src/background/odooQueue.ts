@@ -23,7 +23,11 @@ import type { AttemptConfig, DateFormat, ScriptMessage } from '../shared/automat
 import { onAttemptDisconnect, onScriptMessage } from './attemptMessages';
 import type { Attempt, AttemptResult } from './attemptMessages';
 import type { QueueView } from '../shared/messages';
-import { getSettings, hasOdooPermission } from './settings';
+import { getSettings, hasOdooPermission, taskSiteFor } from './settings';
+import { matchesPage, taskPageKey } from '../shared/taskSites';
+import type { TaskSite } from '../shared/taskSites';
+import type { ImputeRecipe } from '../shared/imputeRecipe';
+import type { RecipeAttemptConfig } from '../shared/imputeAttempt';
 import { command, currentSession, message, requireSession } from './supabase';
 import { itemAccount } from '../shared/backend';
 import { loadEntryRows, loadTaskAndProject } from './workspace';
@@ -140,6 +144,65 @@ export function forgetOtherAccounts(account: string) {
   });
 }
 
+// ---------------------------------------------------------------- where a line goes
+
+/**
+ * How a task's line is logged: on the configured Odoo with the built-in automation, or on
+ * any app (Odoo included) the user taught with a recipe. A recipe wins: it was recorded
+ * on purpose, often because the built-in automation stopped matching that Odoo.
+ */
+type SendTarget =
+  | { kind: 'odoo'; origin: string; name: string; recordId: number; dateFormat: DateFormat }
+  | {
+      kind: 'recipe';
+      origin: string;
+      name: string;
+      site: TaskSite;
+      recipe: ImputeRecipe;
+      taskKey: string;
+    };
+
+async function sendTarget(url: string): Promise<SendTarget> {
+  let origin: string;
+  try {
+    origin = new URL(url).origin;
+  } catch {
+    throw new Error('El enlace de la tarea no es válido.');
+  }
+  const { odooOrigin, odooDateFormat } = await getSettings();
+  const site = await taskSiteFor(origin);
+  const taskKey = site ? taskPageKey(site.page, url) : null;
+  if (site?.imputation && taskKey && matchesPage(site.page, url)) {
+    if (!(await hasOdooPermission(origin)))
+      throw new Error(
+        `Falta el permiso para ${site.name}: revísalo en los ajustes de la extensión.`,
+      );
+    return { kind: 'recipe', origin, name: site.name, site, recipe: site.imputation, taskKey };
+  }
+  if (!odooOrigin || !sameOrigin(url, odooOrigin))
+    throw new Error(
+      site
+        ? `Chambapp aún no sabe imputar horas en ${site.name}. Abre una tarea de ${site.name}, pulsa el icono de Chambapp y «Enseñar a Chambapp a imputar aquí».`
+        : odooOrigin
+          ? `La tarea no pertenece al Odoo configurado (${odooOrigin}) ni a una app en la que Chambapp sepa imputar.`
+          : 'Configura la dirección de Odoo en los ajustes de la extensión.',
+    );
+  if (!(await hasOdooPermission(odooOrigin)))
+    throw new Error(
+      'Falta el permiso para acceder a tu Odoo: revísalo en los ajustes de la extensión.',
+    );
+  const record = parseOdooTaskUrl(url, { assumeTask: true });
+  if (!record || record.origin !== odooOrigin)
+    throw new Error('No se reconoce la tarea en el enlace de Odoo de esta tarea.');
+  return {
+    kind: 'odoo',
+    origin: odooOrigin,
+    name: 'Odoo',
+    recordId: record.recordId,
+    dateFormat: odooDateFormat,
+  };
+}
+
 // ---------------------------------------------------------------- requests
 
 export async function enqueue(raw: unknown): Promise<QueueItem> {
@@ -149,15 +212,7 @@ export async function enqueue(raw: unknown): Promise<QueueItem> {
   const session = await currentSession();
   if (!session || session.user.id !== request.userId)
     throw new Error('La extensión está conectada con otra cuenta. Inicia sesión con esta cuenta.');
-  const { odooOrigin } = await getSettings();
-  if (!odooOrigin)
-    throw new Error('Configura la dirección de Odoo en los ajustes de la extensión.');
-  if (!sameOrigin(request.odooUrl, odooOrigin))
-    throw new Error(`La tarea no pertenece al Odoo configurado (${odooOrigin}).`);
-  if (!(await hasOdooPermission(odooOrigin)))
-    throw new Error(
-      'Falta el permiso para acceder a tu Odoo: revísalo en los ajustes de la extensión.',
-    );
+  await sendTarget(request.odooUrl);
   const item = await withQueue((queue) => {
     // Only this account's items can match or be replaced: another installation or data
     // generation shares ids but never blocks (or is replaced by) this one.
@@ -301,7 +356,10 @@ async function cancelInTab(tabId: number | null) {
   await chrome.scripting
     .executeScript({
       target: { tabId, frameIds: [0] },
-      func: () => globalThis.__chambappOdoo?.cancel(),
+      func: () => {
+        globalThis.__chambappOdoo?.cancel();
+        globalThis.__chambappImpute?.cancel();
+      },
     })
     .catch(() => undefined);
 }
@@ -364,14 +422,14 @@ export const onWorkspaceChanged = (listener: () => void) => {
 const notifyWorkspaceChanged = () => workspaceListener?.();
 
 async function runAttempt(item: QueueItem): Promise<void> {
-  const { odooOrigin, odooDateFormat } = await getSettings();
   const fail = (error: string) => update(item.id, { status: 'error', phase: 'idle', error });
-  if (
-    !odooOrigin ||
-    !sameOrigin(item.request.odooUrl, odooOrigin) ||
-    !(await hasOdooPermission(odooOrigin))
-  )
-    return void (await fail('El Odoo configurado ha cambiado o falta su permiso.'));
+  let target: SendTarget;
+  try {
+    target = await sendTarget(item.request.odooUrl);
+  } catch (cause) {
+    return void (await fail(message(cause)));
+  }
+  const appName = target.name;
 
   // 1. Nothing is written to Odoo unless the entries are exactly as when "Enviar" was pressed.
   try {
@@ -382,26 +440,48 @@ async function runAttempt(item: QueueItem): Promise<void> {
     return void (await fail(`No se pudieron comprobar los partes: ${message(cause)}`));
   }
 
-  const record = parseOdooTaskUrl(item.request.odooUrl, { assumeTask: true });
-  if (!record || record.origin !== odooOrigin)
-    return void (await fail('No se reconoce la tarea en el enlace de Odoo de esta tarea.'));
   const attemptId = crypto.randomUUID();
-  const config: AttemptConfig = {
-    attemptId,
-    deadline: Date.now() + ATTEMPT_MS,
-    origin: odooOrigin,
-    recordId: record.recordId,
-    fecha: item.request.fecha,
-    dateFormat: odooDateFormat,
-    descripcion: item.request.descripcion,
-    horasFormato: item.request.horasFormato,
-  };
+  const deadline = Date.now() + ATTEMPT_MS;
+  const config: AttemptConfig | RecipeAttemptConfig =
+    target.kind === 'odoo'
+      ? {
+          attemptId,
+          deadline,
+          origin: target.origin,
+          recordId: target.recordId,
+          fecha: item.request.fecha,
+          dateFormat: target.dateFormat,
+          descripcion: item.request.descripcion,
+          horasFormato: item.request.horasFormato,
+        }
+      : {
+          attemptId,
+          deadline,
+          origin: target.origin,
+          page: target.site.page,
+          taskKey: target.taskKey,
+          line: {
+            fecha: item.request.fecha,
+            descripcion: item.request.descripcion,
+            minutos: item.request.minutos,
+          },
+          recipe: target.recipe,
+        };
+  /** The tab still shows the task the line belongs to. */
+  const onTask = (url: string | undefined) =>
+    !!url &&
+    sameOrigin(url, target.origin) &&
+    (target.kind === 'odoo'
+      ? parseOdooTaskUrl(url, { assumeTask: true })?.recordId === target.recordId
+      : taskPageKey(target.site.page, url) === target.taskKey);
+  const script =
+    target.kind === 'odoo' ? '/content/odoo-timesheet.js' : '/content/impute-runner.js';
   // In front: Odoo does not finish rendering in a background window.
   const window = await chrome.windows
     .create({ url: item.request.odooUrl, type: 'normal', focused: true })
     .catch(() => undefined);
   const tabId = window?.tabs?.[0]?.id;
-  if (tabId === undefined) return void (await fail('No se pudo abrir Odoo.'));
+  if (tabId === undefined) return void (await fail(`No se pudo abrir ${appName}.`));
   try {
     await update(item.id, {
       status: 'processing',
@@ -450,33 +530,40 @@ async function runAttempt(item: QueueItem): Promise<void> {
       },
     };
     const timer = setTimeout(
-      () => attempt.settle({ kind: 'interrupted', error: 'Odoo tardó demasiado.' }),
+      () => attempt.settle({ kind: 'interrupted', error: `${appName} tardó demasiado.` }),
       ATTEMPT_MS + ACK_GRACE_MS,
     );
     attempts.set(attemptId, attempt);
     void (async () => {
       try {
         const tab = await waitForLoad(tabId, ATTEMPT_MS);
-        if (
-          !tab.url ||
-          !sameOrigin(tab.url, odooOrigin) ||
-          parseOdooTaskUrl(tab.url, { assumeTask: true })?.recordId !== record.recordId
-        )
+        if (!onTask(tab.url))
           return attempt.settle({
             kind: 'failed',
-            error: 'Odoo no abrió la tarea: comprueba que has iniciado sesión en Odoo.',
+            error: `${appName} no abrió la tarea: comprueba que has iniciado sesión en ${appName}.`,
           });
         await chrome.scripting.executeScript({
           target: { tabId, frameIds: [0] },
-          files: ['/content/odoo-timesheet.js'],
+          files: [script],
         });
-        const [started] = await chrome.scripting.executeScript({
-          target: { tabId, frameIds: [0] },
-          func: (value: AttemptConfig) => globalThis.__chambappOdoo?.start(value) ?? false,
-          args: [config],
-        });
+        const [started] =
+          'recordId' in config
+            ? await chrome.scripting.executeScript({
+                target: { tabId, frameIds: [0] },
+                func: (value: AttemptConfig) => globalThis.__chambappOdoo?.start(value) ?? false,
+                args: [config],
+              })
+            : await chrome.scripting.executeScript({
+                target: { tabId, frameIds: [0] },
+                func: (value: RecipeAttemptConfig) =>
+                  globalThis.__chambappImpute?.start(value) ?? false,
+                args: [config],
+              });
         if (started?.result !== true)
-          attempt.settle({ kind: 'failed', error: 'No se pudo preparar la página de Odoo.' });
+          attempt.settle({
+            kind: 'failed',
+            error: `No se pudo preparar la página de ${appName}.`,
+          });
       } catch (cause) {
         attempt.settle({ kind: 'failed', error: message(cause) });
       }
@@ -501,8 +588,8 @@ async function runAttempt(item: QueueItem): Promise<void> {
       status,
       error:
         status === 'error'
-          ? `${result.error} No se guardó nada en Odoo; puedes reintentarlo.`
-          : `${result.error} Revisa en Odoo si la línea se creó antes de decidir.`,
+          ? `${result.error} No se guardó nada en ${appName}; puedes reintentarlo.`
+          : `${result.error} Revisa en ${appName} si la línea se creó antes de decidir.`,
       attemptId: null,
     }));
   }
@@ -517,12 +604,30 @@ async function runAttempt(item: QueueItem): Promise<void> {
     await chrome.tabs.reload(tabId);
     await new Promise((resolve) => setTimeout(resolve, 300));
     const tab = await waitForLoad(tabId, Math.max(0, verifyDeadline - Date.now()));
-    if (timedOut || !tab.url || !sameOrigin(tab.url, odooOrigin)) return null;
+    if (timedOut || !tab.url || !sameOrigin(tab.url, target.origin)) return null;
     await update(item.id, { phase: 'verifying' });
     await chrome.scripting.executeScript({
       target: { tabId, frameIds: [0] },
-      files: ['/content/odoo-timesheet.js'],
+      files: [script],
     });
+    if (target.kind === 'recipe') {
+      // The description, one more time on the task page than before saving.
+      const [counted] = await chrome.scripting.executeScript({
+        target: { tabId, frameIds: [0] },
+        // executeScript waits for the returned promise; awaited here so that is explicit.
+        func: async (
+          taskKey: string,
+          page: TaskSite['page'],
+          descripcion: string,
+          deadline: number,
+        ) =>
+          (await globalThis.__chambappImpute?.count(taskKey, page, descripcion, deadline)) ?? null,
+        args: [target.taskKey, target.site.page, item.request.descripcion, verifyDeadline],
+      });
+      releaseFocus();
+      return typeof counted?.result === 'number' ? counted.result : null;
+    }
+    const record = target;
     await chrome.scripting.executeScript({
       target: { tabId, frameIds: [0] },
       func: (recordId: number, timeoutMs: number) =>
@@ -546,7 +651,7 @@ async function runAttempt(item: QueueItem): Promise<void> {
       args: [
         record.recordId,
         item.request.fecha,
-        odooDateFormat,
+        record.dateFormat,
         item.request.descripcion,
         item.request.horasFormato,
         verifyDeadline,
@@ -582,8 +687,7 @@ async function runAttempt(item: QueueItem): Promise<void> {
     return void (await update(item.id, {
       status: 'uncertain',
       attemptId: null,
-      error:
-        'No se pudo comprobar que la línea quedó guardada en Odoo. Revisa la tarea en Odoo antes de decidir.',
+      error: `No se pudo comprobar que la línea quedó guardada en ${appName}. Revisa la tarea en ${appName} antes de decidir.`,
     }));
   }
   await update(item.id, { phase: 'done', attemptId: null });

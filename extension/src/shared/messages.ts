@@ -129,6 +129,12 @@ export type PopupRequest =
   | { type: 'picker-start'; tabId: number }
   /** The popup is asking for the site's permission: open the picker once it is granted. */
   | { type: 'picker-pending'; tabId: number }
+  /** Opens the imputation recorder over the task page of the tab. */
+  | { type: 'recorder-start'; tabId: number }
+  /** The popup is asking for the site's permission: open the recorder once it is granted. */
+  | { type: 'recorder-pending'; tabId: number }
+  /** Forgets how to log time on a site. */
+  | { type: 'recipe-remove'; origin: string }
   | { type: 'task-site-remove'; origin: string }
   | { type: 'queue-list' }
   | { type: 'queue-action'; requestId: string; action: QueueAction };
