@@ -6,6 +6,9 @@
     normal   saves after 300 ms
     slow     saves after 3 s with a spinner and the button disabled
     invalid  rejects the hours with an alert and keeps the dialog open
+    busy     like a slow Odoo: after the hours are typed the form stays aria-busy for 2.5 s
+             and ignores «Save»; then it also ignores the first click it gets
+  The page has its own «Save» (the issue's, outside the dialog) to tell namesakes apart.
 -->
 <html lang="en">
   <head>
@@ -30,6 +33,7 @@
   </head>
   <body>
     <h1>PROJ-42 Migrar datos</h1>
+    <button class="save" type="button" id="issue-save">Save</button>
     <div class="tabs" role="tablist">
       <button id="tab-details" role="tab" aria-selected="true">Details</button>
       <button id="tab-worklog" role="tab" aria-selected="false">Work log</button>
@@ -93,7 +97,23 @@
         setTimeout(() => dialog.showModal(), 300);
       });
       dialog.querySelector('.cancel').addEventListener('click', () => dialog.close());
+      document
+        .querySelector('#issue-save')
+        .addEventListener('click', () => window.__fakeLog.push('page-save'));
+      let busyUntil = 0;
+      let deaf = mode === 'busy';
+      form.querySelector('[name=spent]').addEventListener('change', () => {
+        if (mode !== 'busy') return;
+        busyUntil = Date.now() + 2500;
+        form.setAttribute('aria-busy', 'true');
+        setTimeout(() => form.removeAttribute('aria-busy'), 2500);
+      });
       dialog.querySelector('.save').addEventListener('click', () => {
+        if (Date.now() < busyUntil || deaf) {
+          deaf = Date.now() < busyUntil ? deaf : false;
+          window.__fakeLog.push('save-ignored');
+          return;
+        }
         window.__fakeLog.push('save');
         const value = Object.fromEntries(new FormData(form));
         if (mode === 'invalid' || !/^(\d+h)?( ?\d+m)?$/.test(value.spent) || !value.spent) {

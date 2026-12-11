@@ -2,8 +2,11 @@
 // (shared/imputeRecipe.ts): plays its steps back to log one timesheet line and counts
 // the lines for the check after saving. Same port protocol and write boundary as
 // content/odoo-timesheet.ts. Apps can be slow: every step waits for its element and
-// for the page to stop changing before going on.
+// for the page to stop changing (and for its loading indicators to go) before going on.
+// Each element is found by its selector, text or label and, among namesakes, by the
+// HTML fingerprint recorded with it (shared/elementFingerprint.ts).
 import { ATTEMPT_PORT_PREFIX } from '../shared/automation';
+import { findByFingerprint } from '../shared/elementFingerprintDom';
 import type { ScriptMessage, WorkerMessage } from '../shared/automation';
 import { countOccurrences, recipeValue, sameTyped } from '../shared/imputeRecipe';
 import type { ImputeLine, ImputeStep, ImputeTarget } from '../shared/imputeRecipe';
@@ -16,10 +19,16 @@ type Session = { config: RecipeAttemptConfig; port: chrome.runtime.Port; cancell
 let active: Session | null = null;
 
 /** Longest wait for one element: some apps take that long to open a dialog. */
-const STEP_TIMEOUT_MS = 60_000;
-const SAVE_TIMEOUT_MS = 90_000;
-const SAVE_RETRY_MS = 4_000;
-const SAVE_MAX_CLICKS = 3;
+const STEP_TIMEOUT_MS = 90_000;
+/** Slow apps (Odoo with AI proposals) can take minutes to store a line. */
+const SAVE_TIMEOUT_MS = 180_000;
+/** Quiet time (no click, app idle) after a save click before clicking again. */
+const SAVE_RETRY_MS = 6_000;
+const SAVE_MAX_CLICKS = 5;
+/** Longest wait for the app to finish what it is doing before saving. */
+const IDLE_TIMEOUT_MS = 120_000;
+/** Same, between ordinary steps: an indicator that never goes must not stall every step. */
+const STEP_IDLE_MS = 30_000;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const normalize = (value: string | null | undefined) =>
@@ -44,8 +53,41 @@ function visible(element: Element | null | undefined): element is HTMLElement {
 
 function enabled(element: HTMLElement) {
   return (
-    !(element as HTMLButtonElement).disabled && element.getAttribute('aria-disabled') !== 'true'
+    !(element as HTMLButtonElement).disabled &&
+    element.getAttribute('aria-disabled') !== 'true' &&
+    !element.classList.contains('disabled') &&
+    !element.closest('fieldset:disabled') &&
+    getComputedStyle(element).pointerEvents !== 'none'
   );
+}
+
+/**
+ * The app is talking to its server or has blocked the page: Odoo's loading indicator and
+ * UI block, busy regions, common spinners. A click now may be ignored, or a save be in flight.
+ */
+const BUSY =
+  '.o_loading_indicator, .o_blockUI, body.o_ui_blocked, body.loading, [aria-busy="true"], .o_loading, .spinner-border, [role="progressbar"]:not([aria-valuenow])';
+
+function busy() {
+  return [...document.querySelectorAll(BUSY)].some(
+    (element) => element === document.body || visible(element),
+  );
+}
+
+/** The app stayed idle (no indicator, no change) for `quietMs`; gives up after `maxMs`. */
+async function idle(quietMs = 600, maxMs = IDLE_TIMEOUT_MS) {
+  const started = Date.now();
+  let idleSince = 0;
+  while (Date.now() - started < maxMs) {
+    if (active) check();
+    if (busy()) idleSince = 0;
+    else {
+      idleSince ||= Date.now();
+      if (Date.now() - idleSince >= quietMs) break;
+    }
+    await sleep(150);
+  }
+  await settle(quietMs, Math.max(1_000, maxMs - (Date.now() - started)));
 }
 
 function check() {
@@ -87,6 +129,8 @@ async function settle(quietMs = 400, maxMs = 20_000) {
     while (Date.now() - last < quietMs && Date.now() - started < maxMs) {
       if (active) check();
       await sleep(100);
+      // A loading indicator counts as the page still changing.
+      if (busy()) last = Date.now();
     }
   } finally {
     observer.disconnect();
@@ -104,14 +148,6 @@ function isControl(element: Element) {
 function controlIn(element: Element): HTMLElement | null {
   if (isControl(element)) return element as HTMLElement;
   return [...element.querySelectorAll<HTMLElement>(CONTROL)].find(visible) ?? null;
-}
-
-/** Elements whose own text is `text`, deepest first (the button, not its toolbar). */
-function byText(text: string, selector: string) {
-  const wanted = fold(text);
-  return [...document.querySelectorAll<HTMLElement>(selector)]
-    .filter((element) => visible(element) && fold(element.textContent) === wanted)
-    .reverse();
 }
 
 function byLabel(label: string): HTMLElement | null {
@@ -136,17 +172,17 @@ function byLabel(label: string): HTMLElement | null {
   return null;
 }
 
-/** Finds a step's element: by its selector, then by its text (buttons) or its label (inputs). */
+/**
+ * Finds a step's element: every candidate (selector, text, label, same tag) is scored
+ * against what was recorded, so two buttons called «Guardar» are not mixed up; the label
+ * search stays as a last resort for inputs.
+ */
 function find(target: ImputeTarget, wantsControl: boolean): HTMLElement | null {
-  try {
-    for (const element of document.querySelectorAll(target.selector)) {
-      const candidate = wantsControl ? controlIn(element) : element;
-      if (visible(candidate)) return candidate;
-    }
-  } catch {
-    // A selector the page cannot parse: use the fallbacks.
-  }
-  if (!wantsControl && target.text) return byText(target.text, CLICKABLE)[0] ?? null;
+  const found = findByFingerprint(target, wantsControl, {
+    resolve: (element) => (wantsControl ? controlIn(element) : (element as HTMLElement)),
+    candidates: wantsControl ? CONTROL : CLICKABLE,
+  });
+  if (found) return found;
   if (wantsControl && target.label) return byLabel(target.label);
   return null;
 }
@@ -201,10 +237,11 @@ function where(step: ImputeStep) {
 
 async function fill(step: Extract<ImputeStep, { kind: 'fill' }>, value: string, line: ImputeLine) {
   for (let attempt = 1; attempt <= 3; attempt += 1) {
+    await idle(400, STEP_IDLE_MS);
     const element = await waitFor(`el campo «${where(step)}»`, () => find(step.target, true));
     type(element, value);
     await sleep(150);
-    await settle();
+    await idle(500, STEP_IDLE_MS);
     // Look it up again: the app may have redrawn the form while it processed the value.
     const current = find(step.target, true);
     if (current && sameTyped(step.value, value, readControl(current), line.minutos)) return;
@@ -286,39 +323,113 @@ function pageText() {
   return parts.join('');
 }
 
-async function save(step: Extract<ImputeStep, { kind: 'save' }>, filled: HTMLElement[]) {
-  const button = await waitFor(`el botón «${where(step)}»`, () => {
-    const element = find(step.target, false);
-    return element && enabled(element) ? element : null;
-  });
-  await writeBoundary();
+/** Odoo's own "save" of the record behind a dialog (the task), outside any dialog. */
+function odooMainSave() {
+  return [...document.querySelectorAll<HTMLElement>('.o_form_button_save')].find(
+    (button) => !button.closest('.modal, .o_dialog') && visible(button),
+  );
+}
+
+/**
+ * Clicks `button` and, while `done()` is false, again when the click seems ignored: the
+ * app idle for SAVE_RETRY_MS since the last click (a save in flight keeps it busy) and
+ * `ready()` still offering an enabled button, SAVE_MAX_CLICKS at most.
+ */
+async function clickUntil(
+  label: string,
+  button: HTMLElement,
+  ready: () => HTMLElement | null | undefined,
+  done: () => boolean,
+) {
   let clicks = 1;
   let last = Date.now();
   click(button);
-  // Saved when the form closes: the save button or the typed fields are gone.
   await waitFor(
-    'el cierre del formulario tras guardar',
+    label,
     () => {
       const error = shownError();
       if (error) throw new Error(error);
-      const pending = find(step.target, false);
-      const open = filled.some((element) => visible(element));
-      // Apps that keep the form on screen empty it once the line is stored.
-      const emptied =
-        filled.length > 0 && filled.every((element) => !normalize(readControl(element)));
-      if (!pending || !visible(pending) || !open || emptied) return true;
-      // A click ignored while the app was busy: again, only while the form still shows
-      // what was typed and the button is enabled, a few times at most.
-      if (clicks < SAVE_MAX_CLICKS && enabled(pending) && Date.now() - last > SAVE_RETRY_MS) {
-        clicks += 1;
+      if (done()) return true;
+      if (busy()) {
+        // A save in flight: the quiet time starts again once the app is idle.
         last = Date.now();
-        click(pending);
+        return false;
+      }
+      if (clicks < SAVE_MAX_CLICKS && Date.now() - last > SAVE_RETRY_MS) {
+        const again = ready();
+        if (again && enabled(again)) {
+          clicks += 1;
+          last = Date.now();
+          click(again);
+        }
       }
       return false;
     },
     SAVE_TIMEOUT_MS,
   );
-  if (clicks > 1) console.info(`[Chambapp] Guardar necesitó ${clicks} clics.`);
+  if (clicks > 1) console.info(`[Chambapp] ${label}: ${clicks} clics.`);
+}
+
+async function save(step: Extract<ImputeStep, { kind: 'save' }>, filled: HTMLElement[]) {
+  // Slow apps keep processing the typed values (Odoo's onchanges, AI proposals): a click
+  // now would be ignored. Wait until the app is idle and the button enabled.
+  await idle(800);
+  const since = Date.now();
+  const button = await waitFor(
+    `el botón «${where(step)}»`,
+    () => {
+      // An indicator that never goes away does not block the save forever.
+      if (busy() && Date.now() - since < 60_000) return null;
+      const element = find(step.target, false);
+      return element && enabled(element) ? element : null;
+    },
+    IDLE_TIMEOUT_MS,
+  );
+  const dialog = button.closest<HTMLElement>(
+    'dialog, [role="dialog"], [aria-modal="true"], .modal, .o_dialog',
+  );
+  await writeBoundary();
+  // Saved when the form closes: its dialog, the save button or the typed fields are gone.
+  await clickUntil(
+    'el cierre del formulario tras guardar',
+    button,
+    () => find(step.target, false),
+    () => {
+      if (dialog && (!dialog.isConnected || !visible(dialog))) return true;
+      if (!button.isConnected && !find(step.target, false)) return true;
+      const open = filled.some((element) => visible(element));
+      // Apps that keep the form on screen empty it once the line is stored.
+      const emptied =
+        filled.length > 0 && filled.every((element) => !normalize(readControl(element)));
+      return !open || emptied || (!dialog && !visible(button) && !find(step.target, false));
+    },
+  );
+  // Odoo: a line added from a dialog is only kept once the task itself is saved.
+  if (document.querySelector('.o_web_client')) {
+    await idle(800);
+    let cleanSince = 0;
+    const dirty = () => {
+      const pending = odooMainSave();
+      return (
+        (!!pending && enabled(pending)) ||
+        !!document.querySelector('.o_form_status_indicator .o_form_dirty')
+      );
+    };
+    if (dirty()) {
+      const pending = await waitFor('el botón «Guardar» de la tarea', () => {
+        const element = odooMainSave();
+        return element && enabled(element) && !busy() ? element : null;
+      });
+      await clickUntil('el guardado de la tarea en Odoo', pending, odooMainSave, () => {
+        if (dirty() || busy()) {
+          cleanSince = 0;
+          return false;
+        }
+        cleanSince ||= Date.now();
+        return Date.now() - cleanSince >= 800;
+      });
+    }
+  }
 }
 
 async function run(session: Session) {
@@ -341,12 +452,13 @@ async function run(session: Session) {
     for (const step of config.recipe.steps) {
       check();
       if (step.kind === 'click') {
+        await idle(500, STEP_IDLE_MS);
         const element = await waitFor(`«${where(step)}»`, () => {
           const found = find(step.target, false);
           return found && enabled(found) ? found : null;
         });
         click(element);
-        await settle();
+        await idle(500, STEP_IDLE_MS);
       } else if (step.kind === 'fill') {
         await fill(step, recipeValue(step.value, config.line, config.recipe), config.line);
         const element = find(step.target, true);

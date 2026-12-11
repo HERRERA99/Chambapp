@@ -2382,5 +2382,12 @@
   "Te quedan {{0}} por fichar de {{1}}": "{{0}} left to clock of {{1}}",
   "Jornada de {{0}} completa · {{1}} de más": "{{0}} workday complete · {{1}} extra",
   "Jornada de {{0}} completa": "{{0}} workday complete",
-  "Si sigues fichado · jornada de {{0}}": "If you stay clocked in · {{0}} workday"
+  "Si sigues fichado · jornada de {{0}}": "If you stay clocked in · {{0}} workday",
+  "saldo semanal {{0}}": "weekly balance {{0}}",
+  "Si sigues fichado · hoy {{0}}": "If you stay clocked in · {{0}} today",
+  "Cubierta": "Covered",
+  "La semana ya cubre hoy · saldo semanal {{0}}": "The week already covers today · weekly balance {{0}}",
+  "Tarea en curso.": "Task in progress.",
+  "Pasa la tarea de Pendiente a En curso": "Moves the task from Pending to In progress",
+  "Pasar a En curso": "Move to In progress"
 }

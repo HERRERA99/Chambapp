@@ -236,14 +236,34 @@ const recipe = {
       option: 'meeting',
       optionText: 'Meeting',
     },
-    { kind: 'save', target: target('dialog button.save', 'Save') },
+    {
+      kind: 'save',
+      // Loose on purpose: «button.save» also finds the issue's own «Save» outside the
+      // dialog. The fingerprint (as the recorder takes it) picks the dialog's.
+      target: {
+        ...target('button.save', 'Save'),
+        fingerprint: {
+          tag: 'button',
+          attrs: { type: 'button' },
+          classes: ['save'],
+          path: ['form', 'dialog'],
+          scope: 'Log work',
+          inDialog: true,
+          nth: 1,
+          peers: 2,
+        },
+      },
+    },
   ],
   dateFormat: 'dmy',
   hoursFormat: 'jira',
   updatedAt: Date.now(),
 };
 
-async function recipeAttempt(mode, { ack = true, taskKey = `${ISSUE}` } = {}) {
+async function recipeAttempt(
+  mode,
+  { ack = true, taskKey = `${ISSUE}`, recipe: taught = recipe } = {},
+) {
   const page = await context.newPage();
   const run = `${mode}-${Date.now()}`;
   await page.addInitScript(harness);
@@ -257,7 +277,7 @@ async function recipeAttempt(mode, { ack = true, taskKey = `${ISSUE}` } = {}) {
     page: issuePage,
     taskKey,
     line: { fecha: '2026-11-02', descripcion: 'Revisión del módulo', minutos: 75 },
-    recipe,
+    recipe: taught,
   };
   const started = await page.evaluate((value) => globalThis.__chambappImpute.start(value), config);
   if (!started) {
@@ -288,7 +308,7 @@ async function recipeAttempt(mode, { ack = true, taskKey = `${ISSUE}` } = {}) {
   return { started, ...outcome, before, after, rows };
 }
 
-for (const mode of ['normal', 'slow']) {
+for (const mode of ['normal', 'slow', 'busy']) {
   const taught = await recipeAttempt(mode);
   check(
     `receta (${mode}): replica los pasos, guarda y verifica una línea en la pestaña oculta`,
@@ -301,8 +321,27 @@ for (const mode of ['normal', 'slow']) {
           row.includes('1h 15m') &&
           row.includes('meeting'),
       ) &&
-      taught.log.filter((step) => step === 'save').length === 1,
-    `${taught.messages.join(' → ')} · ${taught.done.error ?? ''} · antes ${taught.before}, después ${taught.after} · ${taught.rows.join(' | ')}`,
+      taught.log.filter((step) => step === 'save').length === 1 &&
+      !taught.log.includes('page-save'),
+    `${taught.log.join(' → ')} · ${taught.messages.join(' → ')} · ${taught.done.error ?? ''} · antes ${taught.before}, después ${taught.after} · ${taught.rows.join(' | ')}`,
+  );
+}
+{
+  // A recipe taught before fingerprints: the dialog in front still wins over the page's «Save».
+  const old = await recipeAttempt('normal', {
+    recipe: {
+      ...recipe,
+      steps: recipe.steps.map((step) =>
+        step.kind === 'save' ? { ...step, target: target('button.save', 'Save') } : step,
+      ),
+    },
+  });
+  check(
+    'receta sin huella: pulsa el «Save» del diálogo, no el de la página',
+    old.done.type === 'form-saved' &&
+      old.after === old.before + 1 &&
+      !old.log.includes('page-save'),
+    `${old.log.join(' → ')} · ${old.done.error ?? ''}`,
   );
 }
 {

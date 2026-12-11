@@ -197,13 +197,19 @@ function mainSaveButton() {
 }
 
 function enabled(button: HTMLElement) {
-  return !(button as HTMLButtonElement).disabled && button.getAttribute('aria-disabled') !== 'true';
+  return (
+    !(button as HTMLButtonElement).disabled &&
+    button.getAttribute('aria-disabled') !== 'true' &&
+    !button.classList.contains('disabled')
+  );
 }
 
 /** Quiet time after a save click (no click, no Odoo request running) before clicking again. */
-const SAVE_RETRY_MS = 4_000;
+const SAVE_RETRY_MS = 6_000;
 /** Total save clicks on one button (the first one included). */
-const SAVE_MAX_CLICKS = 4;
+const SAVE_MAX_CLICKS = 5;
+/** A slow Odoo (AI proposals, busy server) can take minutes to store the line. */
+const SAVE_TIMEOUT_MS = 180_000;
 
 /** Odoo is talking to its server or has blocked the page (a save may be in flight). */
 function odooBusy() {
@@ -555,8 +561,15 @@ async function run(session: Session) {
 
     // ---- write boundary: from here on Odoo may have stored the line.
     if (form.modal) {
-      const save = await waitFor('el botón «Guardar y cerrar»', () =>
-        dialogSaveButton(form.modal!),
+      // A click while Odoo is still busy is ignored: wait for it to be idle first.
+      await settle();
+      const save = await waitFor(
+        'el botón «Guardar y cerrar»',
+        () => {
+          const button = dialogSaveButton(form.modal!);
+          return button && enabled(button) && !odooBusy() ? button : null;
+        },
+        120_000,
       );
       await writeBoundary();
       // Odoo sometimes ignores a click that lands while it is still processing the
@@ -578,8 +591,9 @@ async function run(session: Session) {
           dialogClicks.retry();
           return false;
         },
-        90_000,
+        SAVE_TIMEOUT_MS,
       );
+      await settle();
     } else {
       await writeBoundary();
     }
@@ -592,20 +606,28 @@ async function run(session: Session) {
     });
     // Saved when no error shows and the form stops offering "save" for a moment.
     let cleanSince = 0;
-    await waitFor('la confirmación del guardado de la tarea', () => {
-      const shown = errors();
-      if (shown) throw new Error(shown);
-      const pending = mainSaveButton();
-      const dirty = !!pending && enabled(pending);
-      const indicatorDirty = !!document.querySelector('.o_form_status_indicator .o_form_dirty');
-      if (dirty || indicatorDirty) {
-        cleanSince = 0;
-        formClicks.retry();
-        return false;
-      }
-      cleanSince ||= Date.now();
-      return Date.now() - cleanSince >= 600;
-    });
+    await waitFor(
+      'la confirmación del guardado de la tarea',
+      () => {
+        const shown = errors();
+        if (shown) throw new Error(shown);
+        const pending = mainSaveButton();
+        const dirty = !!pending && enabled(pending);
+        const indicatorDirty = !!document.querySelector('.o_form_status_indicator .o_form_dirty');
+        if (dirty || indicatorDirty) {
+          cleanSince = 0;
+          formClicks.retry();
+          return false;
+        }
+        if (odooBusy()) {
+          cleanSince = 0;
+          return false;
+        }
+        cleanSince ||= Date.now();
+        return Date.now() - cleanSince >= 800;
+      },
+      SAVE_TIMEOUT_MS,
+    );
     if (formClicks.count() > 1)
       console.info(`[Chambapp] Guardar la tarea en Odoo necesitó ${formClicks.count()} clics.`);
     post({ type: 'form-saved', attemptId: config.attemptId });

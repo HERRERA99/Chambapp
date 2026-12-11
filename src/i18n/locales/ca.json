@@ -2382,5 +2382,12 @@
   "Te quedan {{0}} por fichar de {{1}}": "Et queden {{0}} per fitxar de {{1}}",
   "Jornada de {{0}} completa · {{1}} de más": "Jornada de {{0}} completa · {{1}} de més",
   "Jornada de {{0}} completa": "Jornada de {{0}} completa",
-  "Si sigues fichado · jornada de {{0}}": "Si continues fitxat · jornada de {{0}}"
+  "Si sigues fichado · jornada de {{0}}": "Si continues fitxat · jornada de {{0}}",
+  "saldo semanal {{0}}": "saldo setmanal {{0}}",
+  "Si sigues fichado · hoy {{0}}": "Si continues fitxat · avui {{0}}",
+  "Cubierta": "Coberta",
+  "La semana ya cubre hoy · saldo semanal {{0}}": "La setmana ja cobreix avui · saldo setmanal {{0}}",
+  "Tarea en curso.": "Tasca en curs.",
+  "Pasa la tarea de Pendiente a En curso": "Passa la tasca de Pendent a En curs",
+  "Pasar a En curso": "Passar a En curs"
 }

@@ -9,7 +9,9 @@ const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * When the workday is expected to end. Only an estimate: the day's target (Ajustes →
- * Jornada laboral, one per weekday) minus what is already clocked, counted from now.
+ * Jornada laboral, one per weekday) adjusted by the week's balance so far (hours clocked
+ * beyond or short of the targets of the earlier days of the same week), minus what is
+ * already clocked, counted from now.
  * - `estimated`: clocked in now; `at` is now plus what is left.
  * - `paused`: clocked out after some work; `at` assumes clocking in again right now.
  * - `not-started`: nothing clocked today; `at` assumes clocking in right now.
@@ -20,8 +22,13 @@ const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
 export type DashboardExit = {
   kind: 'estimated' | 'paused' | 'not-started' | 'done' | 'past' | 'none';
   at: string | null;
+  /** What to clock today: the day's target minus the week's balance (never negative). */
   targetSeconds: number;
   remainingSeconds: number;
+  /** The day's own target, before the week's balance. */
+  dayTargetSeconds: number;
+  /** Clocked beyond (positive) or short of (negative) the earlier days' targets this week. */
+  balanceSeconds: number;
 };
 
 export type DashboardToday = {
@@ -95,11 +102,17 @@ export function dashboardSummary(
   const live = Math.max(0, liveSeconds);
   const imputedPercent = workedSeconds > 0 ? ((imputedSeconds + live) * 100) / workedSeconds : null;
   // Before today's workday row exists, its target is the weekday's from the schedule.
-  const targetSeconds = report
-    ? report.jornada
-      ? report.targetSeconds
-      : Math.max(0, report.plannedTargetSeconds - report.personalSeconds)
-    : 0;
+  const targetOf = (day: (typeof overview.reportDays)[number] | undefined) =>
+    day
+      ? day.jornada
+        ? day.targetSeconds
+        : Math.max(0, day.plannedTargetSeconds - day.personalSeconds)
+      : 0;
+  const targetSeconds = targetOf(report);
+  // Hours ahead or behind from the earlier days of the week move today's exit.
+  const balanceSeconds = overview.reportDays
+    .filter((day) => day.date < date && day.date < today)
+    .reduce((sum, day) => sum + day.workedSeconds - targetOf(day), 0);
   const todaySummary: DashboardToday = {
     workedSeconds,
     targetSeconds,
@@ -116,6 +129,7 @@ export function dashboardSummary(
       now,
       targetSeconds,
       workedSeconds,
+      balanceSeconds,
       attendance: current?.attendance ?? [],
     }),
   };
@@ -180,19 +194,26 @@ export function estimateExit({
   date,
   today,
   now,
-  targetSeconds,
+  targetSeconds: dayTargetSeconds,
   workedSeconds,
+  balanceSeconds = 0,
   attendance,
 }: {
   date: string;
   today: string;
   now: string;
+  /** The day's own target. */
   targetSeconds: number;
   workedSeconds: number;
+  /** See {@link DashboardExit.balanceSeconds}. */
+  balanceSeconds?: number;
   attendance: { end: string | null; provisional: boolean }[];
 }): DashboardExit {
+  const balance = Math.round(balanceSeconds);
+  const targetSeconds =
+    dayTargetSeconds > 0 ? Math.max(0, dayTargetSeconds - balance) : dayTargetSeconds;
   const remainingSeconds = Math.max(0, targetSeconds - workedSeconds);
-  const base = { targetSeconds, remainingSeconds };
+  const base = { targetSeconds, remainingSeconds, dayTargetSeconds, balanceSeconds: balance };
   const nowMs = Date.parse(now);
   const after = (seconds: number) => new Date(nowMs + Math.round(seconds) * 1000).toISOString();
   const clockedIn = attendance.some((record) => record.provisional);
@@ -202,8 +223,12 @@ export function estimateExit({
   );
   if (date < today)
     return lastEnd ? { kind: 'past', at: lastEnd, ...base } : { kind: 'none', at: null, ...base };
-  if (date > today || targetSeconds <= 0) return { kind: 'none', at: null, ...base };
-  if (!attendance.length) return { kind: 'not-started', at: after(targetSeconds), ...base };
+  if (date > today || dayTargetSeconds <= 0) return { kind: 'none', at: null, ...base };
+  // The week's extra hours already cover the whole day.
+  if (!attendance.length)
+    return targetSeconds > 0
+      ? { kind: 'not-started', at: after(targetSeconds), ...base }
+      : { kind: 'done', at: null, ...base };
   if (workedSeconds >= targetSeconds)
     return {
       kind: 'done',

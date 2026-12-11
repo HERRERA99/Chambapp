@@ -234,6 +234,8 @@ test('estimates when the workday ends from the target and the clocked time', () 
     at: '2026-11-20T18:00:00.000Z',
     targetSeconds: 8 * 3600,
     remainingSeconds: 3 * 3600,
+    dayTargetSeconds: 8 * 3600,
+    balanceSeconds: 0,
   });
   const closedAt = '2026-11-20T13:00:00.000Z';
   const closed = [{ end: closedAt, provisional: false }];
@@ -251,6 +253,8 @@ test('estimates when the workday ends from the target and the clocked time', () 
     at: '2026-11-20T23:00:00.000Z',
     targetSeconds: 8 * 3600,
     remainingSeconds: 8 * 3600,
+    dayTargetSeconds: 8 * 3600,
+    balanceSeconds: 0,
   });
   assert.equal(
     estimateExit({ ...base, targetSeconds: 0, workedSeconds: 0, attendance: [] }).kind,
@@ -258,8 +262,47 @@ test('estimates when the workday ends from the target and the clocked time', () 
   );
   assert.deepEqual(
     estimateExit({ ...base, date: thursday, workedSeconds: 3600, attendance: closed }),
-    { kind: 'past', at: closedAt, targetSeconds: 8 * 3600, remainingSeconds: 7 * 3600 },
+    {
+      kind: 'past',
+      at: closedAt,
+      targetSeconds: 8 * 3600,
+      remainingSeconds: 7 * 3600,
+      dayTargetSeconds: 8 * 3600,
+      balanceSeconds: 0,
+    },
   );
+});
+
+test('the week balance moves the exit: extra hours end the day earlier, missing ones later', () => {
+  const base = { date: today, today, now, targetSeconds: 8 * 3600 };
+  const open = [{ end: null, provisional: true }];
+  const ahead = estimateExit({
+    ...base,
+    workedSeconds: 5 * 3600,
+    balanceSeconds: 2 * 3600,
+    attendance: open,
+  });
+  assert.equal(ahead.targetSeconds, 6 * 3600);
+  assert.equal(ahead.remainingSeconds, 3600);
+  assert.equal(ahead.at, '2026-11-20T16:00:00.000Z');
+  const behind = estimateExit({
+    ...base,
+    workedSeconds: 5 * 3600,
+    balanceSeconds: -3600,
+    attendance: open,
+  });
+  assert.equal(behind.targetSeconds, 9 * 3600);
+  assert.equal(behind.at, '2026-11-20T19:00:00.000Z');
+  // The week already covers the whole day.
+  const covered = estimateExit({
+    ...base,
+    workedSeconds: 0,
+    balanceSeconds: 9 * 3600,
+    attendance: [],
+  });
+  assert.equal(covered.kind, 'done');
+  assert.equal(covered.at, null);
+  assert.equal(covered.targetSeconds, 0);
 });
 
 test('uses the weekday target from the schedule before the workday row exists', () => {
@@ -291,4 +334,29 @@ test('uses the weekday target from the schedule before the workday row exists', 
   assert.equal(free.targetSeconds, 0);
   assert.equal(free.remainingSeconds, 0);
   assert.equal(free.extraSeconds, 0);
+});
+
+test('the summary carries the balance of the earlier days of the week into the exit', () => {
+  const data = workspace([], [sessionFor(thursday, 10 * 3600), sessionFor(today, 2 * 3600)]);
+  data.configurations = [
+    {
+      id: 'c',
+      usuario_id: 'u',
+      minutos_semanales: 2340,
+      vigente_desde: '2026-01-05',
+      creado_en: '',
+    },
+  ];
+  data.days = [
+    { configuracion_id: 'c', dia_semana: 4, minutos_objetivo: 8 * 60 },
+    { configuracion_id: 'c', dia_semana: 5, minutos_objetivo: 6 * 60 },
+  ];
+  const day = dashboardSummary(data, today, now, today).today;
+  // Thursday: 10 h over an 8 h target; Friday's 6 h become 4 h.
+  assert.equal(day.exit.balanceSeconds, 2 * 3600);
+  assert.equal(day.exit.dayTargetSeconds, 6 * 3600);
+  assert.equal(day.exit.targetSeconds, 4 * 3600);
+  assert.equal(day.exit.remainingSeconds, 2 * 3600);
+  // The clocked card keeps the day's own target.
+  assert.equal(day.targetSeconds, 6 * 3600);
 });

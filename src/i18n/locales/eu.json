@@ -2382,5 +2382,12 @@
   "Te quedan {{0}} por fichar de {{1}}": "{{1}}-tik {{0}} geratzen zaizkizu fitxatzeko",
   "Jornada de {{0}} completa · {{1}} de más": "{{0}}-ko lanaldia osatuta · {{1}} gehiago",
   "Jornada de {{0}} completa": "{{0}}-ko lanaldia osatuta",
-  "Si sigues fichado · jornada de {{0}}": "Fitxatuta jarraitzen baduzu · {{0}}-ko lanaldia"
+  "Si sigues fichado · jornada de {{0}}": "Fitxatuta jarraitzen baduzu · {{0}}-ko lanaldia",
+  "saldo semanal {{0}}": "asteko saldoa {{0}}",
+  "Si sigues fichado · hoy {{0}}": "Fitxatuta jarraitzen baduzu · gaur {{0}}",
+  "Cubierta": "Estalita",
+  "La semana ya cubre hoy · saldo semanal {{0}}": "Asteak gaur estaltzen du jada · asteko saldoa {{0}}",
+  "Tarea en curso.": "Zeregina abian.",
+  "Pasa la tarea de Pendiente a En curso": "Zeregina Zain egoeratik Abian egoerara pasatzen du",
+  "Pasar a En curso": "Abian jarri"
 }

@@ -53,7 +53,7 @@ export function TaskDetail({
   const blocked = !!task.archivado_en || !!project?.archivado_en;
   const busy = pending || tracker.busy || tracker.pending;
 
-  async function updateStatus() {
+  async function updateStatus(estado: Task['estado']) {
     setError('');
     const locked = extension.lockReason({ taskIds: [task.id] });
     if (locked) {
@@ -61,12 +61,14 @@ export function TaskDetail({
       return;
     }
     try {
-      await run('editar_tarea', {
-        id: task.id,
-        version: task.version,
-        estado: task.estado === 'completada' ? 'pendiente' : 'completada',
-      });
-      notify(task.estado === 'completada' ? tx('Tarea reabierta.') : tx('Tarea completada.'));
+      await run('editar_tarea', { id: task.id, version: task.version, estado });
+      notify(
+        estado === 'completada'
+          ? tx('Tarea completada.')
+          : estado === 'en_curso'
+            ? tx('Tarea en curso.')
+            : tx('Tarea reabierta.'),
+      );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : tx('No se pudo actualizar el estado.'));
     }
@@ -133,11 +135,23 @@ export function TaskDetail({
             taskId={task.id}
             disabled={busy || blocked || task.estado === 'completada'}
           />
+          {task.estado === 'pendiente' ? (
+            <Button
+              icon="arrow"
+              disabled={busy || blocked || !!sending}
+              title={sending ?? tx('Pasa la tarea de Pendiente a En curso')}
+              onClick={() => void updateStatus('en_curso')}
+            >
+              {tx('Pasar a En curso')}
+            </Button>
+          ) : null}
           <Button
             icon="check"
             disabled={busy || !!active || blocked || !!sending}
             title={sending ?? undefined}
-            onClick={() => void updateStatus()}
+            onClick={() =>
+              void updateStatus(task.estado === 'completada' ? 'pendiente' : 'completada')
+            }
           >
             {task.estado === 'completada' ? tx('Reabrir') : tx('Completar')}
           </Button>
