@@ -39,12 +39,12 @@ function escape(value: string) {
 }
 
 /** Ids made by frameworks change between loads: ":r12:", "ember123", "o_field_input_45". */
-function stableId(id: string) {
+export function stableId(id: string) {
   return !!id && !/\d{2,}|:/.test(id) && id.length <= 60;
 }
 
-function stableClasses(element: Element) {
-  return [...element.classList].filter((name) => !UNSTABLE_CLASS.test(name)).slice(0, 2);
+export function stableClasses(element: Element, max = 2) {
+  return [...element.classList].filter((name) => !UNSTABLE_CLASS.test(name)).slice(0, max);
 }
 
 /** The step of a selector that names this element using only its own attributes. */

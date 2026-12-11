@@ -8,6 +8,7 @@
 import { DATE_FORMATS, formatOdooDate } from '../shared/automation';
 import type { DateFormat } from '../shared/automation';
 import { labelFor, selectorFor } from '../shared/fieldReader';
+import { ambiguityNote, fingerprintOf } from '../shared/elementFingerprintDom';
 import {
   HOURS_EXAMPLES,
   HOURS_FORMATS,
@@ -206,6 +207,8 @@ function open(config: RecorderConfig) {
       selector: selectorFor(element),
       text: text.length <= 80 ? text : '',
       label: withText ? '' : labelFor(element),
+      // Its HTML and surroundings: two buttons called «Guardar» are told apart by them.
+      fingerprint: fingerprintOf(element, !withText),
     };
   }
 
@@ -356,6 +359,14 @@ function open(config: RecorderConfig) {
       if (!wantsControl && text)
         panel.append(el('div', { className: 'quote', text: text.slice(0, 200) }));
       if (bad) panel.append(el('p', { className: 'warn', text: bad }));
+      else {
+        const picked = wantsControl ? control! : current.chosen;
+        const note = ambiguityNote(
+          fingerprintOf(picked, wantsControl),
+          wantsControl ? labelFor(picked) || 'campo' : text,
+        );
+        if (note) panel.append(el('p', { className: 'ok', text: note }));
+      }
       const actions = el('div', { className: 'row' });
       if (!bad)
         actions.append(

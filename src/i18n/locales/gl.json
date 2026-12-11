@@ -2382,5 +2382,12 @@
   "Te quedan {{0}} por fichar de {{1}}": "Quédanche {{0}} por fichar de {{1}}",
   "Jornada de {{0}} completa · {{1}} de más": "Xornada de {{0}} completa · {{1}} de máis",
   "Jornada de {{0}} completa": "Xornada de {{0}} completa",
-  "Si sigues fichado · jornada de {{0}}": "Se segues fichado · xornada de {{0}}"
+  "Si sigues fichado · jornada de {{0}}": "Se segues fichado · xornada de {{0}}",
+  "saldo semanal {{0}}": "saldo semanal {{0}}",
+  "Si sigues fichado · hoy {{0}}": "Se segues fichado · hoxe {{0}}",
+  "Cubierta": "Cuberta",
+  "La semana ya cubre hoy · saldo semanal {{0}}": "A semana xa cobre hoxe · saldo semanal {{0}}",
+  "Tarea en curso.": "Tarefa en curso.",
+  "Pasa la tarea de Pendiente a En curso": "Pasa a tarefa de Pendente a En curso",
+  "Pasar a En curso": "Pasar a En curso"
 }

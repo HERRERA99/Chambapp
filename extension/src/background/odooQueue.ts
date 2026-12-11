@@ -63,13 +63,17 @@ async function loadRequestData(item: QueueItem, withEntries = true): Promise<Req
 }
 
 const QUEUE_KEY = 'chambapp_odoo_queue_v1';
-// The attempt includes up to 60 s for Odoo to render the task in the new window.
-const ATTEMPT_MS = 150_000;
+// The attempt includes up to 60 s for Odoo to render the task in the new window and,
+// on a slow Odoo, minutes for its onchanges and the save itself.
+const ATTEMPT_MS = 300_000;
 /** Whole verification: reload, render and count across every page. */
 const VERIFY_MS = 120_000;
 const ACK_GRACE_MS = 5_000;
-/** Odoo does not render in a background window: it is kept in front at most this long. */
-const FOCUS_HOLD_MS = 75_000;
+/**
+ * Odoo does not render in a background window (a save click there does nothing): it is
+ * kept in front for the whole attempt at most, and released as soon as it ends.
+ */
+const FOCUS_HOLD_MS = ATTEMPT_MS + ACK_GRACE_MS;
 
 type Listener = () => void;
 const listeners = new Set<Listener>();

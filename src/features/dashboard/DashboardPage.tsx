@@ -79,37 +79,66 @@ function clockedStat(
   };
 }
 
-/** The fourth card: when the workday is expected to end (see estimateExit). */
+/** «+2h 05min» / «−1h 10min»: the week's balance as shown in the exit card. */
+function signedHoursMinutes(seconds: number) {
+  return `${seconds < 0 ? '−' : '+'}${hoursMinutes(Math.abs(seconds))}`;
+}
+
+/**
+ * The fourth card: when the workday is expected to end (see estimateExit). The target
+ * already carries the week's balance, so a Friday after two extra hours ends earlier.
+ */
 function exitStat(exit: DashboardExit, zone: string) {
   const at = exit.at ? formatTime(exit.at, zone) : '—';
   const target = hoursMinutes(exit.targetSeconds);
   const base = { label: tx('Salida estimada'), icon: 'logout' as const };
+  // Only worth mentioning once it moves the exit by a minute or more.
+  const balanced = Math.abs(exit.balanceSeconds) >= 60;
+  const withBalance = (detail: string) =>
+    balanced
+      ? `${detail} · ${tx('saldo semanal {{0}}', { 0: signedHoursMinutes(exit.balanceSeconds) })}`
+      : detail;
   switch (exit.kind) {
     case 'estimated':
       return {
         ...base,
         value: at,
-        detail: tx('Si sigues fichado · jornada de {{0}}', { 0: target }),
+        detail: withBalance(
+          balanced
+            ? tx('Si sigues fichado · hoy {{0}}', { 0: target })
+            : tx('Si sigues fichado · jornada de {{0}}', { 0: target }),
+        ),
       };
     case 'paused':
       return {
         ...base,
         value: at,
-        detail: tx('Si vuelves a fichar ahora · quedan {{0}}', {
-          0: hoursMinutes(exit.remainingSeconds),
-        }),
+        detail: withBalance(
+          tx('Si vuelves a fichar ahora · quedan {{0}}', {
+            0: hoursMinutes(exit.remainingSeconds),
+          }),
+        ),
       };
     case 'not-started':
       return {
         ...base,
         value: at,
-        detail: tx('Si entras ahora · objetivo {{0}}', { 0: target }),
+        detail: withBalance(tx('Si entras ahora · objetivo {{0}}', { 0: target })),
       };
     case 'done':
+      if (!exit.at)
+        return {
+          ...base,
+          value: tx('Cubierta'),
+          detail: tx('La semana ya cubre hoy · saldo semanal {{0}}', {
+            0: signedHoursMinutes(exit.balanceSeconds),
+          }),
+          tone: 'success' as const,
+        };
       return {
         ...base,
         value: at,
-        detail: tx('Objetivo de {{0}} cumplido', { 0: target }),
+        detail: withBalance(tx('Objetivo de {{0}} cumplido', { 0: target })),
         tone: 'success' as const,
       };
     case 'past':

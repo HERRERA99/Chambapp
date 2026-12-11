@@ -2382,5 +2382,12 @@
   "Te quedan {{0}} por fichar de {{1}}": "{{1}} 中还需打卡 {{0}}",
   "Jornada de {{0}} completa · {{1}} de más": "{{0}} 工作日已完成 · 多出 {{1}}",
   "Jornada de {{0}} completa": "{{0}} 工作日已完成",
-  "Si sigues fichado · jornada de {{0}}": "如果保持打卡 · {{0}} 工作日"
+  "Si sigues fichado · jornada de {{0}}": "如果保持打卡 · {{0}} 工作日",
+  "saldo semanal {{0}}": "本周差额 {{0}}",
+  "Si sigues fichado · hoy {{0}}": "如果保持打卡 · 今天 {{0}}",
+  "Cubierta": "已覆盖",
+  "La semana ya cubre hoy · saldo semanal {{0}}": "本周已覆盖今天 · 本周差额 {{0}}",
+  "Tarea en curso.": "任务进行中。",
+  "Pasa la tarea de Pendiente a En curso": "将任务从待处理改为进行中",
+  "Pasar a En curso": "改为进行中"
 }

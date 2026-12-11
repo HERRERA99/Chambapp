@@ -2382,5 +2382,12 @@
   "Te quedan {{0}} por fichar de {{1}}": "Il te reste {{0}} à pointer sur {{1}}",
   "Jornada de {{0}} completa · {{1}} de más": "Journée de {{0}} complète · {{1}} en plus",
   "Jornada de {{0}} completa": "Journée de {{0}} complète",
-  "Si sigues fichado · jornada de {{0}}": "Si tu restes pointé · journée de {{0}}"
+  "Si sigues fichado · jornada de {{0}}": "Si tu restes pointé · journée de {{0}}",
+  "saldo semanal {{0}}": "solde hebdomadaire {{0}}",
+  "Si sigues fichado · hoy {{0}}": "Si vous restez pointé · {{0}} aujourd'hui",
+  "Cubierta": "Couverte",
+  "La semana ya cubre hoy · saldo semanal {{0}}": "La semaine couvre déjà aujourd'hui · solde hebdomadaire {{0}}",
+  "Tarea en curso.": "Tâche en cours.",
+  "Pasa la tarea de Pendiente a En curso": "Passe la tâche de En attente à En cours",
+  "Pasar a En curso": "Passer à En cours"
 }

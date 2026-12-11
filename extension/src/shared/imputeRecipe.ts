@@ -4,6 +4,8 @@
 // back by content/impute-runner.ts for each send. Pure functions only.
 import { DATE_FORMATS, formatOdooDate } from './automation.ts';
 import type { DateFormat } from './automation.ts';
+import { parseFingerprint } from './elementFingerprint.ts';
+import type { ElementFingerprint } from './elementFingerprint.ts';
 
 /** Values of a timesheet line the recipe types into the page. */
 export const IMPUTE_VALUES = ['date', 'description', 'hours'] as const;
@@ -22,13 +24,18 @@ export const IMPUTE_VALUE_LABELS: Record<ImputeValue, string> = {
 export const HOURS_FORMATS = ['clock', 'decimal', 'decimal-comma', 'minutes', 'jira'] as const;
 export type HoursFormat = (typeof HOURS_FORMATS)[number];
 
-/** Where an element is: a CSS selector and, as fallbacks, its text and its label. */
+/**
+ * Where an element is: a CSS selector and, as fallbacks, its text and its label. The
+ * fingerprint (its HTML and surroundings) tells it apart from elements with the same
+ * text; recipes taught before 0.14 have none.
+ */
 export type ImputeTarget = {
   selector: string;
   /** Visible text of a button, tab or link ("Log work"), '' for inputs. */
   text: string;
   /** Label next to an input ("Fecha"), '' when there is none. */
   label: string;
+  fingerprint?: ElementFingerprint;
 };
 
 export type ImputeStep =
@@ -145,7 +152,13 @@ function parseTarget(value: unknown): ImputeTarget | null {
   if (!isText(target.selector, MAX_SELECTOR) || !target.selector.trim()) return null;
   const short = (text: unknown) =>
     typeof text === 'string' ? text.replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT) : '';
-  return { selector: target.selector, text: short(target.text), label: short(target.label) };
+  const fingerprint = parseFingerprint(target.fingerprint);
+  return {
+    selector: target.selector,
+    text: short(target.text),
+    label: short(target.label),
+    ...(fingerprint ? { fingerprint } : {}),
+  };
 }
 
 function parseStep(value: unknown): ImputeStep | null {
