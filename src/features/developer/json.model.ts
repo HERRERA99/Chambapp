@@ -120,3 +120,54 @@ export function matchingPaths(value: Json, query: string): Set<string> | null {
   visit(value, []);
   return found;
 }
+
+/** Keys of a JSON Pointer: «/a~1b/0» → ['a/b', '0']. The root «/» has none. */
+export function pointerKeys(path: string): string[] {
+  if (path === '/' || path === '') return [];
+  return path
+    .slice(1)
+    .split('/')
+    .map((key) => key.replace(/~1/g, '/').replace(/~0/g, '~'));
+}
+
+/** Pointer of the container that holds `path` (the root is its own parent). */
+export function parentPointer(path: string): string {
+  return pointer(pointerKeys(path).slice(0, -1));
+}
+
+/** Value at a JSON Pointer, or undefined if the path does not exist. */
+export function valueAt(value: Json, path: string): Json | undefined {
+  let current: Json | undefined = value;
+  for (const key of pointerKeys(path)) {
+    if (current === null || typeof current !== 'object' || !Object.hasOwn(current, key))
+      return undefined;
+    current = (current as Record<string, Json>)[key];
+  }
+  return current;
+}
+
+export type Indent = '2' | '4' | 'tab';
+
+/** Text of a value with the chosen indentation; `0` writes it on one line. */
+export function formatJson(value: Json, indent: Indent | '0', sorted = false): string {
+  return JSON.stringify(
+    sorted ? sortKeys(value) : value,
+    null,
+    indent === 'tab' ? '\t' : Number(indent),
+  );
+}
+
+/**
+ * Columns of a table for a list: the keys of its objects in order of appearance (at
+ * most `limit`), or none when the list has no objects.
+ */
+export function tableColumns(items: readonly Json[], limit = 40): string[] {
+  const columns = new Set<string>();
+  for (const item of items)
+    if (item !== null && typeof item === 'object' && !Array.isArray(item))
+      for (const key of Object.keys(item)) {
+        columns.add(key);
+        if (columns.size >= limit) return [...columns];
+      }
+  return [...columns];
+}

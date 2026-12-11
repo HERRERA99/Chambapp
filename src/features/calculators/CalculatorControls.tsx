@@ -1,94 +1,176 @@
-import { useFeedback } from '../../shared/feedback/FeedbackContext';
-import { Button } from '../../shared/ui/Button';
-import { InputField } from '../../shared/ui/FormField';
-import { formatMinutes } from './calculators.model';
+import { useId } from 'react';
+import type { KeyboardEvent } from 'react';
+import { Icon } from '../../shared/ui/Icon';
 import { tx } from '../../i18n/tx';
+import { formatClockDuration, parseDurationText } from './calculators.model';
+import { COPY_FORMATS, formatDecimal, formatHuman } from './copyFormat';
+import type { CopyFormat } from './copyFormat';
 
-export function DurationFields({
-  hours,
-  minutes,
-  onHoursChange,
-  onMinutesChange,
-  legend,
-  invalid = false,
+/** Switch of the copy format, for the header of a calculator. */
+export function CopyFormatSwitch({
+  value,
+  onChange,
 }: {
-  hours: string;
-  minutes: string;
-  onHoursChange: (value: string) => void;
-  onMinutesChange: (value: string) => void;
-  legend: string;
-  invalid?: boolean;
+  value: CopyFormat;
+  onChange: (value: CopyFormat) => void;
 }) {
   return (
-    <fieldset className="calculator-duration-fields">
-      <legend className="sr-only">{legend}</legend>
-      <InputField
-        label={tx('Horas')}
-        type="number"
-        inputMode="numeric"
-        min={0}
-        max={9999}
-        step={1}
-        value={hours}
-        aria-invalid={invalid}
-        onChange={(event) => onHoursChange(event.target.value)}
-      />
-      <span className="calculator-duration-fields__separator" aria-hidden="true">
-        :
+    <div className="calc-copy-format" role="group" aria-label={tx('Formato al copiar')}>
+      <span className="calc-copy-format__label">
+        <Icon name="copy" size={13} /> {tx('Copiar como')}
       </span>
-      <InputField
-        label={tx('Minutos')}
-        type="number"
-        inputMode="numeric"
-        min={0}
-        max={59}
-        step={1}
-        value={minutes}
-        aria-invalid={invalid}
-        onChange={(event) => onMinutesChange(event.target.value)}
-      />
-    </fieldset>
+      {COPY_FORMATS.map((item) => (
+        <button
+          key={item.value}
+          type="button"
+          aria-pressed={value === item.value}
+          onClick={() => onChange(item.value)}
+        >
+          {tx(item.label)}
+        </button>
+      ))}
+    </div>
   );
 }
 
-export function DurationValue({ minutes }: { minutes: number | null }) {
+/**
+ * A duration typed as people write it (see parseDurationText). ↑/↓ add or take 15 min
+ * (Shift: 1 h); leaving the field writes it as «h:mm». Below it, how it was understood.
+ */
+export function DurationInput({
+  label,
+  value,
+  onChange,
+  onEnter,
+  hideLabel = false,
+  hint = true,
+  size = 'normal',
+  placeholder = '0:00',
+  autoFocus = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  onEnter?: () => void;
+  hideLabel?: boolean;
+  hint?: boolean;
+  size?: 'normal' | 'large' | 'compact';
+  placeholder?: string;
+  autoFocus?: boolean;
+}) {
+  const id = useId();
+  const minutes = parseDurationText(value);
+  const invalid = value.trim() !== '' && minutes === null;
+
+  function step(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter' && onEnter) {
+      event.preventDefault();
+      onEnter();
+      return;
+    }
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    const delta = (event.shiftKey ? 60 : 15) * (event.key === 'ArrowUp' ? 1 : -1);
+    onChange(formatClockDuration(Math.max(0, Math.min(9999 * 60 + 59, (minutes ?? 0) + delta))));
+  }
+
   return (
-    <span className="calculator-value">
-      <span className="sr-only">
-        {minutes === null ? tx('Sin resultado') : formatMinutes(minutes)}
-      </span>
-      {minutes === null ? (
-        <span aria-hidden="true">—</span>
-      ) : (
-        <span aria-hidden="true">
-          <span className="calculator-value__part">
-            {Math.floor(minutes / 60)}
-            <small>{tx('h')}</small>
-          </span>
-          <span className="calculator-value__part">
-            {String(minutes % 60).padStart(2, '0')}
-            <small>{tx('min')}</small>
-          </span>
+    <div className={`calc-duration calc-duration--${size}`}>
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'calc-duration__label'}>
+        {label}
+      </label>
+      <input
+        id={id}
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        spellCheck={false}
+        value={value}
+        placeholder={placeholder}
+        aria-invalid={invalid}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        autoFocus={autoFocus}
+        onChange={(event) => onChange(event.target.value)}
+        onKeyDown={step}
+        onBlur={() => {
+          if (minutes !== null && value.trim() !== formatClockDuration(minutes))
+            onChange(formatClockDuration(minutes));
+        }}
+      />
+      {hint ? (
+        <span id={`${id}-hint`} className="calc-duration__hint" data-invalid={invalid}>
+          {invalid
+            ? tx('Escribe 7:30, 7h30, 7,5 o 450m')
+            : minutes === null
+              ? tx('↑ ↓ suman o restan 15 min')
+              : tx('{{0}} · {{1}} h', { 0: formatHuman(minutes), 1: formatDecimal(minutes) })}
         </span>
-      )}
+      ) : null}
+    </div>
+  );
+}
+
+/** A big «6 h 24 min» with the decimal hours below. */
+export function DurationValue({
+  minutes,
+  size = 'large',
+  decimal = true,
+}: {
+  minutes: number | null;
+  size?: 'large' | 'medium' | 'small';
+  decimal?: boolean;
+}) {
+  if (minutes === null)
+    return (
+      <span className={`calc-value calc-value--${size}`}>
+        <span className="sr-only">{tx('Sin resultado')}</span>
+        <span aria-hidden="true">—</span>
+      </span>
+    );
+  const value = Math.abs(minutes);
+  return (
+    <span className={`calc-value calc-value--${size}`} data-negative={minutes < 0}>
+      <span className="sr-only">{formatHuman(minutes)}</span>
+      <span aria-hidden="true" className="calc-value__main">
+        {minutes < 0 ? <span className="calc-value__sign">−</span> : null}
+        {Math.floor(value / 60)}
+        <small>{tx('h')}</small>
+        {String(value % 60).padStart(2, '0')}
+        <small>{tx('min')}</small>
+      </span>
+      {decimal ? (
+        <span className="calc-value__decimal mono">
+          {tx('{{0}}{{1}} h', { 0: minutes < 0 ? '−' : '', 1: formatDecimal(value) })}
+        </span>
+      ) : null}
     </span>
   );
 }
 
-export function CopyResult({ value }: { value: string | null }) {
-  const notify = useFeedback();
-  async function copy() {
-    if (!value) return;
-    try {
-      await navigator.clipboard.writeText(value);
-      notify(tx('Resultado copiado.'));
-    } catch {
-      notify(tx('No se pudo copiar. Puedes seleccionar el resultado y copiarlo.'));
-    }
-  }
+/** Quick choices of a duration («7:30», «8:00»…). */
+export function DurationPresets({
+  presets,
+  value,
+  onPick,
+  label,
+}: {
+  presets: readonly number[];
+  value: number | null;
+  onPick: (minutes: number) => void;
+  label: string;
+}) {
   return (
-    <Button variant="ghost" icon="copy" disabled={value === null} onClick={() => void copy()}>
-      {tx('Copiar resultado')}
-    </Button>
+    <div className="calc-presets" role="group" aria-label={label}>
+      {presets.map((preset) => (
+        <button
+          key={preset}
+          type="button"
+          aria-pressed={value === preset}
+          onClick={() => onPick(preset)}
+        >
+          {formatClockDuration(preset)}
+        </button>
+      ))}
+    </div>
   );
 }
