@@ -98,3 +98,73 @@ export function remainingMinutes(baseMinutes: number, subtractedMinutes: number)
 export function formatSignedMinutes(totalMinutes: number): string {
   return totalMinutes < 0 ? `-${formatMinutes(-totalMinutes)}` : formatMinutes(totalMinutes);
 }
+
+/** Biggest duration a text field accepts: 9999 h 59 min, like the hour and minute fields. */
+const MAX_DURATION_MINUTES = 9999 * 60 + 59;
+
+/**
+ * Minutes of a duration typed the way people write it: «1:45», «1h45», «1 h 45 min»,
+ * «1,75» or «1.75 h» (decimal hours), «105m», «45 min» or «2h». A bare number is hours.
+ * Null when the text is not a duration (or is negative or too long).
+ */
+export function parseDurationText(value: string): number | null {
+  const text = value.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!text) return null;
+  let minutes: number | null = null;
+  let match: RegExpExecArray | null;
+  if ((match = /^(\d{1,4}):([0-5]?\d)$/.exec(text)))
+    minutes = Number(match[1]) * 60 + Number(match[2]);
+  else if (
+    (match = /^(\d{1,4}) ?h(?:oras?)? ?(?:(\d{1,2}) ?(?:m|min|mins|minutos?)?)?$/.exec(text))
+  )
+    minutes =
+      match[2] !== undefined && Number(match[2]) > 59
+        ? null
+        : Number(match[1]) * 60 + Number(match[2] ?? 0);
+  else if ((match = /^(\d{1,6}) ?(?:m|min|mins|minutos?)$/.exec(text))) minutes = Number(match[1]);
+  else if ((match = /^(\d{0,4})[.,](\d{1,4}) ?(?:h|horas?)?$/.exec(text)) && match[0] !== '.')
+    minutes = Math.round(Number(`${match[1] || '0'}.${match[2]}`) * 60);
+  else if ((match = /^(\d{1,4})$/.exec(text))) minutes = Number(match[1]) * 60;
+  return minutes !== null && minutes <= MAX_DURATION_MINUTES ? minutes : null;
+}
+
+/** «7:05» for 425 minutes: the short form people type back into a field. */
+export function formatClockDuration(totalMinutes: number): string {
+  const sign = totalMinutes < 0 ? '-' : '';
+  const value = Math.abs(totalMinutes);
+  return `${sign}${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}`;
+}
+
+/** Hours with two decimals («7.08» for 425 minutes), as Odoo imputes them. */
+export function decimalHours(totalMinutes: number): number {
+  return Math.round((totalMinutes / 60) * 100) / 100;
+}
+
+/**
+ * Split `totalMinutes` by percentages, in whole minutes that add up exactly to the
+ * share of the total the percentages cover (largest remainder; earlier rows win ties).
+ * Invalid percentages (null) get null.
+ */
+export function splitByPercentages(
+  totalMinutes: number,
+  percentages: readonly (number | null)[],
+): (number | null)[] {
+  const exact = percentages.map((percentage) =>
+    percentage === null ? null : (totalMinutes * percentage) / 100,
+  );
+  const covered = exact.reduce<number>((sum, value) => sum + (value ?? 0), 0);
+  const target = Math.round(covered);
+  const floors = exact.map((value) => (value === null ? null : Math.floor(value)));
+  let missing = target - floors.reduce<number>((sum, value) => sum + (value ?? 0), 0);
+  const order = exact
+    .map((value, index) => ({ index, rest: value === null ? -1 : value - Math.floor(value) }))
+    .filter((item) => item.rest >= 0)
+    .sort((a, b) => b.rest - a.rest || a.index - b.index);
+  const result = [...floors];
+  for (const item of order) {
+    if (missing <= 0) break;
+    result[item.index] = result[item.index]! + 1;
+    missing--;
+  }
+  return result;
+}
