@@ -173,10 +173,11 @@ test('entries: create, derived view, rounding and future/overlap rules', () => {
     inicio_en: '2026-11-06T11:00:00Z',
     fin_en: '2026-11-06T11:15:00Z',
   });
+  // It may end in the future (12:00 now), never start in it.
   rejects(
     w,
     'crear_parte',
-    { tarea_id: task.id, inicio_en: '2026-11-06T11:50:00Z', fin_en: '2026-11-06T12:10:00Z' },
+    { tarea_id: task.id, inicio_en: '2026-11-06T12:05:00Z', fin_en: '2026-11-06T12:30:00Z' },
     'INTERVALO_REAL_FUTURO',
   );
   rejects(
@@ -444,4 +445,47 @@ test('another account cannot run commands on this snapshot', () => {
   const w = world();
   w.snapshot = emptySnapshot('00000000-0000-4000-8000-000000000999');
   rejects(w, 'crear_proyecto', { nombre: 'A' }, 'SESION_REQUERIDA');
+});
+
+test('tasks: owner and Odoo assignees, cleaned like the database', () => {
+  const { w, project, task } = setup();
+  assert.equal(task.responsable, null);
+  assert.deepEqual(task.asignados, []);
+  const other = run(w, 'crear_tarea', {
+    proyecto_id: project.id,
+    titulo: 'Ajena',
+    responsable: '  Ana   García ',
+    asignados: ['Ana García', ' Luis ', '', 'Ana García'],
+  });
+  assert.equal(other.responsable, 'Ana García');
+  assert.deepEqual(other.asignados, ['Ana García', 'Luis']);
+  const mine = run(w, 'editar_tarea', { id: other.id, version: other.version, responsable: '' });
+  assert.equal(mine.responsable, null);
+  assert.deepEqual(mine.asignados, ['Ana García', 'Luis']);
+  rejects(
+    w,
+    'editar_tarea',
+    { id: other.id, version: mine.version, asignados: 'Ana' },
+    'ASIGNADOS_INVALIDOS',
+  );
+  rejects(
+    w,
+    'editar_tarea',
+    { id: other.id, version: mine.version, responsable: 'x'.repeat(121) },
+    'tareas_responsable_formato',
+  );
+});
+
+test('entries: one ending in the future is ended by a new timer at its start', () => {
+  const { w, task } = setup();
+  const meeting = run(w, 'crear_parte', {
+    tarea_id: task.id,
+    inicio_en: '2026-11-06T11:30:00Z',
+    fin_en: '2026-11-06T13:00:00Z',
+  });
+  const started = run(w, 'iniciar', { operacion_id: newId(), tarea_id: task.id });
+  assert.equal(started.ok, true);
+  const trimmed = w.snapshot.partes.find((row) => row.id === meeting.id)!;
+  assert.equal(trimmed.fin_en, '2026-11-06T12:00:00.000Z');
+  assert.equal(trimmed.version, 2);
 });

@@ -4,6 +4,14 @@ import type { Project, Task } from '../../../domain/models';
 import { normalizeOdooId, normalizeOdooUrl } from '../../../domain/odoo';
 import { Button } from '../../../shared/ui/Button';
 import { InputField, SelectField } from '../../../shared/ui/FormField';
+import { SegmentedControl } from '../../../shared/ui/SegmentedControl';
+import {
+  MAX_ASSIGNEES,
+  MAX_PERSON_NAME,
+  cleanPersonName,
+  parseAssignees,
+} from '../../../domain/taskOwner';
+import { useTracker } from '../../tracker/useTracker';
 import { Modal } from '../../../shared/ui/Modal';
 import { MarkdownField } from '../../../shared/ui/MarkdownField';
 import { MAX_TASK_DESCRIPTION_LENGTH, cleanTaskDescription } from '../../../domain/taskDescription';
@@ -17,14 +25,20 @@ export function TaskForm({
   task,
   projects,
   projectId,
+  people = [],
   onClose,
 }: {
   task?: Task;
   projects: Project[];
   projectId?: string | null;
+  /** Names already used as owners or assignees, suggested in the owner field. */
+  people?: readonly string[];
   onClose: () => void;
 }) {
   const { run, pending } = useCommand();
+  const tracker = useTracker();
+  // The task can be edited while its timer runs; it only cannot be completed then.
+  const running = !!task && tracker.active?.tarea_id === task.id;
   const notify = useFeedback();
   const extension = useExtension();
   const available = projects.filter(
@@ -45,7 +59,13 @@ export function TaskForm({
   const [estimate, setEstimate] = useState(
     task?.estimacion_minutos != null ? String(task.estimacion_minutos / 60) : '',
   );
+  const [owner, setOwner] = useState<'mia' | 'otra'>(task?.responsable ? 'otra' : 'mia');
+  const [ownerName, setOwnerName] = useState(task?.responsable ?? '');
+  const [assignees, setAssignees] = useState((task?.asignados ?? []).join(', '));
   const [error, setError] = useState('');
+  const suggestions = [
+    ...new Set([...(task?.asignados ?? []), ...people].map(cleanPersonName).filter(Boolean)),
+  ].sort((a, b) => a.localeCompare(b, 'es'));
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -64,6 +84,29 @@ export function TaskForm({
       setError(tx('La estimación debe ser igual o mayor que cero.'));
       return;
     }
+    const responsable = owner === 'otra' ? cleanPersonName(ownerName) : '';
+    if (owner === 'otra' && !responsable) {
+      setError(tx('Escribe de quién es la tarea.'));
+      return;
+    }
+    const assigned = parseAssignees(assignees);
+    if (
+      responsable.length > MAX_PERSON_NAME ||
+      assigned.length > MAX_ASSIGNEES ||
+      assigned.some((name) => name.length > MAX_PERSON_NAME)
+    ) {
+      setError(
+        tx('Hasta {{0}} asignados, de {{1}} caracteres como mucho cada nombre.', {
+          0: MAX_ASSIGNEES,
+          1: MAX_PERSON_NAME,
+        }),
+      );
+      return;
+    }
+    if (running && status === 'completada') {
+      setError(tx('Detén el cronómetro antes de completar la tarea.'));
+      return;
+    }
     try {
       await run(task ? 'editar_tarea' : 'crear_tarea', {
         ...(task ? { id: task.id, version: task.version } : {}),
@@ -74,6 +117,8 @@ export function TaskForm({
         odoo_url: normalizeOdooUrl(odooUrl),
         estado: status,
         estimacion_minutos: minutes,
+        responsable: responsable || null,
+        asignados: assigned,
       });
       notify(task ? tx('Tarea actualizada.') : tx('Tarea creada.'));
       onClose();
@@ -174,12 +219,66 @@ export function TaskForm({
             disabled={pending}
           >
             {Object.entries(taskStatusLabels).map(([value, label]) => (
-              <option key={value} value={value}>
+              <option key={value} value={value} disabled={running && value === 'completada'}>
                 {label}
               </option>
             ))}
           </SelectField>
         </div>
+        <div className="task-owner-fields">
+          <div className="field">
+            <span className="field__label">{tx('¿De quién es la tarea?')}</span>
+            <SegmentedControl
+              label={tx('¿De quién es la tarea?')}
+              options={[
+                { value: 'mia', label: tx('Mía') },
+                { value: 'otra', label: tx('De otra persona') },
+              ]}
+              value={owner}
+              onChange={setOwner}
+            />
+            <span className="field__hint">
+              {owner === 'mia'
+                ? tx('Aparece en «Mis tareas».')
+                : tx('Imputas horas en una tarea ajena: aparece en «De otros».')}
+            </span>
+          </div>
+          {owner === 'otra' ? (
+            <InputField
+              label={tx('Responsable')}
+              value={ownerName}
+              onChange={(event) => setOwnerName(event.target.value)}
+              list="task-people"
+              placeholder={tx('Nombre de la persona')}
+              maxLength={MAX_PERSON_NAME}
+              autoComplete="off"
+              required
+              disabled={pending}
+            />
+          ) : null}
+          <InputField
+            label={tx('Asignados en Odoo')}
+            value={assignees}
+            onChange={(event) => setAssignees(event.target.value)}
+            list="task-people"
+            placeholder={tx('Ana García, Luis Pérez')}
+            hint={tx('Separados por comas. La extensión los rellena al importar desde Odoo.')}
+            autoComplete="off"
+            disabled={pending}
+          />
+          <datalist id="task-people">
+            {suggestions.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+        </div>
+        {running ? (
+          <p className="field__hint">
+            {tx(
+              'El cronómetro de esta tarea está en marcha: puedes editarla o moverla, pero no completarla hasta detenerlo.',
+            )}
+          </p>
+        ) : null}
         {task && project !== task.proyecto_id ? (
           <p className="warning">
             {tx('Al guardar, todas las horas registradas se asociarán al nuevo proyecto.')}

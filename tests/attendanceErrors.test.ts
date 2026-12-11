@@ -15,7 +15,7 @@ test('attendance database conflicts explain attendance while legacy part conflic
     readableError('violates check constraint "fichajes_intervalo_valido"'),
     /salida debe ser posterior/,
   );
-  assert.match(readableError('INTERVALO_REAL_FUTURO'), /no pueden estar en el futuro/);
+  assert.match(readableError('INTERVALO_REAL_FUTURO'), /no puede estar en el futuro/);
   assert.match(
     readableError('violates check constraint "tareas_odoo_id_formato"'),
     /T seguido de números/,

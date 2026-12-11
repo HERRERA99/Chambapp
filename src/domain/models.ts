@@ -57,6 +57,10 @@ export type Task = OwnedRecord & {
   eliminado_en: string | null;
   /** Temporary plain-text notes; absent in rows written before they existed. */
   notas_temporales?: TaskNote[];
+  /** Who does it: null (or absent in older rows) is the user, otherwise another person. */
+  responsable?: string | null;
+  /** Odoo's «Asignado a» names; absent in older rows. */
+  asignados?: string[];
 };
 
 /** A break: it always takes priority over task time (see domain/overlap.ts). */

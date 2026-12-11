@@ -62,6 +62,12 @@
     </style>
   </head>
   <body>
+    <div class="o_main_navbar">
+      <div class="o_user_menu dropdown">
+        <img class="o_avatar o_user_avatar" alt="User" />
+        <span class="oe_topbar_name">Laura Sanz</span>
+      </div>
+    </div>
     <div class="o_action_manager">
       <div class="o_control_panel">
         <span class="o_form_status_indicator"><span class="indicator"></span></span>
@@ -81,6 +87,17 @@
           <input id="project_id_0" value="[F] Formación" />
         </div>
         <div class="o_field_widget" name="code"><span>T9</span></div>
+        <div class="o_field_widget o_field_many2many_avatar_user" name="user_ids">
+          <span class="o_tag"
+            ><img class="o_avatar" alt="Avatar" /><span class="o_tag_badge_text">Ana García</span
+            ><a class="o_delete fa fa-times"></a
+          ></span>
+          <span class="o_tag"
+            ><img class="o_avatar" alt="Avatar" /><span class="o_tag_badge_text">Luis Pérez</span
+            ><a class="o_delete fa fa-times"></a
+          ></span>
+          <input class="o-autocomplete--input" value="" />
+        </div>
         <div class="o_field_widget o_field_float_time" name="planned_hours">
           <input id="planned_hours" value="12:30" />
         </div>

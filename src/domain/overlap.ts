@@ -4,8 +4,11 @@
 // - A break always wins: any entry it touches is cut around it.
 // - Two tasks: the longer interval yields. It is cut (split in two when the shorter one
 //   falls in the middle) and the shorter one is embedded in the gap.
-// - An entry already imputed in Odoo or still running is never cut: the plan fails
-//   with a readable reason instead.
+// - A running timer yields to anything placed over it: what came before stays as a
+//   finished entry and the timer goes on after it, or stops where it starts when the
+//   new interval reaches the present.
+// - An entry already imputed in Odoo is never cut: the plan fails with a readable
+//   reason instead.
 //
 // The result is a list of commands in a safe order: first the yielding entries shrink
 // or disappear, then the new pieces are written, so no intermediate state overlaps.
@@ -36,12 +39,21 @@ export type OverlapStep =
   | { action: 'crear_parte'; payload: Record<string, string | number | boolean | null> }
   | { action: 'eliminar_parte'; payload: Record<string, string | number | boolean | null> };
 
+export type AffectedResult =
+  | 'recortado'
+  | 'dividido'
+  | 'eliminado'
+  /** A running timer that stops where the new interval starts. */
+  | 'detenido'
+  /** A running timer that goes on after the new interval. */
+  | 'continua';
+
 export type OverlapPlan =
   | {
       ok: true;
       steps: OverlapStep[];
       /** Entries that are cut, split or removed (for the confirmation text). */
-      affected: { id: string; label: string; result: 'recortado' | 'dividido' | 'eliminado' }[];
+      affected: { id: string; label: string; result: AffectedResult }[];
       /** Pieces the draft ends up as (more than one when it yields). */
       pieces: Interval[];
       /** Something differs from saving the draft as typed (others cut, or the draft itself). */
@@ -81,7 +93,6 @@ function entryInterval(entry: PlannedEntry, now: number): Interval {
 function blocked(entry: PlannedEntry): string | null {
   if (entry.locked) return entry.locked;
   const name = entry.label ? `«${entry.label}»` : 'Un parte';
-  if (!entry.fin_en) return `${name} tiene el cronómetro en marcha. Detenlo antes de solaparlo.`;
   if (entry.imputado_en_odoo)
     return `${name} ya está imputado en Odoo y no se puede dividir. Deshaz la imputación primero.`;
   return null;
@@ -125,6 +136,76 @@ function reshape(entry: PlannedEntry, pieces: Interval[]) {
   return { shrink, grow };
 }
 
+/**
+ * A running timer yields to `cuts` (pieces of a new entry, or a break). For entries
+ * the timer occupies everything from its start on (the database sees it as open), so
+ * any cut after its start counts; a break only counts once it has begun.
+ */
+function yieldRunning(
+  entry: PlannedEntry,
+  cuts: readonly Interval[],
+  now: number,
+  kind: 'entry' | 'break',
+): { shrink: OverlapStep[]; grow: OverlapStep[]; result: AffectedResult } | null {
+  const start = ms(entry.inicio_en);
+  const relevant = cuts.filter((cut) => cut.end > start && (kind === 'entry' || cut.start < now));
+  if (!relevant.length) return null;
+  const remaining = subtractIntervals({ start, end: Math.max(now, start) }, relevant);
+  const lastEnd = Math.max(...relevant.map((cut) => cut.end));
+  const finished = (piece: Interval): OverlapStep => ({
+    action: 'crear_parte',
+    payload: {
+      tarea_id: entry.tarea_id,
+      inicio_en: iso(piece.start),
+      fin_en: iso(piece.end),
+      descripcion: entry.descripcion,
+      imputado_en_odoo: false,
+    },
+  });
+  if (lastEnd < now) {
+    // The timer goes on from the end of the last cut; what came before is kept.
+    const before = remaining.filter((piece) => piece.end <= lastEnd);
+    return {
+      shrink: [
+        {
+          action: 'editar_parte',
+          payload: { id: entry.id, version: entry.version, inicio_en: iso(lastEnd) },
+        },
+      ],
+      grow: before.map(finished),
+      result: 'continua',
+    };
+  }
+  if (!remaining.length)
+    return {
+      shrink: [
+        {
+          action: 'eliminar_parte',
+          payload: { id: entry.id, version: entry.version, descartar_activo: true },
+        },
+      ],
+      grow: [],
+      result: 'eliminado',
+    };
+  // The new interval reaches the present: the timer stops where it starts.
+  const [first, ...rest] = remaining;
+  return {
+    shrink: [
+      {
+        action: 'editar_parte',
+        payload: {
+          id: entry.id,
+          version: entry.version,
+          inicio_en: iso(first!.start),
+          fin_en: iso(first!.end),
+        },
+      },
+    ],
+    grow: rest.map(finished),
+    result: 'detenido',
+  };
+}
+
 function sameInterval(a: Interval, b: Interval) {
   return a.start === b.start && a.end === b.end;
 }
@@ -153,7 +234,11 @@ export function planEntry({
   if (!(draft.end > draft.start))
     return { ok: false, reason: 'El fin debe ser posterior al inicio.' };
   const others = entries.filter((entry) => entry.id !== draftId);
-  const touched = others.filter((entry) => overlaps(entryInterval(entry, now), draft));
+  // A running timer is open-ended for the database: anything after its start touches it.
+  const running = others.filter((entry) => !entry.fin_en && draft.end > ms(entry.inicio_en));
+  const touched = others.filter(
+    (entry) => entry.fin_en && overlaps(entryInterval(entry, now), draft),
+  );
   const breakCuts = breaks
     .map((item) => ({ start: ms(item.inicio_en), end: ms(item.fin_en) }))
     .filter((item) => overlaps(item, draft));
@@ -180,6 +265,14 @@ export function planEntry({
   const shrink: OverlapStep[] = [];
   const grow: OverlapStep[] = [];
   const affected: Extract<OverlapPlan, { ok: true }>['affected'] = [];
+  for (const entry of running) {
+    if (entry.locked) return { ok: false, reason: entry.locked };
+    const steps = yieldRunning(entry, pieces, now, 'entry');
+    if (!steps) continue;
+    shrink.push(...steps.shrink);
+    grow.push(...steps.grow);
+    affected.push({ id: entry.id, label: entry.label ?? 'Parte', result: steps.result });
+  }
   for (const entry of losers) {
     const interval = entryInterval(entry, now);
     const remaining = subtractIntervals(interval, pieces);
@@ -241,6 +334,17 @@ export function planBreak({
   const grow: OverlapStep[] = [];
   const affected: Extract<OverlapPlan, { ok: true }>['affected'] = [];
   for (const entry of entries) {
+    if (!entry.fin_en) {
+      // A running timer: it goes on after the break, or stops where the break starts.
+      if (entry.locked && overlaps(entryInterval(entry, now), pause))
+        return { ok: false, reason: entry.locked };
+      const steps = yieldRunning(entry, [pause], now, 'break');
+      if (!steps) continue;
+      shrink.push(...steps.shrink);
+      grow.push(...steps.grow);
+      affected.push({ id: entry.id, label: entry.label ?? 'Parte', result: steps.result });
+      continue;
+    }
     const interval = entryInterval(entry, now);
     if (!overlaps(interval, pause)) continue;
     const reason = blocked(entry);
@@ -272,7 +376,11 @@ export function describeAffected(plan: Extract<OverlapPlan, { ok: true }>) {
       ? `«${item.label}» se dividirá en dos`
       : item.result === 'eliminado'
         ? `«${item.label}» quedará cubierto y se eliminará`
-        : `«${item.label}» se recortará`,
+        : item.result === 'detenido'
+          ? `«${item.label}» detendrá su cronómetro donde empieza este tramo`
+          : item.result === 'continua'
+            ? `«${item.label}» seguirá con el cronómetro en marcha después de este tramo`
+            : `«${item.label}» se recortará`,
   );
 }
 

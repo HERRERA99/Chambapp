@@ -1,4 +1,5 @@
 import { createImporter } from '../shared/importTask';
+import { cleanAssignees, cleanPersonName } from '../../../src/domain/taskOwner.ts';
 import type { ImportChoice } from '../shared/importTask';
 import {
   MAX_ESTIMATE_MINUTES,
@@ -87,7 +88,14 @@ function isDetectedTask(value: unknown): value is DetectedTask {
         task.description.length <= MAX_TASK_DESCRIPTION_LENGTH)) &&
     (task.plannedMinutes === undefined ||
       task.plannedMinutes === null ||
-      isEstimate(task.plannedMinutes))
+      isEstimate(task.plannedMinutes)) &&
+    (task.assignees === undefined ||
+      (Array.isArray(task.assignees) &&
+        task.assignees.length <= 20 &&
+        task.assignees.every((name) => typeof name === 'string'))) &&
+    (task.currentUser === undefined ||
+      task.currentUser === null ||
+      typeof task.currentUser === 'string')
   );
 }
 
@@ -101,6 +109,8 @@ function trimmed(value: DetectedTask, extra: Pick<DetectedTask, 'origin' | 'reco
     code: normalizeOdooCode(value.code),
     plannedMinutes: value.plannedMinutes ?? null,
     description: value.description ?? '',
+    assignees: cleanAssignees(value.assignees ?? []).filter((name) => name.length <= 120),
+    currentUser: cleanPersonName(value.currentUser ?? '').slice(0, 120) || null,
   };
 }
 

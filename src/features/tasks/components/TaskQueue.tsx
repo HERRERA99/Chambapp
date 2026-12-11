@@ -92,6 +92,7 @@ export function TaskQueue({
             <strong title={task.titulo}>{task.titulo}</strong>
             <span className="dim">
               {projectById.get(task.proyecto_id)?.nombre ?? tx('Proyecto')}
+              {task.responsable ? ` · ${tx('De {{0}}', { 0: task.responsable })}` : ''}
               {isHidden
                 ? ` · ${isArchivedTask(task, projects) ? 'Archivada' : taskStatusLabels[task.estado]}`
                 : ''}

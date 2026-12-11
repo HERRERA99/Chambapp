@@ -46,7 +46,12 @@ const messages: Record<string, string> = {
     'Este fichaje ya se ha guardado con otros datos. Actualiza la página para revisarlo.',
   FICHAJE_NO_DISPONIBLE: 'El fichaje ya no está disponible. Actualiza los datos.',
   ENTRADA_REQUERIDA: 'Indica la fecha y hora de entrada.',
-  INTERVALO_REAL_FUTURO: 'La entrada y la salida no pueden estar en el futuro.',
+  INTERVALO_REAL_FUTURO:
+    'Un fichaje no puede estar en el futuro, y un parte no puede empezar en él (sí terminar).',
+  RESPONSABLE_INVALIDO: 'El responsable debe ser un nombre o quedar vacío (tarea tuya).',
+  ASIGNADOS_INVALIDOS: 'Los asignados deben ser una lista de hasta 20 nombres.',
+  tareas_responsable_formato: 'El nombre del responsable admite de 1 a 120 caracteres.',
+  tareas_asignados_formato: 'Hasta 20 asignados, cada nombre de 1 a 120 caracteres y sin repetir.',
   ZONA_HORARIA_REQUERIDA: 'La fecha y hora deben incluir una zona horaria válida.',
   fichajes_intervalo_valido: 'La salida debe ser posterior a la entrada.',
   un_fichaje_abierto_por_usuario:

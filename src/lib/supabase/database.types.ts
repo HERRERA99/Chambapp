@@ -548,6 +548,8 @@ export type Database = {
           usuario_id: string;
           version: number;
           notas_temporales?: Json;
+          responsable?: string | null;
+          asignados?: string[];
         };
         Insert: {
           actualizado_en?: string;

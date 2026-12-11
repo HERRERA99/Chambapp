@@ -93,6 +93,18 @@ export async function verifyCalendar({ ca, cb, anonymous, noSession, rpc, expect
   const imported = (await ca.query("select * from public.ausencias where fuente='nager'")).rows;
   assert.equal(imported.length, 1);
   assert.equal(imported[0].titulo, 'Nombre actualizado');
+  // Local holidays (festivos.io) live in their own scope: region plus INE code.
+  const local = {
+    ambito: 'ES:ES-MD-28079',
+    anio: 2026,
+    festivos: [{ fecha: '2026-11-09', titulo: 'Nuestra Señora de la Almudena' }],
+  };
+  assert.equal((await calendar(ca, 'sincronizar_festivos', local)).sincronizados, 1);
+  assert.equal(
+    (await ca.query("select count(*) from public.ausencias where ambito='ES:ES-MD-28079'")).rows[0]
+      .count,
+    '1',
+  );
   assert.equal(await effective(), 1920);
   await expectError(
     () =>

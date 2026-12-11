@@ -34,6 +34,8 @@ import {
 import type { OverlapPlan, OverlapStep, PlannedEntry } from '../../src/domain/overlap.ts';
 import { ChambappError, command, loadWorkspace } from './api.ts';
 import { gapsOfDay, previousWorkedDay, tasksOfDay } from './insights.ts';
+import { promoteOnStart } from '../../src/features/tasks/taskStatus.ts';
+import { cleanAssignees, matchesOwner } from '../../src/domain/taskOwner.ts';
 
 // ---------------------------------------------------------------------------------
 // Formatting and parsing
@@ -174,6 +176,9 @@ function taskView(task: Task, data: WorkspaceData, withNotes = false) {
     consumido: hours(seconds),
     odoo_id: task.odoo_id,
     odoo_url: task.odoo_url,
+    // null: the user's own task; a name: time logged on someone else's task.
+    responsable: task.responsable ?? null,
+    asignados: task.asignados ?? [],
     archivada: !!task.archivado_en || !!project?.archivado_en,
     ...(withNotes
       ? {
@@ -647,25 +652,30 @@ function registerTools() {
 
   tool(
     'listar_tareas',
-    'Tareas con proyecto, estado, estimación, tiempo consumido e id de Odoo. Filtra por proyecto, estado o texto.',
+    'Tareas con proyecto, estado, estimación, tiempo consumido, id de Odoo, responsable (null: del usuario) y asignados en Odoo. Filtra por proyecto, estado, de quién son o texto.',
     {
       proyecto: optionalText.describe('Id o nombre del proyecto.'),
       estado: z.enum(['pendiente', 'en_curso', 'completada']).optional(),
+      de: z
+        .enum(['mias', 'otros'])
+        .optional()
+        .describe('mias: las del usuario; otros: las de otras personas en las que imputa horas.'),
       buscar: optionalText.describe('Texto en el título, la descripción o el id de Odoo.'),
       incluir_archivadas: z.boolean().optional(),
     },
-    async ({ proyecto, estado, buscar, incluir_archivadas }, data) => {
+    async ({ proyecto, estado, de, buscar, incluir_archivadas }, data) => {
       const project = proyecto ? findProject(data, proyecto) : null;
       const text = buscar ? normalize(buscar) : null;
       return data.tasks
         .filter((task) => !project || task.proyecto_id === project.id)
         .filter((task) => !estado || task.estado === estado)
+        .filter((task) => !de || matchesOwner(task, de))
         .filter(
           (task) =>
             !text ||
-            normalize(`${task.titulo} ${task.descripcion ?? ''} ${task.odoo_id ?? ''}`).includes(
-              text,
-            ),
+            normalize(
+              `${task.titulo} ${task.descripcion ?? ''} ${task.odoo_id ?? ''} ${task.responsable ?? ''} ${(task.asignados ?? []).join(' ')}`,
+            ).includes(text),
         )
         .map((task) => taskView(task, data))
         .filter((task) => incluir_archivadas || !task.archivada);
@@ -852,9 +862,20 @@ function registerTools() {
           descripcion,
         }),
       );
+      // Like the app: a pending task goes «En curso» once its timer starts.
+      const promotion = promoteOnStart(task);
+      let estado = task.estado;
+      if (promotion)
+        try {
+          await command<Task>('editar_tarea', promotion);
+          estado = 'en_curso';
+        } catch {
+          // The timer is running; the status stays as it was.
+        }
       return {
         iniciado: true,
         tarea: task.titulo,
+        estado,
         desde: when(result.parte.inicio_en, zoneOf(data)),
       };
     },
@@ -958,10 +979,19 @@ function registerTools() {
     async ({ parte_id, inicio, fin, tarea, descripcion, imputado_en_odoo, confirmar }, data) => {
       const zone = zoneOf(data);
       const entry = byId(data.entries, parte_id, 'el parte');
-      if (!entry.fin_en && (inicio || fin))
+      if (!entry.fin_en && fin)
         throw new ChambappError(
-          'Ese parte tiene el cronómetro en marcha: detenlo antes de cambiar sus horas.',
+          'Ese parte tiene el cronómetro en marcha: usa detener_cronometro para pararlo.',
         );
+      if (!entry.fin_en && inicio) {
+        // Only the start of a running timer moves; it keeps running.
+        await command('editar_parte', {
+          id: entry.id,
+          version: entry.version,
+          inicio_en: instant(inicio, zone, entry.fecha),
+        });
+        return { guardado: true, cambios: [] };
+      }
       const start = inicio ? instant(inicio, zone, entry.fecha) : entry.inicio_en;
       const end = fin ? instant(fin, zone, entry.fecha) : entry.fin_en!;
       const fields = payload({
@@ -1306,9 +1336,32 @@ function registerTools() {
       estimacion_horas: z.number().min(0).optional(),
       odoo_id: optionalText.describe('T seguido de dígitos, p. ej. T12345.'),
       odoo_url: optionalText,
+      responsable: z
+        .string()
+        .max(120)
+        .nullable()
+        .optional()
+        .describe(
+          'De quién es la tarea: null o vacío si es del usuario; si no, el nombre de esa persona.',
+        ),
+      asignados: z
+        .array(z.string().max(120))
+        .max(20)
+        .optional()
+        .describe('Nombres de «Asignado a» en Odoo.'),
     },
     async (
-      { proyecto, titulo, descripcion, estado, estimacion_horas, odoo_id, odoo_url },
+      {
+        proyecto,
+        titulo,
+        descripcion,
+        estado,
+        estimacion_horas,
+        odoo_id,
+        odoo_url,
+        responsable,
+        asignados,
+      },
       data,
     ) => {
       const project = findProject(data, proyecto);
@@ -1323,6 +1376,8 @@ function registerTools() {
             estimacion_horas === undefined ? null : Math.round(estimacion_horas * 60),
           odoo_id: odoo_id?.toUpperCase(),
           odoo_url,
+          responsable: responsable?.trim() || null,
+          asignados: asignados ? cleanAssignees(asignados) : undefined,
         }),
       );
       return taskView(task, { ...data, tasks: [...data.tasks, task] });
@@ -1331,7 +1386,7 @@ function registerTools() {
 
   tool(
     'editar_tarea',
-    'Cambia título, descripción, estado, estimación, proyecto o datos de Odoo de una tarea, o la archiva / restaura.',
+    'Cambia título, descripción, estado, estimación, proyecto, responsable, asignados o datos de Odoo de una tarea, o la archiva / restaura. Se puede editar aunque tenga el cronómetro en marcha.',
     {
       tarea: z.string().describe('Id o nombre.'),
       titulo: optionalText,
@@ -1346,6 +1401,19 @@ function registerTools() {
       odoo_id: z.string().optional(),
       odoo_url: z.string().optional(),
       archivada: z.boolean().optional(),
+      responsable: z
+        .string()
+        .max(120)
+        .nullable()
+        .optional()
+        .describe(
+          'De quién es la tarea: null o vacío si es del usuario; si no, el nombre de esa persona.',
+        ),
+      asignados: z
+        .array(z.string().max(120))
+        .max(20)
+        .optional()
+        .describe('Nombres de «Asignado a» en Odoo.'),
     },
     async (args, data) => {
       const task = findTask(data, args.tarea);
@@ -1368,6 +1436,9 @@ function registerTools() {
             args.odoo_id === undefined ? undefined : args.odoo_id.trim().toUpperCase() || null,
           odoo_url: args.odoo_url === undefined ? undefined : args.odoo_url.trim() || null,
           archivado: args.archivada,
+          responsable:
+            args.responsable === undefined ? undefined : args.responsable?.trim() || null,
+          asignados: args.asignados ? cleanAssignees(args.asignados) : undefined,
         }),
       );
       return taskView(saved, {

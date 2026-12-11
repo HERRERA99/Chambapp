@@ -8,6 +8,16 @@ import { Panel } from '../../shared/ui/Panel';
 import { useCommand } from '../workspace/useCommand';
 import { selectedHolidays } from './holidayApi';
 import { holidayRegionName, usePublicHolidays } from './usePublicHolidays';
+import {
+  LOCAL_HOLIDAYS_ATTRIBUTION,
+  LOCAL_HOLIDAYS_ORIGIN,
+  LOCAL_HOLIDAY_YEARS,
+  localHolidayScope,
+  localHolidaysCovered,
+  selectedLocalHolidays,
+} from './localHolidays';
+import { useLocalHolidays } from './useLocalHolidays';
+import { Badge } from '../../shared/ui/Panel';
 import { tx } from '../../i18n/tx';
 
 const countryNames = new Intl.DisplayNames('es', { type: 'region' });
@@ -27,6 +37,17 @@ export function HolidaySync({
   const { run, pending } = useCommand();
   const { holidays, regions } = usePublicHolidays(year, country);
   const selected = selectedHolidays(holidays.data ?? [], region);
+  // The municipality's own holidays (festivos.io), saved under their own scope.
+  const municipality = preference?.municipio;
+  const local = useLocalHolidays(year, municipality);
+  const localSelected = selectedLocalHolidays(local.data ?? []);
+  const localDates = new Set(localSelected.map((holiday) => holiday.fecha));
+  const preview = [
+    ...selected
+      .filter((holiday) => !localDates.has(holiday.fecha))
+      .map((holiday) => ({ ...holiday, local: false })),
+    ...localSelected.map((holiday) => ({ ...holiday, local: true })),
+  ].sort((a, b) => a.fecha.localeCompare(b.fecha));
   async function sync() {
     setMessage('');
     try {
@@ -35,10 +56,24 @@ export function HolidaySync({
         anio: year,
         festivos: selected,
       });
+      let locals = 0;
+      if (municipality && region && localSelected.length)
+        locals = (
+          await run<{ sincronizados: number }>('sincronizar_festivos', {
+            ambito: localHolidayScope(region, municipality),
+            anio: year,
+            festivos: localSelected,
+          })
+        ).sincronizados;
       setMessage(
-        tx('{{0}} festivos sincronizados. Los registros manuales se conservan.', {
-          0: result.sincronizados,
-        }),
+        locals
+          ? tx(
+              '{{0}} festivos sincronizados, {{1}} de ellos locales de {{2}}. Los registros manuales se conservan.',
+              { 0: result.sincronizados + locals, 1: locals, 2: preference?.municipioNombre },
+            )
+          : tx('{{0}} festivos sincronizados. Los registros manuales se conservan.', {
+              0: result.sincronizados,
+            }),
       );
     } catch (cause) {
       setMessage(cause instanceof Error ? cause.message : tx('No se pudo sincronizar.'));
@@ -48,14 +83,15 @@ export function HolidaySync({
     <Panel title={tx('Sincronizar festivos')} icon="globe">
       <p className="muted">
         {tx(
-          'Consulta Nager para {{0}}. Incluye los festivos nacionales y los de la región seleccionada. Añade manualmente los locales que falten. Los ámbitos importados anteriormente se conservan; puedes eliminar sus fechas desde el calendario.',
+          'Consulta Nager para {{0}}: festivos nacionales y de la región seleccionada. Con un municipio elegido en Ajustes, añade sus fiestas locales desde festivos.io. Los ámbitos importados anteriormente se conservan; puedes eliminar sus fechas desde el calendario.',
           { 0: year },
         )}
       </p>
       {preference ? (
         <p className="muted">
           {tx('Festivos de')} {countryNames.of(country) ?? country}
-          {region ? ` / ${holidayRegionName(region)}` : ''} ·{' '}
+          {region ? ` / ${holidayRegionName(region)}` : ''}
+          {preference.municipioNombre ? ` / ${preference.municipioNombre}` : ''} ·{' '}
           <Link className="text-button" to={`${paths.settings}#perfil`}>
             {tx('Cambiar en Ajustes')}
           </Link>
@@ -112,20 +148,77 @@ export function HolidaySync({
           <p className="muted">
             {tx(
               '{{0}} festivos para importar. Repetir la sincronización actualiza los nombres sin duplicar fechas del mismo ámbito.',
-              { 0: selected.length },
+              { 0: selected.length + localSelected.length },
             )}
           </p>
           <div className="holiday-sync-preview">
-            {selected.map((holiday) => (
-              <div key={holiday.fecha}>
+            {preview.map((holiday) => (
+              <div key={`${holiday.local ? 'l' : 'n'}${holiday.fecha}`}>
                 <span className="mono">{holiday.fecha}</span>
-                <span>{holiday.titulo}</span>
+                <span>
+                  {holiday.titulo}
+                  {holiday.local ? (
+                    <>
+                      {' '}
+                      <Badge tone="accent">{tx('Local')}</Badge>
+                    </>
+                  ) : null}
+                </span>
               </div>
             ))}
           </div>
+          {country === 'ES' ? (
+            <p className="muted">
+              {!municipality ? (
+                <>
+                  {tx('¿Faltan las fiestas de tu municipio?')}{' '}
+                  <Link className="text-button" to={`${paths.settings}#perfil`}>
+                    {tx('Elige tu municipio en Ajustes')}
+                  </Link>
+                </>
+              ) : !localHolidaysCovered(year) ? (
+                tx('festivos.io solo tiene festivos locales de {{0}} a {{1}}.', {
+                  0: LOCAL_HOLIDAY_YEARS.from,
+                  1: LOCAL_HOLIDAY_YEARS.to,
+                })
+              ) : local.isFetching ? (
+                tx('Consultando las fiestas locales…')
+              ) : local.error ? (
+                <span role="alert" className="form-error">
+                  {tx(local.error.message)}
+                </span>
+              ) : localSelected.length ? (
+                <>
+                  {tx('Fiestas locales de {{0}}: datos de', { 0: preference?.municipioNombre })}{' '}
+                  <a
+                    className="text-button"
+                    href={LOCAL_HOLIDAYS_ORIGIN}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {LOCAL_HOLIDAYS_ATTRIBUTION}
+                  </a>
+                  {tx(
+                    ', a partir del BOE y los boletines autonómicos. Compruébalas si son importantes.',
+                  )}
+                </>
+              ) : (
+                tx(
+                  'Aún no hay fiestas locales publicadas de {{0}} para {{1}}: cada comunidad las publica en su boletín.',
+                  { 0: preference?.municipioNombre, 1: year },
+                )
+              )}
+            </p>
+          ) : null}
           <Button
             variant="primary"
-            disabled={pending || holidays.isFetching || !selected.length || !!holidays.error}
+            disabled={
+              pending ||
+              holidays.isFetching ||
+              local.isFetching ||
+              !selected.length ||
+              !!holidays.error
+            }
             onClick={() => void sync()}
           >
             {pending ? tx('Sincronizando…') : tx('Sincronizar estos festivos')}

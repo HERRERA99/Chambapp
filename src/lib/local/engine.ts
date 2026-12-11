@@ -6,6 +6,13 @@
 import { DateTime } from 'luxon';
 import { isOdooId, isOdooUrl } from '../../domain/odoo.ts';
 import { isTaskNoteList } from '../../domain/taskNotes.ts';
+import {
+  MAX_ASSIGNEES,
+  cleanAssignees,
+  cleanPersonName,
+  isAssigneeList,
+  isOwner,
+} from '../../domain/taskOwner.ts';
 import { roundDuration, roundingIntervals } from '../../domain/time.ts';
 import type { CommandAction, Json, TaskNote, TimeEntry } from '../../domain/models.ts';
 import { LocalCommandError } from './types.ts';
@@ -139,6 +146,29 @@ function checkTask(row: LocalTask) {
   if (row.estimacion_minutos !== null && row.estimacion_minutos < 0) fail('DATOS_INVALIDOS');
   if (row.odoo_id !== null && !isOdooId(row.odoo_id)) fail('tareas_odoo_id_formato');
   if (row.odoo_url !== null && !isOdooUrl(row.odoo_url)) fail('tareas_odoo_url_formato');
+  if (row.responsable !== undefined && !isOwner(row.responsable))
+    fail('tareas_responsable_formato');
+  if (row.asignados !== undefined && !isAssigneeList(row.asignados))
+    fail('tareas_asignados_formato');
+}
+
+/** responsable / asignados of crear_tarea and editar_tarea (chambapp_private.operar). */
+function applyOwner(row: LocalTask, payload: Payload) {
+  if (has(payload, 'responsable')) {
+    const value = payload.responsable;
+    if (value !== null && typeof value !== 'string') fail('RESPONSABLE_INVALIDO');
+    row.responsable = value === null ? null : cleanPersonName(value as string) || null;
+  }
+  if (has(payload, 'asignados')) {
+    const value = payload.asignados;
+    if (
+      !Array.isArray(value) ||
+      value.length > MAX_ASSIGNEES ||
+      !value.every((name) => typeof name === 'string')
+    )
+      fail('ASIGNADOS_INVALIDOS');
+    row.asignados = cleanAssignees(value as string[]);
+  }
 }
 
 // ---------------------------------------------------------------- derived view
@@ -255,9 +285,8 @@ function checkPart(state: State, row: LocalPart, previous: LocalPart | null) {
     (changedTask && (parent.archivado_en !== null || parentProject.archivado_en !== null))
   )
     fail('TAREA_NO_DISPONIBLE');
-  const now = Date.parse(state.now);
-  if (Date.parse(row.inicio_en) > now || (row.fin_en !== null && Date.parse(row.fin_en) > now))
-    fail('INTERVALO_REAL_FUTURO');
+  // An entry may end in the future (a meeting under way); it never starts in it.
+  if (Date.parse(row.inicio_en) > Date.parse(state.now)) fail('INTERVALO_REAL_FUTURO');
   if (previous && previous.fin_en !== null && row.fin_en === null) fail('NO_REABRIR_PARTE');
   checkOverlap(state, row);
   if (
@@ -395,12 +424,15 @@ function createTask(state: State, payload: Payload): Result {
     estimacion_minutos: integer(payload, 'estimacion_minutos'),
     odoo_id: text(payload, 'odoo_id'),
     odoo_url: text(payload, 'odoo_url'),
+    responsable: null,
+    asignados: [],
     archivado_en: null,
     eliminado_en: null,
     creado_en: state.now,
     actualizado_en: state.now,
     version: 1,
   };
+  applyOwner(row, payload);
   checkTask(row);
   const parent = project(state, row.proyecto_id);
   if (!parent || parent.eliminado_en !== null || parent.archivado_en !== null)
@@ -443,6 +475,7 @@ function editTask(state: State, payload: Payload): Result {
   if (has(payload, 'odoo_url')) row.odoo_url = text(payload, 'odoo_url');
   if (has(payload, 'archivado'))
     row.archivado_en = bool(payload, 'archivado') ? (row.archivado_en ?? state.now) : null;
+  applyOwner(row, payload);
   checkTask(row);
   const parent = project(state, row.proyecto_id);
   if (!parent) return fail('MOVER_ENTRE_ALMACENES');
@@ -597,6 +630,21 @@ function start(state: State, payload: Payload): Result {
     ? (zonedInstant(payload, 'inicio_en') ?? fail('ENTRADA_REQUERIDA'))
     : new Date(state.now);
   if (begin.getTime() > Date.parse(state.now)) fail('INTERVALO_REAL_FUTURO');
+  // A new timer ends an entry typed in advance that was going to last past its start.
+  const now = Date.parse(state.now);
+  for (const other of state.snapshot.partes)
+    if (
+      other.eliminado_en === null &&
+      other.fin_en !== null &&
+      Date.parse(other.fin_en) > now &&
+      Date.parse(other.inicio_en) < begin.getTime() &&
+      other.imputacion_odoo_id === null
+    ) {
+      const previous = clone(other);
+      other.fin_en = iso(begin);
+      checkPart(state, other, previous);
+      bump(state, other);
+    }
   const place = placeEntry(state, iso(begin));
   const row: LocalPart = {
     id: state.context.newId(),

@@ -15,13 +15,23 @@ import { TaskQueue } from './components/TaskQueue';
 import { TaskPagination } from './components/TaskPagination';
 import { ArchivedTaskCards } from './components/ArchivedTaskCards';
 import { TaskNotes } from './components/TaskNotes';
+import { TaskBoard } from './components/TaskBoard';
+import { SegmentedControl } from '../../shared/ui/SegmentedControl';
+import { InputField, SelectField } from '../../shared/ui/FormField';
 import { taskStatusLabels } from './taskLabels';
-import { archivePageSize, paginate, pickFocus, taskQueue } from './taskQueue';
+import { archivePageSize, isArchivedTask, paginate, pickFocus, taskQueue } from './taskQueue';
 import { tx } from '../../i18n/tx';
+import { knownPeople } from '../../domain/taskOwner';
+import type { OwnerFilter } from '../../domain/taskOwner';
 
 export default function TasksPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const projectId = searchParams.get('proyecto');
+  // «Lista» (focused task and queue) or «Tablero» (kanban), kept in the address.
+  const view = searchParams.get('vista') === 'tablero' ? 'tablero' : 'lista';
+  // Whose tasks: mine, someone else's (time logged for others) or all.
+  const ownerParam = searchParams.get('de');
+  const owner: OwnerFilter = ownerParam === 'mias' || ownerParam === 'otros' ? ownerParam : 'todas';
   const { data, isLoading, error, reload } = useWorkspace();
   const tracker = useTracker();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -34,7 +44,7 @@ export default function TasksPage() {
   const tasks = data?.tasks.filter((task) => !task.eliminado_en) ?? [];
   const entries = data?.entries.filter((entry) => !entry.eliminado_en) ?? [];
   const projectById = new Map(projects.map((project) => [project.id, project]));
-  const queue = taskQueue({ tasks, projects, query, projectId });
+  const queue = taskQueue({ tasks, projects, query, projectId, owner });
   const activeTaskId = tracker.active?.tarea_id ?? null;
   const focus = pickFocus({ queue, selectedId, activeTaskId, tasks });
   const canCreate = projects.some((project) => !project.archivado_en);
@@ -44,7 +54,7 @@ export default function TasksPage() {
   const others = (list: typeof tasks) =>
     archiveMode ? list : list.filter((task) => task.id !== focus?.id);
   // The archive page resets whenever the search, project or mode changes.
-  const filterKey = JSON.stringify([query, projectId, archiveMode]);
+  const filterKey = JSON.stringify([query, projectId, archiveMode, owner]);
   if (archivePage.key !== filterKey) setArchivePage({ key: filterKey, page: 1 });
   const archive = paginate(
     queue.hidden,
@@ -67,6 +77,38 @@ export default function TasksPage() {
   // A task that disappears (e.g. deleted from the popup) closes the popup.
   const popupTask = tasks.find((task) => task.id === popupId);
 
+  function setView(value: 'lista' | 'tablero') {
+    const next = new URLSearchParams(searchParams);
+    if (value === 'tablero') next.set('vista', 'tablero');
+    else next.delete('vista');
+    setSearchParams(next);
+  }
+
+  // The board shows every task matching the filters except archived ones.
+  const boardTasks = [...queue.active, ...queue.hidden].filter(
+    (task) => !isArchivedTask(task, projects),
+  );
+
+  function setOwner(value: OwnerFilter) {
+    const next = new URLSearchParams(searchParams);
+    if (value === 'todas') next.delete('de');
+    else next.set('de', value);
+    setSearchParams(next);
+  }
+
+  const ownerFilter = (
+    <SegmentedControl
+      label={tx('De quién son las tareas')}
+      value={owner}
+      onChange={setOwner}
+      options={[
+        { value: 'todas', label: tx('Todas') },
+        { value: 'mias', label: tx('Mis tareas') },
+        { value: 'otros', label: tx('De otros') },
+      ]}
+    />
+  );
+
   function setProject(value: string | null) {
     const next = new URLSearchParams(searchParams);
     if (value) next.set('proyecto', value);
@@ -82,6 +124,8 @@ export default function TasksPage() {
         'Proyecto',
         tx('ID de Odoo'),
         tx('Enlace de Odoo'),
+        tx('Responsable'),
+        tx('Asignados en Odoo'),
         'Estado',
         'Archivada',
         tx('Estimación (min)'),
@@ -93,6 +137,8 @@ export default function TasksPage() {
         projectById.get(task.proyecto_id)?.nombre ?? '',
         task.odoo_id,
         task.odoo_url,
+        task.responsable ?? tx('Yo'),
+        (task.asignados ?? []).join(', '),
         taskStatusLabels[task.estado],
         task.archivado_en ? 'Sí' : 'No',
         task.estimacion_minutos,
@@ -109,6 +155,15 @@ export default function TasksPage() {
         title={tx('Tareas')}
         actions={
           <>
+            <SegmentedControl
+              label={tx('Vista de tareas')}
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'lista', label: tx('Lista') },
+                { value: 'tablero', label: tx('Tablero') },
+              ]}
+            />
             <Button icon="download" disabled={!listed.length} onClick={exportTasks}>
               {tx('Exportar CSV')}
             </Button>
@@ -131,9 +186,63 @@ export default function TasksPage() {
       ) : null}
       {isLoading && !data ? (
         <p role="status">{tx('Cargando tareas…')}</p>
+      ) : view === 'tablero' ? (
+        <>
+          <div className="toolbar task-board-filters">
+            <InputField
+              label={tx('Buscar tarea')}
+              type="search"
+              value={query}
+              placeholder={tx('Título, proyecto o ID de Odoo…')}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <SelectField
+              label={tx('Proyecto')}
+              value={projectId ?? ''}
+              onChange={(event) => setProject(event.target.value || null)}
+            >
+              <option value="">{tx('Todos los proyectos')}</option>
+              {projects
+                .filter((project) => !project.archivado_en)
+                .map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.nombre}
+                    {project.origen === 'local' ? tx(' · Local') : ''}
+                  </option>
+                ))}
+            </SelectField>
+            <div className="field task-owner-filter">
+              <span className="field__label">{tx('De quién')}</span>
+              {ownerFilter}
+            </div>
+          </div>
+          {boardTasks.length || query || projectId || owner !== 'todas' ? (
+            <TaskBoard
+              tasks={boardTasks}
+              projects={projects}
+              totals={totals}
+              onOpen={(task) => setPopupId(task.id)}
+            />
+          ) : (
+            <div className="empty-state">
+              <h2>{tx('Crea tu primera tarea')}</h2>
+              <p className="muted">
+                {canCreate
+                  ? tx('Organiza el trabajo de un proyecto y empieza a registrar tus horas.')
+                  : tx('Crea un proyecto activo para añadir tareas.')}
+              </p>
+              {canCreate ? (
+                <Button onClick={() => setCreateOpen(true)}>{tx('Nueva tarea')}</Button>
+              ) : (
+                <ButtonLink to="/proyectos">{tx('Ir a proyectos')}</ButtonLink>
+              )}
+            </div>
+          )}
+        </>
       ) : (
         <div className="task-workspace">
           <div className="task-main">
+            <div className="task-owner-row">{ownerFilter}</div>
             {/* Tabs (not a switch): they change which set of tasks is shown, with counts. */}
             <div className="task-tabs" role="tablist" aria-label={tx('Estado de las tareas')}>
               {(
@@ -270,7 +379,12 @@ export default function TasksPage() {
         </Modal>
       ) : null}
       {createOpen ? (
-        <TaskForm projects={projects} projectId={projectId} onClose={() => setCreateOpen(false)} />
+        <TaskForm
+          projects={projects}
+          projectId={projectId}
+          people={knownPeople(tasks)}
+          onClose={() => setCreateOpen(false)}
+        />
       ) : null}
     </div>
   );

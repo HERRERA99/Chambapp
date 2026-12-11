@@ -21,6 +21,7 @@ import { OdooLink } from './OdooLink';
 import { taskStatusLabels } from '../taskLabels';
 import { tx } from '../../../i18n/tx';
 import { TaskDescription } from './TaskDescription';
+import { knownPeople } from '../../../domain/taskOwner';
 
 export function TaskDetail({
   task,
@@ -115,10 +116,20 @@ export function TaskDetail({
           {task.archivado_en ? <Badge>{tx('Archivada')}</Badge> : null}
           {task.origen === 'local' ? <OriginBadge origin="local" /> : null}
           {project?.archivado_en ? <Badge>{tx('Proyecto archivado')}</Badge> : null}
+          {task.responsable ? (
+            <Badge tone="warning">{tx('De {{0}}', { 0: task.responsable })}</Badge>
+          ) : (
+            <Badge>{tx('Mía')}</Badge>
+          )}
         </div>
         <h2 className="task-detail__title">{task.titulo}</h2>
         <p className="muted">{project?.nombre ?? tx('Proyecto no disponible')}</p>
         <OdooLink task={task} />
+        {task.asignados?.length ? (
+          <p className="task-detail__assignees muted">
+            <span className="eyebrow">{tx('Asignados en Odoo')}</span> {task.asignados.join(', ')}
+          </p>
+        ) : null}
         {task.descripcion ? <TaskDescription content={task.descripcion} /> : null}
         <div className="task-detail__actions">
           <Button
@@ -157,7 +168,7 @@ export function TaskDetail({
           </Button>
           <Button
             icon="edit"
-            disabled={busy || !!active || !!sending}
+            disabled={busy || !!sending}
             title={sending ?? undefined}
             onClick={() => setEditing(task)}
           >
@@ -255,7 +266,12 @@ export function TaskDetail({
         onEdit={setEntryForm}
       />
       {editing ? (
-        <TaskForm task={editing} projects={projects} onClose={() => setEditing(null)} />
+        <TaskForm
+          task={editing}
+          projects={projects}
+          people={knownPeople(data?.tasks ?? [])}
+          onClose={() => setEditing(null)}
+        />
       ) : null}
       {entryForm ? (
         <EntryModal

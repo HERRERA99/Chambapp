@@ -134,7 +134,7 @@ Lo que Copilot lee con estas herramientas entra en su conversación. Esa convers
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Ayudas               | `cuadrar_dia` (huecos fichados sin parte, con la tarea probable), `preparar_envio_semana` (qué falta antes de enviar a Odoo), `resumen_para_standup` (texto para la daily)                     |
 | Consultar            | `estado_actual`, `resumen_dia`, `resumen_semana`, `listar_proyectos`, `listar_tareas`, `ver_tarea`, `listar_partes`, `listar_fichajes`, `listar_descansos`, `listar_calendario`, `ver_ajustes` |
-| Cronómetro           | `iniciar_cronometro` (también con una hora pasada), `detener_cronometro` (recorta los descansos por los que pasó)                                                                              |
+| Cronómetro           | `iniciar_cronometro` (también con una hora pasada; una tarea pendiente pasa a en curso), `detener_cronometro` (recorta los descansos por los que pasó)                                         |
 | Partes               | `crear_parte`, `editar_parte`, `eliminar_parte`, `marcar_imputado_odoo`, `deshacer_imputacion_odoo`                                                                                            |
 | Fichajes             | `fichar_entrada`, `fichar_salida`, `crear_fichaje`, `editar_fichaje`, `eliminar_fichaje`                                                                                                       |
 | Descansos            | `crear_descanso`, `editar_descanso`, `eliminar_descanso`                                                                                                                                       |
@@ -143,7 +143,8 @@ Lo que Copilot lee con estas herramientas entra en su conversación. Esa convers
 
 - Las horas se interpretan en la zona horaria de tu perfil: `"09:15"` (hoy, o el día indicado en `fecha`), `"2026-12-04 09:15"` o ISO 8601.
 - Las tareas y los proyectos se indican por id o por nombre. Si el nombre es ambiguo, la herramienta devuelve las coincidencias y pide el id.
-- **Solapes**: si un parte o un descanso recorta, divide o elimina otros partes, la herramienta no guarda nada y devuelve qué cambiaría. Copilot debe enseñártelo y repetir la llamada con `confirmar: true`. Nunca se tocan partes imputados en Odoo ni en curso.
+- **Solapes**: si un parte o un descanso recorta, divide o elimina otros partes, la herramienta no guarda nada y devuelve qué cambiaría. Copilot debe enseñártelo y repetir la llamada con `confirmar: true`. El cronómetro en marcha cede: sigue después del tramo nuevo o se detiene donde empieza. Nunca se tocan partes imputados en Odoo. Un parte puede terminar en el futuro, no empezar en él.
+- **Responsable**: `listar_tareas` devuelve `responsable` (null si la tarea es del usuario) y `asignados` de Odoo, y filtra con `de: "mias" | "otros"`; `crear_tarea` y `editar_tarea` los aceptan. `editar_tarea` funciona aunque la tarea tenga el cronómetro en marcha, y `editar_parte` puede mover el inicio de un cronómetro en marcha.
 - VS Code pide permiso antes de ejecutar cada herramienta, salvo las que apruebes para siempre. Las que borran van marcadas como destructivas.
 
 Ejemplos de lo que puedes pedir:

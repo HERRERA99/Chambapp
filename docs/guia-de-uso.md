@@ -44,13 +44,13 @@ La primera vez que entras (después de la configuración inicial) se abre un **t
 
 ### Tareas
 
-- **Tareas** (`/tareas`): estados (pendiente, en curso, completada), estimación y consumo, ID y enlace de Odoo, cronómetro, partes por jornada, notas asociadas y **notas temporales**: apuntes en texto plano dentro de la propia tarea (sin cifrar), que se pueden tachar y borrar.
+- **Tareas** (`/tareas`): vista **Lista** o **Tablero** (kanban de pendiente, en curso y completada: arrastra las tarjetas o usa Mayús + ← → para cambiarlas de estado; muestra lo imputado sobre lo estimado y el cronómetro en marcha). Al iniciar el cronómetro de una tarea pendiente, pasa sola a **En curso**. Cada tarea es **tuya** o **de otra persona** (su responsable), con los **asignados en Odoo** («Asignado a», que la extensión lee al importar: si tu usuario de Odoo no está entre ellos, la tarea queda como de otra persona). El filtro **Todas / Mis tareas / De otros** separa unas de otras en la lista y en el tablero, y la exportación CSV incluye responsable y asignados. La tarea se puede editar o mover aunque su cronómetro esté en marcha (solo no se puede completar hasta detenerlo). Estados (pendiente, en curso, completada), estimación y consumo, ID y enlace de Odoo, cronómetro, partes por jornada, notas asociadas y **notas temporales**: apuntes en texto plano dentro de la propia tarea (sin cifrar), que se pueden tachar y borrar.
 - **Proyectos y clientes** (`/proyectos`): presupuesto, archivo y, con datos en el navegador, mover un proyecto entre la nube y el navegador.
 
 ### Calendario (`/calendario`)
 
 - Festivos y vacaciones: el día queda con objetivo cero.
-- Sincronización de festivos nacionales y regionales (Nager.Date).
+- Sincronización de festivos nacionales y regionales (Nager.Date) y de las fiestas locales de tu municipio (festivos.io, solo España; elígelo en Ajustes → Perfil).
 - **Asuntos propios**: eliges un día y unas horas, que se restan del objetivo de ese día y de la semana. Si configuras una bolsa anual en **Ajustes → Jornada**, muestra las horas usadas y las disponibles.
 
 ### Notas (`/notas`)
@@ -74,7 +74,7 @@ Bóveda de credenciales cifrada en el navegador, ligada a proyectos. La extensi�
 
 ### Ajustes (`/ajustes`)
 
-- **Perfil**: nombre, espacio, zona horaria y región de festivos.
+- **Perfil**: nombre, espacio, zona horaria, región y municipio de festivos.
 - **Jornada**: modelos de 35, 37,5 y 40 h, horas semanales repartidas por igual o día a día; umbrales del % imputado; bolsa anual de asuntos propios.
 - **Redondeo**: 0, 5, 10, 15, 30 o 60 minutos.
 - **Recordatorios**: avisos para fichar la salida (jornada abierta demasiadas horas o pasado el objetivo del día), tiempo sin imputar a partir de una hora, semana sin enviar a Odoo y cronómetro olvidado. No avisan en festivos, vacaciones ni días sin jornada (salvo una jornada que sigue abierta). Se ven en «Hoy» con **Posponer 30 min** y **Hecho**; con la extensión llegan como notificaciones del sistema aunque Chambapp esté cerrada y, sin ella, como notificaciones del navegador mientras Chambapp esté abierta (una sola pestaña avisa).
@@ -87,16 +87,17 @@ Las direcciones antiguas siguen funcionando: `/mi-semana`, `/parte-semanal` y `/
 
 ## Cómo se cuenta el tiempo
 
-| Concepto            | Regla                                                                                                                                                                                                                   |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Fichaje**         | Entrada y salida exactas, sin redondeo. Varias sesiones al día, una abierta como máximo y tramos que cruzan la medianoche. No se solapan entre sí.                                                                      |
-| **Parte**           | Tiempo de una tarea con inicio y fin exactos (con segundos). Cada parte guarda el redondeo vigente al crearlo.                                                                                                          |
-| **Imputado**        | Los partes de una misma tarea y día se suman y se redondean **una sola vez** hacia arriba, igual que se envían a Odoo. Cada imputación ya enviada se redondea por separado.                                             |
-| **% del día**       | Imputado ÷ fichado. Puede superar el 100 %. Un fichaje abierto aporta tiempo provisional y, en el panel de Hoy, la tarea en marcha suma su tiempo aunque no se haya detenido.                                           |
-| **Solapes**         | Si un parte pisa a otro, **la tarea más larga se recorta o se divide en dos y la más corta queda en medio**. Antes de guardar se muestra qué cambiará. Nunca se tocan partes imputados en Odoo, en curso ni enviándose. |
-| **Descansos**       | Tienen prioridad sobre cualquier tarea: cortan los partes que pisan, los partes nuevos se parten a su alrededor y un cronómetro que pasó por encima se corta al detenerlo. No cuentan como tiempo sin parte.            |
-| **Asuntos propios** | Se restan del objetivo del día elegido. Festivos y vacaciones anulan el día entero.                                                                                                                                     |
-| **Objetivo**        | Sale del reparto semanal de **Ajustes → Jornada**. Cambiarlo crea una configuración nueva desde el lunes que elijas; las semanas ya generadas conservan su objetivo.                                                    |
+| Concepto            | Regla                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fichaje**         | Entrada y salida exactas, sin redondeo. Varias sesiones al día, una abierta como máximo y tramos que cruzan la medianoche. No se solapan entre sí.                                                                                                                                                                                                                                                        |
+| **Parte**           | Tiempo de una tarea con inicio y fin exactos (con segundos). Cada parte guarda el redondeo vigente al crearlo.                                                                                                                                                                                                                                                                                            |
+| **Imputado**        | Los partes de una misma tarea y día se suman y se redondean **una sola vez** hacia arriba, igual que se envían a Odoo. Cada imputación ya enviada se redondea por separado.                                                                                                                                                                                                                               |
+| **% del día**       | Imputado ÷ fichado. Puede superar el 100 %. Un fichaje abierto aporta tiempo provisional y, en el panel de Hoy, la tarea en marcha suma su tiempo aunque no se haya detenido.                                                                                                                                                                                                                             |
+| **Solapes**         | Si un parte pisa a otro, **la tarea más larga se recorta o se divide en dos y la más corta queda en medio**. Un parte o un descanso puede pisar el **cronómetro en marcha**: lo anterior queda como parte y el cronómetro sigue después, o se detiene donde empieza si el nuevo tramo llega hasta ahora. Antes de guardar se muestra qué cambiará. Nunca se tocan partes imputados en Odoo ni enviándose. |
+| **Partes futuros**  | Un parte manual puede **terminar en el futuro** (una reunión que ya ha empezado), nunca empezar en él. Si inicias un cronómetro antes de que acabe, el parte termina donde empieza el cronómetro.                                                                                                                                                                                                         |
+| **Descansos**       | Tienen prioridad sobre cualquier tarea: cortan los partes que pisan, los partes nuevos se parten a su alrededor y un cronómetro que pasó por encima se corta al detenerlo. No cuentan como tiempo sin parte.                                                                                                                                                                                              |
+| **Asuntos propios** | Se restan del objetivo del día elegido. Festivos y vacaciones anulan el día entero.                                                                                                                                                                                                                                                                                                                       |
+| **Objetivo**        | Sale del reparto semanal de **Ajustes → Jornada**. Cambiarlo crea una configuración nueva desde el lunes que elijas; las semanas ya generadas conservan su objetivo.                                                                                                                                                                                                                                      |
 
 El cronómetro guarda cada operación (iniciar, detener) antes de enviarla. Si falla la red, **Reintentar** repite la misma operación y el servidor evita duplicarla. Las pestañas se coordinan con Web Locks.
 

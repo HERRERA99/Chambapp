@@ -6,6 +6,7 @@
  * Both sides validate every message with the functions below.
  */
 import { isHeraRequestsSnapshot } from './heraRequests.ts';
+import { isAssigneeList, isOwner } from '../../domain/taskOwner.ts';
 import type { HeraRequestsSnapshot } from './heraRequests.ts';
 import { REMINDER_KINDS, isLedgerState } from '../../domain/reminders.ts';
 import type { LedgerState, Reminder, ReminderScope } from '../../domain/reminders.ts';
@@ -58,6 +59,9 @@ export type LocalOperation =
         estimacion_minutos?: number | null;
         /** Markdown; absent in older extensions. */
         descripcion?: string | null;
+        /** Owner (null: the user) and Odoo assignees; absent in older extensions. */
+        responsable?: string | null;
+        asignados?: string[];
       };
     }
   | { kind: 'crear-proyecto'; nombre: string }
@@ -334,7 +338,9 @@ export function isLocalOperation(value: unknown): value is LocalOperation {
             Number.isSafeInteger(task.estimacion_minutos) &&
             task.estimacion_minutos >= 0 &&
             task.estimacion_minutos <= 1_000_000)) &&
-        (task.descripcion === undefined || isTaskDescription(task.descripcion))
+        (task.descripcion === undefined || isTaskDescription(task.descripcion)) &&
+        (task.responsable === undefined || isOwner(task.responsable)) &&
+        (task.asignados === undefined || isAssigneeList(task.asignados))
       );
     }
     case 'crear-proyecto':
