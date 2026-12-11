@@ -85,6 +85,8 @@ export async function createTask(
     odoo_url: string | null;
     estimacion_minutos?: number | null;
     descripcion?: string | null;
+    responsable?: string | null;
+    asignados?: string[];
   },
   expectedUserId?: string,
 ): Promise<Task> {

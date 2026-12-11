@@ -325,30 +325,48 @@ export async function moveProjectToCloud(userId: string, projectId: string) {
 }
 
 /**
- * The transfer copies tasks without their temporary notes: write them on the cloud
- * copies before the local ones are removed. Safe to repeat (it replaces the list).
+ * The transfer copies tasks without their temporary notes, owner and Odoo assignees:
+ * write them on the cloud copies before the local ones are removed. Safe to repeat
+ * (each write replaces the value).
  */
 async function copyTaskNotesToCloud(tasks: readonly LocalTask[], userId: string) {
-  const withNotes = tasks.filter((row) => row.notas_temporales?.length);
-  if (!withNotes.length) return;
+  const pending = tasks.filter(
+    (row) => row.notas_temporales?.length || row.responsable || row.asignados?.length,
+  );
+  if (!pending.length) return;
   const { data, error } = await getSupabase()
     .from('tareas')
     .select('id,version')
     .in(
       'id',
-      withNotes.map((row) => row.id),
+      pending.map((row) => row.id),
     );
   if (error) throw new DataError(translateError(error), true, error.code, error.message);
   const versions = new Map((data ?? []).map((row) => [row.id, row.version]));
-  for (const row of withNotes) {
-    const version = versions.get(row.id);
+  for (const row of pending) {
+    let version = versions.get(row.id);
     if (version === undefined) continue;
-    await executeCloudCommand(
-      'guardar_notas_tarea',
-      { id: row.id, version, notas: row.notas_temporales ?? [] },
-      undefined,
-      userId,
-    );
+    if (row.notas_temporales?.length)
+      version = (
+        await executeCloudCommand<{ version: number }>(
+          'guardar_notas_tarea',
+          { id: row.id, version, notas: row.notas_temporales },
+          undefined,
+          userId,
+        )
+      ).version;
+    if (row.responsable || row.asignados?.length)
+      await executeCloudCommand(
+        'editar_tarea',
+        {
+          id: row.id,
+          version,
+          responsable: row.responsable ?? null,
+          asignados: row.asignados ?? [],
+        },
+        undefined,
+        userId,
+      );
   }
 }
 

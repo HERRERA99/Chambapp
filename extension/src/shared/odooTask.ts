@@ -15,6 +15,10 @@ export type DetectedTask = {
   plannedMinutes: number | null;
   /** Odoo's description as Markdown; '' when the form does not show one. */
   description?: string;
+  /** Names in Odoo's «Asignado a» (user_ids); absent or empty when not shown. */
+  assignees?: string[];
+  /** The Odoo user signed in on the page, when its menu shows the name. */
+  currentUser?: string | null;
 };
 
 /** Largest estimate accepted from Odoo or typed in the popup (about 16 666 h). */

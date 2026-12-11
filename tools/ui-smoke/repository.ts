@@ -313,7 +313,13 @@ data = {
     ...data.tasks,
     ...extraTasks.map((task) =>
       task.odoo_id === 'T512004'
-        ? { ...task, odoo_url: 'https://odoo.example.com/odoo/tasks/512004' }
+        ? {
+            ...task,
+            odoo_url: 'https://odoo.example.com/odoo/tasks/512004',
+            // Someone else's task where the user logs time.
+            responsable: 'Ana García',
+            asignados: ['Ana García', 'Luis Pérez'],
+          }
         : task,
     ),
   ],
@@ -537,9 +543,13 @@ export async function executeCommand(action: string, payload: Record<string, Jso
     if (!task || task.version !== payload.version)
       throw new Error('Conflicto de versión de prueba.');
     await new Promise((resolve) => setTimeout(resolve, 250));
+    // Every field the form sends, as the database would store it.
+    const { id: _id, version: _version, ...fields } = payload;
+    void _id;
+    void _version;
     const next = {
       ...task,
-      ...(typeof payload.estado === 'string' ? { estado: payload.estado as never } : {}),
+      ...(fields as Partial<typeof task>),
       actualizado_en: new Date().toISOString(),
       version: task.version + 1,
     };
@@ -588,8 +598,9 @@ export async function executeCommand(action: string, payload: Record<string, Jso
       data.entries[0]!.proyecto_id,
   };
   const start = String(payload.inicio_en ?? base.inicio_en);
-  const end = String(payload.fin_en ?? base.fin_en);
-  const real = (Date.parse(end) - Date.parse(start)) / 1000;
+  // A running entry (fin_en null) keeps running when only its start moves.
+  const end = (payload.fin_en !== undefined ? payload.fin_en : base.fin_en) as string;
+  const real = end === null ? 0 : (Date.parse(end) - Date.parse(start)) / 1000;
   const intervalChanged =
     !previous || payload.inicio_en !== undefined || payload.fin_en !== undefined;
   const roundTo = (base.intervalo_redondeo_minutos || 60) * 60;

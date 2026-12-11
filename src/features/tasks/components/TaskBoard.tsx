@@ -50,6 +50,14 @@ const DRAG_TYPE = 'application/x-chambapp-task';
  * its status. Moves are shown at once and saved one after another; a move the app
  * refuses (task being sent to Odoo, completing the running task…) is explained.
  */
+/** «Ana García» → «AG», for the owner's badge on a card. */
+function initials(name: string) {
+  const words = name.split(' ').filter(Boolean);
+  return (
+    (words[0]?.[0] ?? '') + (words.length > 1 ? (words[words.length - 1]?.[0] ?? '') : '')
+  ).toLocaleUpperCase('es');
+}
+
 export function TaskBoard({
   tasks,
   projects,
@@ -294,6 +302,17 @@ export function TaskBoard({
                         ) : null}
                       </div>
                       <strong className="task-card__title">{task.titulo}</strong>
+                      {task.responsable ? (
+                        <span
+                          className="task-card__owner"
+                          title={tx('Tarea de {{0}}', { 0: task.responsable })}
+                        >
+                          <span className="task-card__avatar" aria-hidden="true">
+                            {initials(task.responsable)}
+                          </span>
+                          {task.responsable}
+                        </span>
+                      ) : null}
                       {estimate ? (
                         <div
                           className="task-card__progress"

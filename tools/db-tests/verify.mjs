@@ -15,6 +15,7 @@ import { verifyNotes } from './notes.mjs';
 import { verifyVault } from './vault.mjs';
 import { verifyLocalStorage } from './local-storage.mjs';
 import { verifyMcpTokens } from './mcp-tokens.mjs';
+import { verifyTaskOwnerAndFutureEntries } from './task-owner.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const databaseDir = await mkdtemp(join(tmpdir(), 'chambapp-db-test-'));
@@ -704,6 +705,7 @@ try {
   await verifyVault({ admin, client, rpc, expectError, ok });
   await verifyLocalStorage({ admin, client, rpc, expectError, ok });
   await verifyMcpTokens({ admin, client, expectError, ok });
+  await verifyTaskOwnerAndFutureEntries({ admin, client, rpc, expectError, ok });
   await verifyOdooStatus({ ca, cb, client, rpc, expectError, ok });
   await verifyOdooImputations({
     admin,

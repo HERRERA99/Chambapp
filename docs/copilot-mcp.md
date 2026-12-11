@@ -143,7 +143,8 @@ Lo que Copilot lee con estas herramientas entra en su conversación. Esa convers
 
 - Las horas se interpretan en la zona horaria de tu perfil: `"09:15"` (hoy, o el día indicado en `fecha`), `"2026-12-04 09:15"` o ISO 8601.
 - Las tareas y los proyectos se indican por id o por nombre. Si el nombre es ambiguo, la herramienta devuelve las coincidencias y pide el id.
-- **Solapes**: si un parte o un descanso recorta, divide o elimina otros partes, la herramienta no guarda nada y devuelve qué cambiaría. Copilot debe enseñártelo y repetir la llamada con `confirmar: true`. Nunca se tocan partes imputados en Odoo ni en curso.
+- **Solapes**: si un parte o un descanso recorta, divide o elimina otros partes, la herramienta no guarda nada y devuelve qué cambiaría. Copilot debe enseñártelo y repetir la llamada con `confirmar: true`. El cronómetro en marcha cede: sigue después del tramo nuevo o se detiene donde empieza. Nunca se tocan partes imputados en Odoo. Un parte puede terminar en el futuro, no empezar en él.
+- **Responsable**: `listar_tareas` devuelve `responsable` (null si la tarea es del usuario) y `asignados` de Odoo, y filtra con `de: "mias" | "otros"`; `crear_tarea` y `editar_tarea` los aceptan. `editar_tarea` funciona aunque la tarea tenga el cronómetro en marcha, y `editar_parte` puede mover el inicio de un cronómetro en marcha.
 - VS Code pide permiso antes de ejecutar cada herramienta, salvo las que apruebes para siempre. Las que borran van marcadas como destructivas.
 
 Ejemplos de lo que puedes pedir:

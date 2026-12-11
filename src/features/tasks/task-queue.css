@@ -239,3 +239,15 @@
   align-items: center;
   gap: 8px;
 }
+.task-owner-row {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 10px;
+}
+.task-owner-fields {
+  display: grid;
+  gap: 16px;
+}
+.task-owner-fields .segmented {
+  align-self: flex-start;
+}

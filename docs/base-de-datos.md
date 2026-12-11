@@ -241,6 +241,12 @@ Los intervalos de festivos y vacaciones incluyen ambas fechas. Una ausencia pone
 
 Validación: 64 pruebas de dominio, pruebas semanales de ausencias y 33 grupos de pruebas en PostgreSQL 17 aislado. Incluyen intervalos solapados y entre semanas, restauración de objetivos, importación atómica e idempotente, RLS y transiciones del tablero. Compilación y lint correctos. La comprobación visual en el navegador quedó limitada por el bloqueo de Computer Use para Firefox.
 
+## Responsable de las tareas y partes futuros
+
+La migración `20261211120000_task_owner_future_entries.sql` añade a `public.tareas` `responsable` (texto o null: null es el propio usuario; otro nombre marca una tarea ajena en la que imputa horas) y `asignados` (`text[]`, los nombres de «Asignado a» de Odoo, hasta 20, sin repetir). `chambapp_private.operar` pasa a ser una capa sobre la anterior (renombrada `operar_odoo`): en `crear_tarea` y `editar_tarea` valida y normaliza esos dos campos (`RESPONSABLE_INVALIDO`, `ASIGNADOS_INVALIDOS`) tras las comprobaciones de siempre (versión, proyecto, Odoo). `validar_fila` deja que un parte termine en el futuro, pero no que empiece en él (`INTERVALO_REAL_FUTURO`). Al `iniciar` un cronómetro, un parte no imputado que iba a durar más allá del inicio termina en ese instante, para que no choque con la exclusión de solapes; los reintentos con el mismo `operacion_id` no recortan nada.
+
+Que un parte o un descanso pise el cronómetro en marcha lo planifica el cliente (`src/domain/overlap.ts`) con los comandos existentes: el cronómetro cambia su inicio al final del tramo y lo anterior se crea como parte cerrado, o se detiene (`editar_parte` con `fin_en`) donde empieza el tramo, o se descarta si queda cubierto entero. El motor local (`src/lib/local/engine.ts`) aplica las mismas reglas. Validación: dos grupos nuevos en PostgreSQL 17 (`tools/db-tests/task-owner.mjs`) y pruebas del planificador y del motor local.
+
 ## Notas Markdown
 
 La migración `20261027144005_markdown_notes.sql` añade `notas`, `nota_proyectos` y `nota_tareas`, todas con RLS por propietario, claves foráneas compuestas por identificador y usuario e índices para lectura y asociaciones. `notas_detalle` es una vista `SECURITY INVOKER` que devuelve cada nota con `proyecto_ids` y `tarea_ids`; omite los vínculos a proyectos o tareas eliminados. Archivar un proyecto o una tarea conserva su vínculo. El texto Markdown se guarda exactamente como se recibe, incluidos saltos de línea y caracteres Unicode, con un máximo de 1 000 000 bytes UTF-8 por nota y 200 caracteres en el título.

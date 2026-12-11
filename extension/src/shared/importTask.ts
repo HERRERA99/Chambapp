@@ -1,4 +1,5 @@
 import { normalizeOdooUrl } from '../../../src/domain/odoo.ts';
+import { cleanAssignees, ownerFromAssignees } from '../../../src/domain/taskOwner.ts';
 import { findExistingTask, fold } from './odooTask.ts';
 import type { DetectedTask } from './odooTask.ts';
 
@@ -51,6 +52,8 @@ export type ImportRepository<P extends ProjectLike, T extends TaskLike> = {
       odoo_url: string | null;
       estimacion_minutos: number | null;
       descripcion: string | null;
+      responsable: string | null;
+      asignados: string[];
     },
     userId: string,
   ): Promise<T>;
@@ -87,6 +90,7 @@ export function createImporter<P extends ProjectLike, T extends TaskLike>(
       input.estimacionMinutos === undefined
         ? (input.detected.plannedMinutes ?? null)
         : input.estimacionMinutos;
+    const assignees = cleanAssignees(input.detected.assignees ?? []);
     const existing = findExistingTask(tasks, { ...input.detected, code }, input.appKey);
     if (existing?.kind === 'same') return { kind: 'existing', task: existing.task };
     if (existing?.kind === 'possible' && !input.allowPossibleDuplicate)
@@ -118,6 +122,10 @@ export function createImporter<P extends ProjectLike, T extends TaskLike>(
           input.descripcion === undefined
             ? input.detected.description?.trim() || null
             : input.descripcion?.trim() || null,
+        // Odoo's «Asignado a»: the task is someone else's when the signed-in Odoo user
+        // is not among them.
+        responsable: ownerFromAssignees(assignees, input.detected.currentUser),
+        asignados: assignees,
       },
       input.userId,
     );

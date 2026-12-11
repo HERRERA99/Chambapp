@@ -1,6 +1,8 @@
 import type { Project, Task } from '../../domain/models';
 
 import { normalizeNoteSearch } from '../notes/notes.model.ts';
+import { matchesOwner } from '../../domain/taskOwner.ts';
+import type { OwnerFilter } from '../../domain/taskOwner.ts';
 
 export { paginate } from '../../lib/paginate.ts';
 
@@ -11,6 +13,8 @@ type QueueInput = {
   projects: readonly Project[];
   query: string;
   projectId: string | null;
+  /** Mine, someone else's or all (default). */
+  owner?: OwnerFilter;
 };
 
 const newestFirst = (a: Task, b: Task) => b.actualizado_en.localeCompare(a.actualizado_en);
@@ -26,7 +30,7 @@ export function isArchivedTask(task: Task, projects: readonly Project[]) {
  * Splits the tasks matching the search and project filters into active groups
  * (in progress, pending) and hidden ones (completed or archived).
  */
-export function taskQueue({ tasks, projects, query, projectId }: QueueInput) {
+export function taskQueue({ tasks, projects, query, projectId, owner = 'todas' }: QueueInput) {
   const projectById = new Map(projects.map((project) => [project.id, project]));
   // Accent- and case-insensitive, like every search with suggestions.
   const needle = normalizeNoteSearch(query);
@@ -35,8 +39,9 @@ export function taskQueue({ tasks, projects, query, projectId }: QueueInput) {
       (task) =>
         !task.eliminado_en &&
         (!projectId || task.proyecto_id === projectId) &&
+        matchesOwner(task, owner) &&
         normalizeNoteSearch(
-          `${task.titulo} ${task.odoo_id ?? ''} ${task.descripcion ?? ''} ${projectById.get(task.proyecto_id)?.nombre ?? ''}`,
+          `${task.titulo} ${task.odoo_id ?? ''} ${task.descripcion ?? ''} ${projectById.get(task.proyecto_id)?.nombre ?? ''} ${task.responsable ?? ''} ${(task.asignados ?? []).join(' ')}`,
         ).includes(needle),
     )
     .sort(newestFirst);
