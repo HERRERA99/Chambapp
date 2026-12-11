@@ -15,13 +15,18 @@ import { TaskQueue } from './components/TaskQueue';
 import { TaskPagination } from './components/TaskPagination';
 import { ArchivedTaskCards } from './components/ArchivedTaskCards';
 import { TaskNotes } from './components/TaskNotes';
+import { TaskBoard } from './components/TaskBoard';
+import { SegmentedControl } from '../../shared/ui/SegmentedControl';
+import { InputField, SelectField } from '../../shared/ui/FormField';
 import { taskStatusLabels } from './taskLabels';
-import { archivePageSize, paginate, pickFocus, taskQueue } from './taskQueue';
+import { archivePageSize, isArchivedTask, paginate, pickFocus, taskQueue } from './taskQueue';
 import { tx } from '../../i18n/tx';
 
 export default function TasksPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const projectId = searchParams.get('proyecto');
+  // «Lista» (focused task and queue) or «Tablero» (kanban), kept in the address.
+  const view = searchParams.get('vista') === 'tablero' ? 'tablero' : 'lista';
   const { data, isLoading, error, reload } = useWorkspace();
   const tracker = useTracker();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -67,6 +72,18 @@ export default function TasksPage() {
   // A task that disappears (e.g. deleted from the popup) closes the popup.
   const popupTask = tasks.find((task) => task.id === popupId);
 
+  function setView(value: 'lista' | 'tablero') {
+    const next = new URLSearchParams(searchParams);
+    if (value === 'tablero') next.set('vista', 'tablero');
+    else next.delete('vista');
+    setSearchParams(next);
+  }
+
+  // The board shows every task matching the filters except archived ones.
+  const boardTasks = [...queue.active, ...queue.hidden].filter(
+    (task) => !isArchivedTask(task, projects),
+  );
+
   function setProject(value: string | null) {
     const next = new URLSearchParams(searchParams);
     if (value) next.set('proyecto', value);
@@ -109,6 +126,15 @@ export default function TasksPage() {
         title={tx('Tareas')}
         actions={
           <>
+            <SegmentedControl
+              label={tx('Vista de tareas')}
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'lista', label: tx('Lista') },
+                { value: 'tablero', label: tx('Tablero') },
+              ]}
+            />
             <Button icon="download" disabled={!listed.length} onClick={exportTasks}>
               {tx('Exportar CSV')}
             </Button>
@@ -131,6 +157,55 @@ export default function TasksPage() {
       ) : null}
       {isLoading && !data ? (
         <p role="status">{tx('Cargando tareas…')}</p>
+      ) : view === 'tablero' ? (
+        <>
+          <div className="toolbar task-board-filters">
+            <InputField
+              label={tx('Buscar tarea')}
+              type="search"
+              value={query}
+              placeholder={tx('Título, proyecto o ID de Odoo…')}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <SelectField
+              label={tx('Proyecto')}
+              value={projectId ?? ''}
+              onChange={(event) => setProject(event.target.value || null)}
+            >
+              <option value="">{tx('Todos los proyectos')}</option>
+              {projects
+                .filter((project) => !project.archivado_en)
+                .map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.nombre}
+                    {project.origen === 'local' ? tx(' · Local') : ''}
+                  </option>
+                ))}
+            </SelectField>
+          </div>
+          {boardTasks.length || query || projectId ? (
+            <TaskBoard
+              tasks={boardTasks}
+              projects={projects}
+              totals={totals}
+              onOpen={(task) => setPopupId(task.id)}
+            />
+          ) : (
+            <div className="empty-state">
+              <h2>{tx('Crea tu primera tarea')}</h2>
+              <p className="muted">
+                {canCreate
+                  ? tx('Organiza el trabajo de un proyecto y empieza a registrar tus horas.')
+                  : tx('Crea un proyecto activo para añadir tareas.')}
+              </p>
+              {canCreate ? (
+                <Button onClick={() => setCreateOpen(true)}>{tx('Nueva tarea')}</Button>
+              ) : (
+                <ButtonLink to="/proyectos">{tx('Ir a proyectos')}</ButtonLink>
+              )}
+            </div>
+          )}
+        </>
       ) : (
         <div className="task-workspace">
           <div className="task-main">

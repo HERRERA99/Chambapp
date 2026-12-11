@@ -21,6 +21,7 @@ import { withTrackerLock } from './trackerLock';
 import { storageScope } from '../../lib/localGeneration';
 import { tx } from '../../i18n/tx';
 import { translateError } from '../../i18n/errors';
+import { promoteOnStart } from '../tasks/taskStatus';
 
 /**
  * `userId` is the account; `scope` names where pending operations are kept (the
@@ -156,6 +157,7 @@ function TrackerSession({
   }
 
   async function start(taskId: string, startAt?: string) {
+    const task = data?.tasks.find((item) => item.id === taskId);
     await perform({
       action: 'iniciar',
       payload: {
@@ -166,6 +168,18 @@ function TrackerSession({
       after: 'start',
       taskId,
     });
+    // Working on a pending task puts it «En curso»: the timer is the real signal.
+    const promotion = promoteOnStart(task);
+    if (promotion && userId)
+      try {
+        await executeCommand('editar_tarea', promotion, undefined, userId);
+      } catch {
+        // The timer runs anyway; a task edited elsewhere meanwhile keeps its status.
+      } finally {
+        await queryClient
+          .invalidateQueries({ queryKey: ['workspace', userId] })
+          .catch(() => undefined);
+      }
   }
 
   async function end(after: 'stop' | 'pause') {

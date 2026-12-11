@@ -531,6 +531,22 @@ export async function executeCommand(action: string, payload: Record<string, Jso
     changed();
     return next;
   }
+  if (action === 'editar_tarea') {
+    // Status moves from the board and the detail (the fields the preview needs).
+    const task = data.tasks.find((item) => item.id === payload.id);
+    if (!task || task.version !== payload.version)
+      throw new Error('Conflicto de versión de prueba.');
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    const next = {
+      ...task,
+      ...(typeof payload.estado === 'string' ? { estado: payload.estado as never } : {}),
+      actualizado_en: new Date().toISOString(),
+      version: task.version + 1,
+    };
+    data = { ...data, tasks: data.tasks.map((item) => (item.id === task.id ? next : item)) };
+    changed();
+    return next;
+  }
   if (action === 'guardar_ausencia' || action === 'eliminar_ausencia') {
     const previous = data.absences.find((item) => item.id === payload.id);
     if (action === 'eliminar_ausencia') {

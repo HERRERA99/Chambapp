@@ -101,7 +101,8 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
     profile.zonaHoraria !== baseline.zonaHoraria ||
     profile.idioma !== baseline.idioma ||
     profile.holidays.pais !== baseline.holidays.pais ||
-    profile.holidays.region !== baseline.holidays.region;
+    profile.holidays.region !== baseline.holidays.region ||
+    (profile.holidays.municipio ?? '') !== (baseline.holidays.municipio ?? '');
   const storageDirty =
     profile.almacenamiento !== baseline.almacenamiento ||
     profile.avisoCopiaDias !== baseline.avisoCopiaDias;
@@ -212,7 +213,19 @@ function SettingsEditor({ data }: { data: WorkspaceData }) {
       setError(tx('Indica la bolsa de asuntos propios en horas (por ejemplo 20 o 22:30).'));
       return;
     }
-    const holidays = profile.holidays.pais || profile.holidays.region ? profile.holidays : null;
+    const holidays =
+      profile.holidays.pais || profile.holidays.region
+        ? {
+            pais: profile.holidays.pais,
+            region: profile.holidays.region,
+            ...(profile.holidays.municipio
+              ? {
+                  municipio: profile.holidays.municipio,
+                  municipioNombre: profile.holidays.municipioNombre ?? '',
+                }
+              : {}),
+          }
+        : null;
     if (holidays && !validHolidayPreference(holidays)) {
       setError(tx('Introduce un código de país de dos letras. La región es opcional.'));
       return;

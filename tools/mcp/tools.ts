@@ -34,6 +34,7 @@ import {
 import type { OverlapPlan, OverlapStep, PlannedEntry } from '../../src/domain/overlap.ts';
 import { ChambappError, command, loadWorkspace } from './api.ts';
 import { gapsOfDay, previousWorkedDay, tasksOfDay } from './insights.ts';
+import { promoteOnStart } from '../../src/features/tasks/taskStatus.ts';
 
 // ---------------------------------------------------------------------------------
 // Formatting and parsing
@@ -852,9 +853,20 @@ function registerTools() {
           descripcion,
         }),
       );
+      // Like the app: a pending task goes «En curso» once its timer starts.
+      const promotion = promoteOnStart(task);
+      let estado = task.estado;
+      if (promotion)
+        try {
+          await command<Task>('editar_tarea', promotion);
+          estado = 'en_curso';
+        } catch {
+          // The timer is running; the status stays as it was.
+        }
       return {
         iniciado: true,
         tarea: task.titulo,
+        estado,
         desde: when(result.parte.inicio_en, zoneOf(data)),
       };
     },

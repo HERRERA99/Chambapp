@@ -44,13 +44,13 @@ La primera vez que entras (después de la configuración inicial) se abre un **t
 
 ### Tareas
 
-- **Tareas** (`/tareas`): estados (pendiente, en curso, completada), estimación y consumo, ID y enlace de Odoo, cronómetro, partes por jornada, notas asociadas y **notas temporales**: apuntes en texto plano dentro de la propia tarea (sin cifrar), que se pueden tachar y borrar.
+- **Tareas** (`/tareas`): vista **Lista** o **Tablero** (kanban de pendiente, en curso y completada: arrastra las tarjetas o usa Mayús + ← → para cambiarlas de estado; muestra lo imputado sobre lo estimado y el cronómetro en marcha). Al iniciar el cronómetro de una tarea pendiente, pasa sola a **En curso**. Estados (pendiente, en curso, completada), estimación y consumo, ID y enlace de Odoo, cronómetro, partes por jornada, notas asociadas y **notas temporales**: apuntes en texto plano dentro de la propia tarea (sin cifrar), que se pueden tachar y borrar.
 - **Proyectos y clientes** (`/proyectos`): presupuesto, archivo y, con datos en el navegador, mover un proyecto entre la nube y el navegador.
 
 ### Calendario (`/calendario`)
 
 - Festivos y vacaciones: el día queda con objetivo cero.
-- Sincronización de festivos nacionales y regionales (Nager.Date).
+- Sincronización de festivos nacionales y regionales (Nager.Date) y de las fiestas locales de tu municipio (festivos.io, solo España; elígelo en Ajustes → Perfil).
 - **Asuntos propios**: eliges un día y unas horas, que se restan del objetivo de ese día y de la semana. Si configuras una bolsa anual en **Ajustes → Jornada**, muestra las horas usadas y las disponibles.
 
 ### Notas (`/notas`)
@@ -74,7 +74,7 @@ Bóveda de credenciales cifrada en el navegador, ligada a proyectos. La extensi�
 
 ### Ajustes (`/ajustes`)
 
-- **Perfil**: nombre, espacio, zona horaria y región de festivos.
+- **Perfil**: nombre, espacio, zona horaria, región y municipio de festivos.
 - **Jornada**: modelos de 35, 37,5 y 40 h, horas semanales repartidas por igual o día a día; umbrales del % imputado; bolsa anual de asuntos propios.
 - **Redondeo**: 0, 5, 10, 15, 30 o 60 minutos.
 - **Recordatorios**: avisos para fichar la salida (jornada abierta demasiadas horas o pasado el objetivo del día), tiempo sin imputar a partir de una hora, semana sin enviar a Odoo y cronómetro olvidado. No avisan en festivos, vacaciones ni días sin jornada (salvo una jornada que sigue abierta). Se ven en «Hoy» con **Posponer 30 min** y **Hecho**; con la extensión llegan como notificaciones del sistema aunque Chambapp esté cerrada y, sin ella, como notificaciones del navegador mientras Chambapp esté abierta (una sola pestaña avisa).
