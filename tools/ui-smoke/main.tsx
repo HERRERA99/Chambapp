@@ -269,10 +269,13 @@ function Smoke() {
               pending: false,
               error: null,
               pausedTaskId: null,
+              interruptedTaskId: null,
               start: tracker.start,
               stop: tracker.stop,
               pause: noop,
               resume: noop,
+              interrupt: noop,
+              returnFromInterruption: noop,
               retryPending: noop,
             }}
           >

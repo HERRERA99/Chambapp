@@ -18,6 +18,7 @@ export function EntriesTable({
   onStop,
   onEdit,
   onDelete,
+  onSplit,
   onOdooChange,
   lockReason = () => null,
 }: {
@@ -29,6 +30,8 @@ export function EntriesTable({
   onStop: () => void;
   onEdit: (entry: TimeEntry) => void;
   onDelete: (entry: TimeEntry) => void;
+  /** Split a finished entry in two (the dialog explains when it cannot). */
+  onSplit?: (entry: TimeEntry) => void;
   onOdooChange: (entry: TimeEntry, checked: boolean) => void;
   /** Why an entry cannot change now (being sent to Odoo); null when it can. */
   lockReason?: (entry: TimeEntry) => string | null;
@@ -128,6 +131,18 @@ export function EntriesTable({
                     title={locked ?? undefined}
                     onClick={() => onEdit(entry)}
                   />
+                  {onSplit ? (
+                    <IconButton
+                      icon="scissors"
+                      label={tx('Dividir parte del {{0}} a las {{1}}', {
+                        0: entry.fecha,
+                        1: formatTime(entry.inicio_en, entry.zona_horaria),
+                      })}
+                      disabled={busy || !!locked}
+                      title={locked ?? undefined}
+                      onClick={() => onSplit(entry)}
+                    />
+                  ) : null}
                   <IconButton
                     icon="trash"
                     label={tx('Eliminar parte del {{0}} a las {{1}}', {

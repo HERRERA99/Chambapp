@@ -8,6 +8,7 @@ import { SegmentedControl } from '../../shared/ui/SegmentedControl';
 import { formatTime, localDateTimeToIso } from '../../domain/time';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { useTracker } from './useTracker';
+import { startableTasks } from './startableTasks';
 
 import { DayContextPanel, DayContextToggle } from '../day-context/DayContextPanel';
 import { dayContextSummary } from '../day-context/dayContextSummary';
@@ -71,16 +72,7 @@ function StartTimerForm({
       .plus({ milliseconds: Date.now() - data!.receivedAt })
       .setZone(zone),
   );
-  const tasks = data!.tasks.filter(
-    (task) =>
-      !task.eliminado_en &&
-      !task.archivado_en &&
-      task.estado !== 'completada' &&
-      data!.projects.some(
-        (project) =>
-          project.id === task.proyecto_id && !project.archivado_en && !project.eliminado_en,
-      ),
-  );
+  const tasks = startableTasks(data!);
   const [selected, setSelected] = useState(taskId ?? tasks[0]?.id ?? '');
   const [date, setDate] = useState(now.toISODate()!);
   const [time, setTime] = useState(now.toFormat('HH:mm:ss'));
