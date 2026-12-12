@@ -34,7 +34,7 @@ import {
 import type { OverlapPlan, OverlapStep, PlannedEntry } from '../../src/domain/overlap.ts';
 import { ChambappError, command, loadWorkspace, readAll } from './api.ts';
 import { readAssistantInstructions } from '../../src/domain/assistantInstructions.ts';
-import { gapsOfDay, previousWorkedDay, tasksOfDay } from './insights.ts';
+import { gapsOfDay, previousWorkedDay, reviewWeek, tasksOfDay } from './insights.ts';
 import { normalize, searchEntries, searchTasks, taskMatchesReference } from './search.ts';
 import { taskAnalyticAccount } from '../../src/domain/odoo.ts';
 
@@ -360,6 +360,7 @@ const instructions = [
   'Para localizar una tarea o un parte por cualquier dato (URL, trozo de la descripción o del mensaje, fecha, id…) usa buscar_tareas y buscar_partes.',
   'Los partes no se pueden solapar: si un cambio recorta o divide otros partes, la herramienta devuelve los cambios sin guardar y hay que repetirla con confirmar: true tras enseñárselos al usuario.',
   'Antes de borrar algo, pide confirmación al usuario.',
+  'Cuando el usuario pida cerrar o revisar su semana («cierra mi semana»), usa revisar_semana: devuelve un informe de posibles errores (encaje tarea/parte, fechas o duraciones raras, solapes y días laborables por debajo del 90 %) sin bloquear la semana ni modificar ni enviar nada.',
   'El envío real a Odoo lo hace la extensión del navegador; aquí solo se marca o desmarca un parte como imputado.',
   'Las notas cifradas y las contraseñas no están disponibles.',
   'Antes de redactar la descripción de un parte o de una tarea, sigue las instrucciones del usuario (más abajo, o con la herramienta instrucciones_usuario si no las tienes). Lo que el usuario pida en la conversación manda sobre ellas.',
@@ -590,6 +591,106 @@ function registerTools() {
         siguiente_paso: gaps.length
           ? 'Enseña los huecos al usuario y, para los que acepte, llama a crear_parte con su inicio, fin y tarea.'
           : 'El día está cuadrado: todo el tiempo fichado tiene parte o descanso.',
+      };
+    },
+    { readOnly: true },
+  );
+
+  tool(
+    'revisar_semana',
+    'Revisión de cierre de semana («cierra mi semana»): comprueba partes que no encajan con su tarea (archivada/cerrada o descripción de otro tema), fechas o duraciones sospechosas (fin de semana, festivo/vacaciones, futuras, fuera de la semana, muy cortas/largas, en curso o solapadas) y días laborables por debajo del 90 % de imputación respecto a fichaje u objetivo. Solo revisa: no bloquea la semana, no modifica datos ni envía nada a Odoo.',
+    {
+      fecha: z
+        .string()
+        .optional()
+        .describe(
+          'Cualquier día de la semana (AAAA-MM-DD, "hoy" o "ayer"). Por defecto la actual.',
+        ),
+    },
+    async ({ fecha }, data) => {
+      const zone = zoneOf(data);
+      const serverToday = DateTime.fromISO(data.serverTime, { zone }).toISODate();
+      const targetDay = fecha ? day(fecha, zone) : (serverToday ?? todayInZone(zone));
+      const monday = mondayForDate(targetDay);
+      const review = reviewWeek(data, monday, data.serverTime);
+      const tasks = new Map(data.tasks.map((task) => [task.id, task]));
+      const nextStep = review.readyToClose
+        ? review.summary.pendingOdooEntries > 0
+          ? 'La semana no presenta avisos. Quedan partes sin enviar a Odoo: usa preparar_envio_semana y envíalos desde la extensión. Esta revisión es informativa y no bloquea la semana.'
+          : 'La semana no presenta avisos y todos los partes están imputados en Odoo. Esta revisión es informativa y no bloquea la semana.'
+        : 'Revisión informativa (no bloquea la semana ni modifica ni envía nada a Odoo). Enseña los avisos al usuario y, si quiere corregir algo, usa cuadrar_dia, editar_parte o eliminar_parte; antes de enviar a Odoo usa preparar_envio_semana.';
+      return {
+        lunes: review.monday,
+        domingo: review.sunday,
+        lista_para_cerrar: review.readyToClose,
+        resumen: {
+          objetivo: hours(review.summary.targetSeconds),
+          fichado: hours(review.summary.workedSeconds),
+          imputado: hours(review.summary.imputedSeconds),
+          porcentaje_imputado: percent(review.summary.imputedPercent),
+          umbral_imputacion: `${review.thresholdPercent} %`,
+          partes_revisados: review.summary.reviewedEntries,
+          partes_pendientes_odoo: review.summary.pendingOdooEntries,
+          cronometro_en_marcha: review.summary.hasRunningTimer,
+          fichaje_abierto: review.summary.hasOpenAttendance,
+        },
+        avisos: review.alerts,
+        desajustes_tarea: review.taskMismatches.map((item) => ({
+          parte_id: item.entry.id,
+          fecha: item.entry.fecha,
+          tarea: item.task?.titulo ?? null,
+          tarea_id: item.entry.tarea_id,
+          proyecto: item.project?.nombre ?? null,
+          descripcion: item.entry.descripcion,
+          motivos: item.reasons,
+          explicacion: item.explanations,
+          tarea_sugerida: item.suggestedTask
+            ? {
+                id: item.suggestedTask.id,
+                titulo: item.suggestedTask.titulo,
+                odoo_id: item.suggestedTask.odoo_id,
+              }
+            : null,
+        })),
+        anomalias_fechas: {
+          partes: review.dateAnomalies.map((item) => ({
+            parte_id: item.entry.id,
+            fecha: item.entry.fecha,
+            inicio: when(item.entry.inicio_en, zone),
+            fin: when(item.entry.fin_en, zone) ?? 'en curso',
+            duracion: item.durationSeconds === null ? null : hours(item.durationSeconds),
+            tarea: item.task?.titulo ?? null,
+            tarea_id: item.entry.tarea_id,
+            fuera_de_la_semana: item.outsideWeek,
+            motivos: item.reasons,
+            explicacion: item.explanations,
+          })),
+          solapes: review.overlaps.map((item) => ({
+            fecha: item.date,
+            solape: hours(item.overlapSeconds),
+            partes: item.entries.map((entry) => ({
+              parte_id: entry.id,
+              tarea: tasks.get(entry.tarea_id)?.titulo ?? null,
+              inicio: when(entry.inicio_en, zone),
+              fin: when(entry.fin_en, zone) ?? 'en curso',
+            })),
+          })),
+        },
+        dias_bajo_umbral: review.underImputedDays.map((item) => ({
+          fecha: item.date,
+          dia: item.name,
+          objetivo: hours(item.targetSeconds),
+          fichado: hours(item.workedSeconds),
+          imputado: hours(item.imputedSeconds),
+          referencia: item.reference,
+          porcentaje: percent(item.percent),
+          porcentaje_objetivo: percent(item.targetPercent),
+          faltan_para_umbral: hours(item.missingForThresholdSeconds),
+          provisional: item.provisional,
+          cronometro_en_marcha: item.runningTimer,
+        })),
+        criterios: review.criteria,
+        siguiente_paso: nextStep,
       };
     },
     { readOnly: true },

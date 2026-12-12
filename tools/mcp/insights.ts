@@ -1,7 +1,27 @@
 // High-level, read-only views for the assistant: they propose, never write.
 //   - gapsOfDay: attended time (clock-in records) with no entry and no break.
 //   - standupDays: the last worked day before `date` and `date` itself, by task.
+//   - reviewWeek: weekly close check ("cierra mi semana"), in weekReview.ts.
 import type { TimeEntry, WorkspaceData } from '../../src/domain/models.ts';
+export {
+  BACKFILL_GRACE_DAYS,
+  FUTURE_TOLERANCE_SECONDS,
+  MAX_NORMAL_ENTRY_SECONDS,
+  MIN_NORMAL_ENTRY_SECONDS,
+  reviewWeek,
+  topicTokens,
+} from './weekReview.ts';
+export type {
+  DateAnomaly,
+  DateAnomalyReason,
+  DurationKind,
+  EntryOverlap,
+  OpenAttendanceNotice,
+  TaskMismatch,
+  TaskMismatchReason,
+  UnderImputedDay,
+  WeekReview,
+} from './weekReview.ts';
 
 export type Interval = { start: number; end: number };
 
