@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import test, { beforeEach } from 'node:test';
 import {
   clearPending,
+  interruptedStorageKey,
   isPendingOperation,
+  readInterrupted,
   readPending,
   readPaused,
+  saveInterrupted,
   savePending,
   savePaused,
   trackerStorageKey,
@@ -161,4 +164,21 @@ test('locks are released after a failed request and different users are independ
     () => withTrackerLock('user-b', async () => undefined, manager),
     manager,
   );
+});
+
+test('the interrupted task survives a reload, per scope, and ignores invalid values', () => {
+  saveInterrupted('user-a', taskId);
+  assert.equal(readInterrupted('user-a'), taskId);
+  assert.equal(localStorage.getItem(interruptedStorageKey('user-a')), taskId);
+  assert.equal(interruptedStorageKey('user-a'), `${trackerStorageKey('user-a')}:interrupted`);
+  assert.equal(readInterrupted('user-b'), null);
+  assert.equal(readInterrupted(null), null);
+  // Independent from the paused task and the pending operation.
+  assert.equal(readPaused('user-a'), null);
+  assert.equal(readPending('user-a'), null);
+  localStorage.setItem(interruptedStorageKey('user-a'), 'not-a-task');
+  assert.equal(readInterrupted('user-a'), null);
+  saveInterrupted('user-a', taskId);
+  saveInterrupted('user-a', null);
+  assert.equal(readInterrupted('user-a'), null);
 });

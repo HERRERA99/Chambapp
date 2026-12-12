@@ -17,6 +17,7 @@ import { useCommand } from '../workspace/useCommand';
 import { useTracker } from '../tracker/useTracker';
 import { EntryModal } from './components/EntryModal';
 import { EntriesTable } from './components/EntriesTable';
+import { SplitEntryModal } from './components/SplitEntryModal';
 import { useExtension } from '../extension/useExtension';
 import { entryTotals } from './entryTotals';
 import { tx } from '../../i18n/tx';
@@ -56,6 +57,7 @@ export default function EntriesPage() {
     if (paletteState(location.state).nuevoParte) setModal('new');
   }
   const [deleting, setDeleting] = useState<TimeEntry | null>(null);
+  const [splitting, setSplitting] = useState<TimeEntry | null>(null);
   const [actionError, setActionError] = useState('');
   const [pageIndex, setPageIndex] = useState(1);
   const [filtersHidden, setFiltersHidden] = useState(readFiltersHidden);
@@ -371,6 +373,7 @@ export default function EntriesPage() {
             onStop={() => void stop()}
             onEdit={setModal}
             onDelete={setDeleting}
+            onSplit={setSplitting}
             onOdooChange={(entry, checked) => void updateOdoo(entry, checked)}
           />
         )}
@@ -417,6 +420,7 @@ export default function EntriesPage() {
           onClose={() => setModal(null)}
         />
       ) : null}
+      {splitting ? <SplitEntryModal entry={splitting} onClose={() => setSplitting(null)} /> : null}
       <ConfirmDialog
         key={deleting?.id ?? 'closed'}
         open={deleting !== null}

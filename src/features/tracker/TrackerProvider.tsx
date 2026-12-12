@@ -10,8 +10,11 @@ import { DataError } from '../../lib/supabase/errors';
 import { TrackerContext } from './useTracker';
 import {
   clearPending,
+  interruptedStorageKey,
+  readInterrupted,
   readPending,
   readPaused,
+  saveInterrupted,
   savePending,
   savePaused,
   trackerStorageKey,
@@ -39,6 +42,7 @@ function TrackerSession({
   const queryClient = useQueryClient();
   const [queued, setQueued] = useState(() => readPending(scope));
   const [pausedTaskId, setPausedTaskId] = useState(() => readPaused(scope));
+  const [interruptedTaskId, setInterruptedTaskId] = useState(() => readInterrupted(scope));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now);
@@ -56,11 +60,13 @@ function TrackerSession({
         !scope ||
         (event.key !== null &&
           event.key !== trackerStorageKey(scope) &&
-          event.key !== `${trackerStorageKey(scope)}:paused`)
+          event.key !== `${trackerStorageKey(scope)}:paused` &&
+          event.key !== interruptedStorageKey(scope))
       )
         return;
       setQueued(readPending(scope));
       setPausedTaskId(readPaused(scope));
+      setInterruptedTaskId(readInterrupted(scope));
       void queryClient.invalidateQueries({ queryKey: ['workspace', userId] });
     };
     window.addEventListener('storage', sync);
@@ -70,6 +76,12 @@ function TrackerSession({
   function paused(taskId: string | null) {
     if (scope) savePaused(scope, taskId);
     setPausedTaskId(taskId);
+  }
+
+  /** Task that «Volver a …» resumes after an interruption (null when there is none). */
+  function interrupted(taskId: string | null) {
+    if (scope) saveInterrupted(scope, taskId);
+    setInterruptedTaskId(taskId);
   }
 
   async function perform(operation: PendingOperation, retry = false) {
@@ -166,6 +178,8 @@ function TrackerSession({
       after: 'start',
       taskId,
     });
+    // Starting the task that was interrupted (resume, manual start) ends the interruption.
+    if (scope && readInterrupted(scope) === taskId) interrupted(null);
   }
 
   async function end(after: 'stop' | 'pause') {
@@ -176,6 +190,57 @@ function TrackerSession({
       after,
       taskId: active.tarea_id,
     });
+  }
+
+  /**
+   * «Me interrumpen»: the current task is closed as an entry (as when pausing) and the
+   * timer starts on the interruption task, whose entry carries `description` so it can
+   * be told apart later. The interrupted task is remembered for «Volver a …» (one level:
+   * the timer hides «Me interrumpen» while «Volver a …» is offered).
+   */
+  async function interrupt(taskId: string, description: string | null) {
+    if (!active) throw new Error(tx('No hay un cronómetro en curso.'));
+    if (taskId === active.tarea_id) throw new Error(tx('Elige otra tarea para la interrupción.'));
+    const previous = active.tarea_id;
+    await end('pause');
+    // If starting the interruption fails, the previous task stays paused («Reanudar»).
+    interrupted(previous);
+    await perform({
+      action: 'iniciar',
+      payload: {
+        operacion_id: crypto.randomUUID(),
+        tarea_id: taskId,
+        ...(description ? { descripcion: description } : {}),
+      },
+      after: 'start',
+      taskId,
+    });
+  }
+
+  /** «Volver a …»: closes the interruption entry and resumes the interrupted task. */
+  async function returnFromInterruption() {
+    const target = interruptedTaskId;
+    if (!target) throw new Error(tx('No hay ninguna interrupción en curso.'));
+    if (active?.tarea_id === target) {
+      interrupted(null);
+      return;
+    }
+    if (active)
+      await perform({
+        action: 'detener',
+        payload: { operacion_id: crypto.randomUUID(), parte_id: active.id },
+        after: 'stop',
+        taskId: active.tarea_id,
+      });
+    try {
+      await start(target);
+    } catch (cause) {
+      // The interruption is saved; leave the previous task one click away («Reanudar»).
+      paused(target);
+      throw cause;
+    } finally {
+      interrupted(null);
+    }
   }
 
   async function retryPending() {
@@ -196,13 +261,19 @@ function TrackerSession({
         pending: !!queued,
         error,
         pausedTaskId,
+        interruptedTaskId,
         start,
-        stop: () => end('stop'),
+        stop: async () => {
+          await end('stop');
+          interrupted(null);
+        },
         pause: () => end('pause'),
         resume: () =>
           pausedTaskId
             ? start(pausedTaskId)
             : Promise.reject(new Error(tx('No hay ninguna tarea pausada.'))),
+        interrupt,
+        returnFromInterruption,
         retryPending,
       }}
     >
