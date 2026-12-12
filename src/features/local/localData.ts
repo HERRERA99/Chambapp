@@ -295,6 +295,10 @@ export async function moveProjectToCloud(userId: string, projectId: string) {
         estimacion_minutos: row.estimacion_minutos,
         odoo_id: row.odoo_id,
         odoo_url: row.odoo_url,
+        ...(row.cuenta_analitica && {
+          cuenta_analitica: row.cuenta_analitica,
+          codigo_cuenta_analitica: row.codigo_cuenta_analitica ?? null,
+        }),
         archivado: row.archivado_en !== null,
       })),
       partes: parts.map((row) => ({

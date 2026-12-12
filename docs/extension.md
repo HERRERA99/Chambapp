@@ -106,7 +106,9 @@ Icono → menú → **Ajustes** → «Dirección de Odoo» (por ejemplo `https:/
 3. Pulsa **Elegir enlace de tarea** y haz clic en el enlace que abre una ficha desde una tarjeta. Si la lista tiene varias páginas, pulsa **Elegir paginación** y señala **Siguiente** o **Cargar más**. Pulsa **Guardar**.
 4. En la pantalla **Tareas** de Chambapp, pulsa **Sincronizar tareas asignadas**. La extensión revisa hasta 50 páginas y para si la lista se repite o si el botón de paginación desaparece o se deshabilita.
 
-Chambapp omite las tareas que ya reconoce por ID o enlace, importa el título, ID, enlace, horas planificadas y descripción de las nuevas, y las asigna a un proyecto activo del mismo nombre (ignorando tildes y mayúsculas). Si hace falta, crea el proyecto con el nombre que muestra Odoo. Cuando la ficha no muestra proyecto, usa o crea **Odoo**.
+Chambapp evita duplicar tareas que ya reconoce por ID o enlace. Importa el título, ID, enlace, horas planificadas y descripción de las nuevas, y las asigna a un proyecto activo del mismo nombre (ignorando tildes y mayúsculas). Si hace falta, crea el proyecto con el nombre que muestra Odoo. Cuando la ficha no muestra proyecto, usa o crea **Odoo**.
+
+Al añadir una tarea desde el icono o sincronizar las asignadas, la extensión usa tu sesión de Odoo para consultar el proyecto de cada tarea y su cuenta analítica (`analytic_account_id` o `account_id`). Solo guarda el nombre y, si está disponible, el código. Incluye las cuentas internas. La sincronización actualiza también la cuenta de las tareas ya vinculadas de la lista, sin modificar su título ni sus partes. Si Odoo indica que ya no hay cuenta, se borra. Si no se puede leer, se mantiene el último dato conocido. Puedes verlo en la ficha de tarea, en los partes y en Semana.
 
 #### Cerrar tareas cerradas en Odoo
 

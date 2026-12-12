@@ -4,7 +4,7 @@
 // table constraints), with the same error codes and response shapes. Pure: it never
 // changes its input and returns a new snapshot.
 import { DateTime } from 'luxon';
-import { isOdooId, isOdooUrl } from '../../domain/odoo.ts';
+import { isOdooId, isOdooUrl, validAnalyticAccount } from '../../domain/odoo.ts';
 import { isTaskNoteList } from '../../domain/taskNotes.ts';
 import { roundDuration, roundingIntervals } from '../../domain/time.ts';
 import type { CommandAction, Json, TaskNote, TimeEntry } from '../../domain/models.ts';
@@ -139,6 +139,8 @@ function checkTask(row: LocalTask) {
   if (row.estimacion_minutos !== null && row.estimacion_minutos < 0) fail('DATOS_INVALIDOS');
   if (row.odoo_id !== null && !isOdooId(row.odoo_id)) fail('tareas_odoo_id_formato');
   if (row.odoo_url !== null && !isOdooUrl(row.odoo_url)) fail('tareas_odoo_url_formato');
+  if (!validAnalyticAccount(row.cuenta_analitica, row.codigo_cuenta_analitica))
+    fail('DATOS_INVALIDOS');
 }
 
 // ---------------------------------------------------------------- derived view
@@ -395,6 +397,8 @@ function createTask(state: State, payload: Payload): Result {
     estimacion_minutos: integer(payload, 'estimacion_minutos'),
     odoo_id: text(payload, 'odoo_id'),
     odoo_url: text(payload, 'odoo_url'),
+    cuenta_analitica: text(payload, 'cuenta_analitica'),
+    codigo_cuenta_analitica: text(payload, 'codigo_cuenta_analitica'),
     archivado_en: null,
     eliminado_en: null,
     creado_en: state.now,
@@ -439,6 +443,13 @@ function editTask(state: State, payload: Payload): Result {
     row.estimacion_minutos = integer(payload, 'estimacion_minutos');
   if (has(payload, 'proyecto_id'))
     row.proyecto_id = id(payload, 'proyecto_id') ?? fail('PROYECTO_NO_DISPONIBLE');
+  const changedLink =
+    (has(payload, 'odoo_url') && payload.odoo_url !== row.odoo_url) ||
+    (has(payload, 'odoo_id') && payload.odoo_id !== row.odoo_id);
+  if (changedLink || has(payload, 'cuenta_analitica')) {
+    row.cuenta_analitica = text(payload, 'cuenta_analitica');
+    row.codigo_cuenta_analitica = text(payload, 'codigo_cuenta_analitica');
+  }
   if (has(payload, 'odoo_id')) row.odoo_id = text(payload, 'odoo_id');
   if (has(payload, 'odoo_url')) row.odoo_url = text(payload, 'odoo_url');
   if (has(payload, 'archivado'))

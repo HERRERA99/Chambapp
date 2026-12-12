@@ -9,7 +9,7 @@ import {
   UnreadableEnvelopeError,
   VAULT_ITERATIONS,
 } from '../crypto/vault.ts';
-import { isOdooId, isOdooUrl } from '../../domain/odoo.ts';
+import { isOdooId, isOdooUrl, validAnalyticAccount } from '../../domain/odoo.ts';
 import { roundingIntervals } from '../../domain/time.ts';
 import { LocalCommandError } from './types.ts';
 import { isTaskNoteList } from '../../domain/taskNotes.ts';
@@ -139,6 +139,7 @@ function validTask(row: unknown, userId: string): row is LocalTask {
     optional(row.estimacion_minutos, isCount) &&
     optional(row.odoo_id, isOdooId) &&
     optional(row.odoo_url, isOdooUrl) &&
+    validAnalyticAccount(row.cuenta_analitica, row.codigo_cuenta_analitica) &&
     (row.notas_temporales === undefined || isTaskNoteList(row.notas_temporales)) &&
     optional(row.archivado_en, isInstant) &&
     optional(row.eliminado_en, isInstant)

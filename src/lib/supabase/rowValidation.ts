@@ -11,7 +11,7 @@ import type {
 } from '../../domain/models';
 import { validDateRange } from '../../domain/calendar.ts';
 import type { Database } from './database.types';
-import { isOdooId, isOdooUrl } from '../../domain/odoo.ts';
+import { isOdooId, isOdooUrl, validAnalyticAccount } from '../../domain/odoo.ts';
 import { isTaskNoteList } from '../../domain/taskNotes.ts';
 
 type Tables = Database['public']['Tables'];
@@ -110,6 +110,7 @@ export function assertTask(row: Tables['tareas']['Row']): asserts row is Task {
   }
   if (
     (row.odoo_id !== null && !isOdooId(row.odoo_id)) ||
+    !validAnalyticAccount(row.cuenta_analitica, row.codigo_cuenta_analitica) ||
     (row.odoo_url !== null && !isOdooUrl(row.odoo_url))
   ) {
     throw new Error('La tarea contiene datos de Odoo no válidos.');

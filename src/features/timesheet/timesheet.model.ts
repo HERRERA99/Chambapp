@@ -1,7 +1,8 @@
 import { DateTime } from 'luxon';
 import type { Task, TimeEntry } from '../../domain/models';
 import { roundDuration, weekDates } from '../../domain/time.ts';
-import { isOdooUrl } from '../../domain/odoo.ts';
+import { isOdooUrl, taskAnalyticAccount } from '../../domain/odoo.ts';
+import type { AnalyticAccount } from '../../domain/odoo.ts';
 import {
   formatHoursMinutes,
   LONG_ODOO_MINUTES,
@@ -35,6 +36,7 @@ export type TimesheetGroup = {
   taskId: string;
   title: string;
   odooId: string | null;
+  analyticAccount: AnalyticAccount;
   odooUrl: string | null;
   /** Every entry of the group, by start time. */
   entries: TimeEntry[];
@@ -145,6 +147,7 @@ function buildGroups(entries: readonly TimeEntry[], taskById: Map<string, Task>,
       date,
       taskId,
       title: taskTitle(task),
+      analyticAccount: taskAnalyticAccount(task),
       odooId: firstEntry.odoo_id ?? task?.odoo_id ?? null,
       odooUrl: [task?.odoo_url, firstEntry.odoo_url].find(isOdooUrl) ?? null,
       entries: list,

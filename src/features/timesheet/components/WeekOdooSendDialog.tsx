@@ -7,6 +7,7 @@ import { formatHoursMinutes, MAX_ODOO_DESCRIPTION, odooMinutes } from '../../ext
 import type { WeekOdooSendRow } from '../timesheet.model';
 import { tx } from '../../../i18n/tx';
 import { currentLocale } from '../../../i18n';
+import { TaskAnalyticAccount } from '../../tasks/components/TaskAnalyticAccount';
 
 export type WeekOdooSendSelection = {
   row: WeekOdooSendRow;
@@ -165,6 +166,7 @@ export function WeekOdooSendDialog({
                         </span>
                       ) : null}
                     </span>
+                    <TaskAnalyticAccount task={row.group.analyticAccount} />
                   </td>
                   <td className="week-odoo-dialog__col-hours">
                     <span className="week-odoo-dialog__hours">
@@ -243,6 +245,7 @@ export function WeekOdooSendDialog({
                       </span>
                     ) : null}
                   </span>
+                  <TaskAnalyticAccount task={row.group.analyticAccount} />
                 </td>
                 <td className="week-odoo-dialog__col-hours">
                   <span className="mono dim">

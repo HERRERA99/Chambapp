@@ -142,6 +142,8 @@ Lo que Copilot lee con estas herramientas entra en su conversación. Esa convers
 | Proyectos y tareas   | `crear_proyecto`, `editar_proyecto`, `eliminar_proyecto`, `crear_tarea`, `editar_tarea`, `eliminar_tarea`, `nota_temporal`                                                                             |
 | Calendario y jornada | `guardar_ausencia`, `eliminar_ausencia`, `editar_jornada`, `configurar_jornada_semanal`, `editar_perfil`                                                                                               |
 
+Las tareas y los partes incluyen `cuenta_analitica` y `codigo_cuenta_analitica`, también en las búsquedas y los resúmenes por tarea. Reflejan la última cuenta del proyecto de Odoo que la extensión pudo consultar, incluida la interna. Cada dato desconocido se devuelve como `null`.
+
 - Las horas se interpretan en la zona horaria de tu perfil: `"09:15"` (hoy, o el día indicado en `fecha`), `"2026-12-04 09:15"` o ISO 8601.
 - Las tareas y los proyectos se indican por id o por nombre; las tareas, también por su id de Odoo (`T12345`) o su URL de Odoo. Si el nombre es ambiguo, la herramienta devuelve las coincidencias y pide el id.
 - Las búsquedas ignoran tildes y mayúsculas, aceptan palabras en cualquier orden y fechas como `2026-12-03` o `3/12/2026` dentro del texto.

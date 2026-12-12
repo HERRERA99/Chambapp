@@ -10,7 +10,7 @@ import type {
   SyncPageResponse,
 } from '../content/odoo-sync-runner';
 import type { Task } from '../../../src/domain/models';
-import { existingAssignedTask, linkedTask } from '../shared/odooSync';
+import { existingAssignedTask, linkedTask, needsAccountUpdate } from '../shared/odooSync';
 import type { TaskLink } from '../shared/odooSync';
 import { isOdooLogin } from '../shared/odooSyncRecipe';
 import type { AssignedRecipe } from '../shared/odooSyncRecipe';
@@ -18,7 +18,7 @@ import { parseOdooTaskUrl } from '../shared/odooTask';
 import { askApp } from './appTabs';
 import { holdFocus, openLargeWindow, whileOdooQueueIdle } from './odooQueue';
 import { syncRecipes } from './odooSyncRecipes';
-import { importAssigned, loadTasksForSync } from './odooTasks';
+import { importAssigned, loadTasksForSync, loadOdooAccounts, updateOdooAccount } from './odooTasks';
 import { getSettings, hasOdooPermission, taskSiteFor } from './settings';
 import { ACCOUNT_CHANGED, message, requireSession } from './supabase';
 import { completeTask } from './workspace';
@@ -267,12 +267,24 @@ export async function synchronizeOdoo(
             checkAccess,
             summary,
           );
+          await checkAccess();
+          const accounts = await loadOdooAccounts(
+            tabId,
+            origin,
+            links.map((link) => link.recordId),
+          );
           await review(
             links,
             (link) => `T${link.recordId}`,
             async (link) => {
-              if (existingAssignedTask(tasks, link)) {
+              const account = accounts[link.recordId];
+              const existing = existingAssignedTask(tasks, link);
+              if (existing) {
                 summary.existing += 1;
+                if (needsAccountUpdate(existing.task, link, account)) {
+                  await checkAccess();
+                  await updateOdooAccount(session.account, appTabId, existing.task, account);
+                }
                 return;
               }
               await openOdoo(tabId, origin, link.url);
@@ -282,7 +294,13 @@ export async function synchronizeOdoo(
                 { kind: 'read-task', recordId: link.recordId, site },
                 'task',
               );
-              const result = await importAssigned(session.account, appTabId, task, checkAccess);
+              const result = await importAssigned(
+                session.account,
+                appTabId,
+                task,
+                checkAccess,
+                account,
+              );
               if (result.kind === 'created') summary.imported.push(result.task.titulo);
               else summary.existing += 1;
             },

@@ -543,6 +543,8 @@ export type Database = {
           id: string;
           odoo_id: string | null;
           odoo_url: string | null;
+          cuenta_analitica?: string | null;
+          codigo_cuenta_analitica?: string | null;
           proyecto_id: string;
           titulo: string;
           usuario_id: string;
@@ -560,6 +562,8 @@ export type Database = {
           id?: string;
           odoo_id?: string | null;
           odoo_url?: string | null;
+          cuenta_analitica?: string | null;
+          codigo_cuenta_analitica?: string | null;
           proyecto_id: string;
           titulo: string;
           usuario_id: string;
@@ -576,6 +580,8 @@ export type Database = {
           id?: string;
           odoo_id?: string | null;
           odoo_url?: string | null;
+          cuenta_analitica?: string | null;
+          codigo_cuenta_analitica?: string | null;
           proyecto_id?: string;
           titulo?: string;
           usuario_id?: string;

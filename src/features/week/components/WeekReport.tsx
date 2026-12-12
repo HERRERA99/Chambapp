@@ -5,6 +5,7 @@ import { Panel } from '../../../shared/ui/Panel';
 import { OdooLink } from '../../tasks/components/OdooLink';
 import type { CalendarDay, WeekBlock } from '../week.model';
 import { tx } from '../../../i18n/tx';
+import { TaskAnalyticAccount } from '../../tasks/components/TaskAnalyticAccount';
 
 export function WeekReport({
   days,
@@ -58,6 +59,7 @@ export function WeekReport({
                 <br />
                 {task?.titulo}
                 <br />
+                <TaskAnalyticAccount task={task} />
                 <OdooLink task={task} />
               </td>
               <td>

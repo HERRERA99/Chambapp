@@ -1,4 +1,5 @@
 import { normalizeOdooUrl } from '../../../src/domain/odoo.ts';
+import type { AnalyticAccount } from '../../../src/domain/odoo.ts';
 import { findExistingTask, fold } from './odooTask.ts';
 import type { DetectedTask } from './odooTask.ts';
 import { assignedProjectChoice, existingAssignedTask } from './odooSync.ts';
@@ -10,6 +11,7 @@ export type ImportInput = {
   /** Account that asked for the import: every read and write is bound to it. */
   userId: string;
   detected: DetectedTask;
+  analyticAccount?: AnalyticAccount;
   title: string;
   choice: ImportChoice | 'automatic';
   /** Automatic imports use the requesting tab's local data. */
@@ -49,7 +51,7 @@ export type ImportRepository<P extends ProjectLike, T extends TaskLike> = {
   loadWorkspace?(userId: string, appTabId?: number): Promise<{ tasks: T[]; projects: P[] }>;
   createProject(name: string, userId: string, appTabId?: number): Promise<P>;
   createTask(
-    task: {
+    task: Partial<AnalyticAccount> & {
       proyecto_id: string;
       titulo: string;
       odoo_id: string | null;
@@ -136,6 +138,7 @@ export function createImporter<P extends ProjectLike, T extends TaskLike>(
         titulo: title,
         odoo_id: code,
         odoo_url: normalizeOdooUrl(input.detected.url),
+        ...input.analyticAccount,
         estimacion_minutos: estimate,
         descripcion:
           input.descripcion === undefined

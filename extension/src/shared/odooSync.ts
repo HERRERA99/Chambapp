@@ -8,6 +8,7 @@ import {
   suggestProject,
 } from './odooTask.ts';
 import type { DetectedTask } from './odooTask.ts';
+import type { AnalyticAccount } from '../../../src/domain/odoo.ts';
 
 export type TaskLink = { url: string; origin: string; recordId: number };
 
@@ -47,6 +48,20 @@ export function existingAssignedTask<T extends Parameters<typeof findExistingTas
 
 export function assignedTaskCode(task: Pick<DetectedTask, 'code' | 'recordId'>): string {
   return normalizeOdooCode(task.code) ?? `T${task.recordId}`;
+}
+
+/** Never attach metadata to a possible duplicate on a different Odoo instance. */
+export function needsAccountUpdate(
+  task: Partial<AnalyticAccount> & { odoo_url: string | null; odoo_id: string | null },
+  link: TaskLink,
+  account: AnalyticAccount | undefined,
+): account is AnalyticAccount {
+  return (
+    !!account &&
+    linkedTask(task, link.origin)?.recordId === link.recordId &&
+    ((task.cuenta_analitica ?? null) !== account.cuenta_analitica ||
+      (task.codigo_cuenta_analitica ?? null) !== account.codigo_cuenta_analitica)
+  );
 }
 
 export function assignedProjectChoice(

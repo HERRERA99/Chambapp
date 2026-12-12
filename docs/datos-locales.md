@@ -42,6 +42,8 @@ Los partes locales no crean jornadas en la nube: guardan su `fecha` y zona, y us
 
 ## Extensión
 
+Cada tarea guarda la última cuenta conocida del proyecto de Odoo en `cuenta_analitica` y `codigo_cuenta_analitica`. Ambos campos son opcionales en las copias anteriores. Los partes consultan la cuenta de su tarea, también los de fechas pasadas. Un mismo proyecto de Chambapp puede reunir tareas de distintos proyectos de Odoo. La operación `cuenta-tarea-odoo` actualiza solo estos datos en una tarea local y comprueba su versión.
+
 La extensión no puede leer el IndexedDB de la app: para importar una tarea de Odoo a un proyecto local, o enviar y marcar partes locales, pregunta a una pestaña abierta de Chambapp de la misma cuenta con los datos desbloqueados (`local-request` / `local-reply`). Sin esa pestaña avisa y no toca Odoo; si Odoo ya guardó la línea, el envío queda «enviado sin marcar» con el botón «Marcar» de siempre.
 
 ## Límites

@@ -16,6 +16,7 @@ import {
   reconcileSelection,
 } from '../timesheet.model';
 import type { TimesheetDay, TimesheetGroup } from '../timesheet.model';
+import { TaskAnalyticAccount } from '../../tasks/components/TaskAnalyticAccount';
 import { msg, tx } from '../../../i18n/tx';
 
 type Actions = {
@@ -218,6 +219,7 @@ function GroupCard({
               {group.odooId}
             </span>
           ) : null}
+          <TaskAnalyticAccount task={group.analyticAccount} />
         </span>
         <span className="timesheet-group__count dim">{plural(count, 'parte', 'partes')}</span>
         <span className="timesheet-group__times">

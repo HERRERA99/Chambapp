@@ -10,6 +10,8 @@ import type { HeraRequestsSnapshot } from './heraRequests.ts';
 import { REMINDER_KINDS, isLedgerState } from '../../domain/reminders.ts';
 import type { LedgerState, Reminder, ReminderScope } from '../../domain/reminders.ts';
 import { isTaskDescription } from '../../domain/taskDescription.ts';
+import { validAnalyticAccount } from '../../domain/odoo.ts';
+import type { AnalyticAccount } from '../../domain/odoo.ts';
 
 export const APP_SOURCE = 'chambapp-app';
 export const EXTENSION_SOURCE = 'chambapp-extension';
@@ -69,7 +71,7 @@ export type LocalOperation =
   | { kind: 'listar'; odooSync?: boolean }
   | {
       kind: 'crear-tarea';
-      tarea: {
+      tarea: Partial<AnalyticAccount> & {
         proyecto_id: string;
         titulo: string;
         odoo_id: string | null;
@@ -82,6 +84,7 @@ export type LocalOperation =
     }
   | { kind: 'crear-proyecto'; nombre: string }
   | { kind: 'completar-tarea-odoo'; taskId: string; version: number }
+  | ({ kind: 'cuenta-tarea-odoo'; taskId: string; version: number } & AnalyticAccount)
   | { kind: 'cargar'; taskId: string; partIds: string[] }
   | { kind: 'imputar'; partes: OdooEntryRef[] };
 
@@ -361,6 +364,7 @@ export function isLocalOperation(value: unknown): value is LocalOperation {
         task.titulo.trim().length > 0 &&
         [...task.titulo].length <= 300 &&
         isNullableText(task.odoo_id, 64) &&
+        validAnalyticAccount(task.cuenta_analitica, task.codigo_cuenta_analitica) &&
         isNullableText(task.odoo_url, 2048) &&
         (task.estimacion_minutos === undefined ||
           task.estimacion_minutos === null ||
@@ -388,6 +392,14 @@ export function isLocalOperation(value: unknown): value is LocalOperation {
       return isEntryRefs(value.partes);
     case 'completar-tarea-odoo':
       return isUuid(value.taskId) && isVersion(value.version);
+    case 'cuenta-tarea-odoo':
+      return (
+        isUuid(value.taskId) &&
+        isVersion(value.version) &&
+        value.cuenta_analitica !== undefined &&
+        value.codigo_cuenta_analitica !== undefined &&
+        validAnalyticAccount(value.cuenta_analitica, value.codigo_cuenta_analitica)
+      );
     default:
       return false;
   }

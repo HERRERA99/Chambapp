@@ -144,6 +144,8 @@ export async function verifyLocalStorage({ admin, client, rpc, expectError, ok }
         titulo: 'A',
         estado: 'en_curso',
         odoo_id: 'T12',
+        cuenta_analitica: 'Interna',
+        codigo_cuenta_analitica: 'INT',
         archivado: false,
       },
       { id: taskB, proyecto_id: moved.id, titulo: 'B', archivado: true },
@@ -170,11 +172,14 @@ export async function verifyLocalStorage({ admin, client, rpc, expectError, ok }
   assert.ok(project.archivado_en, 'archived again after the import');
   const tasks = (
     await ca.query(
-      'select id, archivado_en, odoo_id from public.tareas where proyecto_id=$1 order by titulo',
+      'select id, archivado_en, odoo_id, cuenta_analitica, codigo_cuenta_analitica from public.tareas where proyecto_id=$1 order by titulo',
       [moved.id],
     )
   ).rows;
   assert.equal(tasks[0].odoo_id, 'T12');
+  assert.equal(tasks[0].cuenta_analitica, 'Interna');
+  assert.equal(tasks[0].codigo_cuenta_analitica, 'INT');
+  assert.equal(tasks[1].cuenta_analitica, null);
   assert.equal(tasks[0].archivado_en, null);
   assert.ok(tasks[1].archivado_en);
   const entries = (

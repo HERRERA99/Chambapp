@@ -126,6 +126,26 @@ test('tasks: Odoo fields, states and parent rules', () => {
   rejects(w, 'crear_tarea', { proyecto_id: other, titulo: 'T' }, 'PROYECTO_NO_DISPONIBLE');
 });
 
+test('task account survives ordinary edits and is cleared on relinking', () => {
+  const { w, project } = setup();
+  const task = run(w, 'crear_tarea', {
+    proyecto_id: project.id,
+    titulo: 'Interna',
+    odoo_id: 'T7',
+    cuenta_analitica: 'Interna',
+    codigo_cuenta_analitica: 'INT',
+  });
+  const renamed = run(w, 'editar_tarea', { id: task.id, version: 1, titulo: 'Nuevo nombre' });
+  assert.equal(renamed.cuenta_analitica, 'Interna');
+  assert.equal(renamed.codigo_cuenta_analitica, 'INT');
+  const updated = run(w, 'editar_tarea', { id: task.id, version: 2, cuenta_analitica: 'Nueva' });
+  assert.equal(updated.cuenta_analitica, 'Nueva');
+  assert.equal(updated.codigo_cuenta_analitica, null);
+  const moved = run(w, 'editar_tarea', { id: task.id, version: 3, odoo_id: 'T8' });
+  assert.equal(moved.cuenta_analitica, null);
+  rejects(w, 'editar_tarea', { id: task.id, version: 4, cuenta_analitica: ' ' }, 'DATOS_INVALIDOS');
+});
+
 test('entries: create, derived view, rounding and future/overlap rules', () => {
   const { w, task, project } = setup();
   const entry = run(w, 'crear_parte', {

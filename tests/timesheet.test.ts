@@ -69,6 +69,21 @@ test('formats ranges in the entry zone, with real calendar-day offsets', () => {
   );
 });
 
+test('timesheet groups use the task account even for existing entries in the same project', () => {
+  const account = { cuenta_analitica: 'Interna', codigo_cuenta_analitica: 'INT' };
+  const week = buildTimesheetWeek({
+    monday,
+    tasks: [task('a', { proyecto_id: 'p', ...account }), task('b', { proyecto_id: 'p' })],
+    entries: [entry('x', {}), entry('y', { tarea_id: 'b' })],
+  });
+  const groups = week.days[0]!.groups;
+  assert.deepEqual(groups.find((group) => group.taskId === 'a')?.analyticAccount, account);
+  assert.equal(
+    groups.find((group) => group.taskId === 'b')?.analyticAccount.cuenta_analitica,
+    null,
+  );
+});
+
 test('builds Monday–Friday plus weekend days only when they have entries', () => {
   const week = buildTimesheetWeek({
     tasks: [task('a')],

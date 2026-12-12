@@ -1,4 +1,5 @@
 import type { Project, Task } from '../../../src/domain/models';
+import type { AnalyticAccount } from '../../../src/domain/odoo';
 import { assertTask } from '../../../src/lib/supabase/rowValidation';
 import type { EntryRow, ProjectRow, TaskRow } from '../shared/queue';
 import { command, fail, requireSession } from './supabase';
@@ -78,7 +79,7 @@ export async function createProject(nombre: string, expectedUserId?: string): Pr
 }
 
 export async function createTask(
-  task: {
+  task: Partial<AnalyticAccount> & {
     proyecto_id: string;
     titulo: string;
     odoo_id: string | null;

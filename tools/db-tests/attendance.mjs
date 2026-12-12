@@ -7,6 +7,8 @@ export async function verifyAttendance({ admin, ca, cb, anonymous, client, rpc, 
     proyecto_id: project.id,
     titulo: 'Odoo task',
     odoo_id: 'T443212',
+    cuenta_analitica: 'Interna',
+    codigo_cuenta_analitica: 'INT',
     odoo_url: 'https://odoo.example.com:8069/web#id=443212&model=project.task',
   });
   assert.equal(task.odoo_id, 'T443212');
@@ -27,6 +29,15 @@ export async function verifyAttendance({ admin, ca, cb, anonymous, client, rpc, 
   });
   assert.equal(task.odoo_id, 'T443212');
   assert.equal(task.odoo_url, details.odoo_url);
+  assert.equal(task.cuenta_analitica, 'Interna');
+  assert.equal(task.codigo_cuenta_analitica, 'INT');
+  task = await rpc(ca, 'editar_tarea', {
+    id: task.id,
+    version: task.version,
+    cuenta_analitica: 'Soporte',
+  });
+  assert.equal(task.cuenta_analitica, 'Soporte');
+  assert.equal(task.codigo_cuenta_analitica, null);
   await expectError(
     () => rpc(cb, 'editar_tarea', { id: task.id, version: task.version, odoo_id: 'T1' }),
     /TAREA_NO_DISPONIBLE/,
@@ -39,6 +50,7 @@ export async function verifyAttendance({ admin, ca, cb, anonymous, client, rpc, 
   });
   assert.equal(task.odoo_id, null);
   assert.equal(task.odoo_url, null);
+  assert.equal(task.cuenta_analitica, null);
   details = (await ca.query('select * from public.partes_detalle where id=$1', [part.id])).rows[0];
   assert.equal(details.odoo_id, null);
   assert.equal(details.odoo_url, null);

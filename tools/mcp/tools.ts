@@ -36,6 +36,7 @@ import { ChambappError, command, loadWorkspace, readAll } from './api.ts';
 import { readAssistantInstructions } from '../../src/domain/assistantInstructions.ts';
 import { gapsOfDay, previousWorkedDay, tasksOfDay } from './insights.ts';
 import { normalize, searchEntries, searchTasks, taskMatchesReference } from './search.ts';
+import { taskAnalyticAccount } from '../../src/domain/odoo.ts';
 
 // ---------------------------------------------------------------------------------
 // Formatting and parsing
@@ -191,6 +192,7 @@ function taskView(task: Task, data: WorkspaceData, withNotes = false) {
     consumido: hours(seconds),
     odoo_id: task.odoo_id,
     odoo_url: task.odoo_url,
+    ...taskAnalyticAccount(task),
     archivada: !!task.archivado_en || !!project?.archivado_en,
     ...(withNotes
       ? {
@@ -219,6 +221,7 @@ function entryView(entry: TimeEntry, data: WorkspaceData) {
     duracion: entry.fin_en ? hours(entry.duracion_real_segundos) : null,
     tarea: task?.titulo ?? null,
     tarea_id: entry.tarea_id,
+    ...taskAnalyticAccount(task),
     proyecto: project?.nombre ?? null,
     descripcion: entry.descripcion,
     odoo: entry.imputado_en_odoo ? 'imputado' : 'sin imputar',
@@ -278,6 +281,7 @@ function dayView(data: WorkspaceData, date: string) {
     tareas: (sheet?.groups ?? []).map((group) => ({
       tarea: group.title,
       tarea_id: group.taskId,
+      ...group.analyticAccount,
       real: hours(group.realSeconds),
       imputado: hours(group.loggedSeconds),
       odoo:
@@ -578,7 +582,9 @@ function registerTools() {
             inicio: when(new Date(gap.start).toISOString(), zone),
             fin: when(new Date(gap.end).toISOString(), zone),
             duracion: hours((gap.end - gap.start) / 1000),
-            tarea_sugerida: task ? { id: task.id, titulo: task.titulo } : null,
+            tarea_sugerida: task
+              ? { id: task.id, titulo: task.titulo, ...taskAnalyticAccount(task) }
+              : null,
           };
         }),
         siguiente_paso: gaps.length
@@ -616,6 +622,7 @@ function registerTools() {
               tarea: group.title,
               tarea_id: group.taskId,
               tarea_odoo: task?.odoo_id ?? null,
+              ...group.analyticAccount,
               sin_imputar: hours(
                 entries.reduce((sum, entry) => sum + (entry.duracion_imputada_segundos ?? 0), 0),
               ),
@@ -664,6 +671,7 @@ function registerTools() {
                 const task = tasks.get(item.taskId);
                 return {
                   tarea: task?.titulo ?? 'Tarea',
+                  ...taskAnalyticAccount(task),
                   proyecto: task ? (projects.get(task.proyecto_id)?.nombre ?? null) : null,
                   tiempo: hours(item.seconds),
                   en_marcha: item.running,
@@ -684,13 +692,19 @@ function registerTools() {
               ),
             ]
           : [];
-      const ongoing = data.tasks
-        .filter((task) => task.estado === 'en_curso' && !task.archivado_en && !task.eliminado_en)
-        .map((task) => task.titulo);
+      const ongoingTasks = data.tasks.filter(
+        (task) => task.estado === 'en_curso' && !task.archivado_en && !task.eliminado_en,
+      );
+      const ongoing = ongoingTasks.map((task) => task.titulo);
       return {
         anterior: previous,
         hoy: today,
         tareas_en_curso: ongoing,
+        tareas_en_curso_detalle: ongoingTasks.map((task) => ({
+          id: task.id,
+          tarea: task.titulo,
+          ...taskAnalyticAccount(task),
+        })),
         texto: [
           ...lines('Último día trabajado', previous),
           ...lines('Hoy', today),
@@ -913,7 +927,13 @@ function registerTools() {
         total: entries.length,
         tiempo_total: hours(total),
         ...(tasks && tasks.length > 1
-          ? { tareas_incluidas: tasks.map((task) => ({ id: task.id, titulo: task.titulo })) }
+          ? {
+              tareas_incluidas: tasks.map((task) => ({
+                id: task.id,
+                titulo: task.titulo,
+                ...taskAnalyticAccount(task),
+              })),
+            }
           : {}),
         partes: entries.slice(0, args.limite ?? 100).map((entry) => entryView(entry, data)),
         ...(entries.length ? {} : { pista: 'Prueba con menos palabras o sin filtros de fecha.' }),
@@ -1053,6 +1073,7 @@ function registerTools() {
       return {
         iniciado: true,
         tarea: task.titulo,
+        ...taskAnalyticAccount(task),
         desde: when(result.parte.inicio_en, zoneOf(data)),
       };
     },
@@ -1087,6 +1108,7 @@ function registerTools() {
       return {
         detenido: true,
         tarea: task?.titulo ?? null,
+        ...taskAnalyticAccount(task),
         inicio: when(part.inicio_en, zoneOf(data)),
         fin: when(part.fin_en, zoneOf(data)),
         duracion: hours((Date.parse(part.fin_en!) - Date.parse(part.inicio_en)) / 1000),
@@ -1134,6 +1156,7 @@ function registerTools() {
       });
       return {
         tarea: task.titulo,
+        ...taskAnalyticAccount(task),
         inicio: when(start, zone),
         fin: when(end, zone),
         ...(await applyPlan(plan, !!confirmar)),
@@ -1162,14 +1185,18 @@ function registerTools() {
         );
       const start = inicio ? instant(inicio, zone, entry.fecha) : entry.inicio_en;
       const end = fin ? instant(fin, zone, entry.fecha) : entry.fin_en!;
+      const savedTask = tarea
+        ? findTask(data, tarea)
+        : data.tasks.find((row) => row.id === entry.tarea_id);
+      const taskFields = taskAnalyticAccount(savedTask);
       const fields = payload({
-        tarea_id: tarea ? findTask(data, tarea).id : undefined,
+        tarea_id: tarea ? savedTask?.id : undefined,
         descripcion: descripcion === undefined ? undefined : descripcion.trim() || null,
         imputado_en_odoo,
       }) as Record<string, string | number | boolean | null>;
       if (!inicio && !fin) {
         await command('editar_parte', { id: entry.id, version: entry.version, ...fields });
-        return { guardado: true, cambios: [] };
+        return { guardado: true, cambios: [], ...taskFields };
       }
       const plan = planEntry({
         draft: { start: Date.parse(start), end: Date.parse(end) },
@@ -1180,7 +1207,7 @@ function registerTools() {
         breaks: data.breaks,
         now: Date.now(),
       });
-      return applyPlan(plan, !!confirmar);
+      return { ...taskFields, ...(await applyPlan(plan, !!confirmar)) };
     },
   );
 

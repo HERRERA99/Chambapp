@@ -53,6 +53,9 @@ export type Task = OwnedRecord & {
   estimacion_minutos: number | null;
   odoo_id: string | null;
   odoo_url: string | null;
+  /** Latest account of the Odoo project, independent of the local grouping. */
+  cuenta_analitica?: string | null;
+  codigo_cuenta_analitica?: string | null;
   archivado_en: string | null;
   eliminado_en: string | null;
   /** Temporary plain-text notes; absent in rows written before they existed. */

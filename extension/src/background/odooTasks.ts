@@ -9,6 +9,8 @@ import {
 } from '../shared/odooTask';
 import type { DetectedTask } from '../shared/odooTask';
 import { assignedTaskCode } from '../shared/odooSync';
+import { readOdooAccounts } from '../shared/odooAccounts';
+import type { AnalyticAccount } from '../../../src/domain/odoo';
 import type { TabContext } from '../shared/messages';
 import {
   MAX_TASK_DESCRIPTION_LENGTH,
@@ -19,7 +21,7 @@ import { taskPageKey } from '../shared/taskSites';
 import type { TaskSite } from '../shared/taskSites';
 import type { Project, Task } from '../../../src/domain/models';
 import { createProject, createTask, loadProjects, loadStorageMode, loadTasks } from './workspace';
-import { requireSession } from './supabase';
+import { command, requireSession } from './supabase';
 import { askApp } from './appTabs';
 
 type LocalList = { proyectos: Project[]; tareas: Task[] };
@@ -266,11 +268,51 @@ export async function loadTasksForSync(account: string, appTabId?: number) {
   return allTasks(account, await localData(account, appTabId));
 }
 
+export async function loadOdooAccounts(
+  tabId: number,
+  origin: string,
+  ids: number[],
+): Promise<Record<number, AnalyticAccount>> {
+  const [response] = await chrome.scripting
+    .executeScript({
+      target: { tabId, frameIds: [0] },
+      func: readOdooAccounts,
+      args: [origin, ids],
+    })
+    .catch(() => []);
+  return response?.result ?? {};
+}
+
+export async function updateOdooAccount(
+  account: string,
+  appTabId: number,
+  task: Task,
+  fields: AnalyticAccount,
+) {
+  const userId = cloudUser(account);
+  if (task.origen === 'local' && userId) {
+    await askApp<Task>(
+      userId,
+      {
+        kind: 'cuenta-tarea-odoo',
+        taskId: task.id,
+        version: task.version,
+        ...fields,
+      },
+      undefined,
+      appTabId,
+    );
+  } else {
+    await command<Task>('editar_tarea', { id: task.id, version: task.version, ...fields }, account);
+  }
+}
+
 export async function importAssigned(
   account: string,
   appTabId: number,
   task: DetectedTask,
   beforeWrite: () => Promise<void>,
+  analyticAccount?: AnalyticAccount,
 ) {
   const detected = trimmed(task, { origin: task.origin, recordId: task.recordId });
   return importTask({
@@ -279,6 +321,7 @@ export async function importAssigned(
     detected,
     title: detected.title,
     choice: 'automatic',
+    analyticAccount,
     allowPossibleDuplicate: false,
     code: assignedTaskCode(detected),
     descripcion: cleanTaskDescription(detected.description),
@@ -315,7 +358,14 @@ export async function importDetected(input: {
   )
     throw new Error('La descripción es demasiado larga.');
   const { account } = await requireSession();
+  const analyticAccount =
+    !detected.app && (await getSettings()).odooOrigin === detected.origin
+      ? (await loadOdooAccounts(input.tabId, detected.origin, [detected.recordId]))[
+          detected.recordId
+        ]
+      : undefined;
   const result = await importTask({
+    analyticAccount,
     descripcion:
       input.descripcion === undefined
         ? cleanTaskDescription(detected.description)

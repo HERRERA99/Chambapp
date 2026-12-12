@@ -21,6 +21,7 @@ import { OdooLink } from './OdooLink';
 import { taskStatusLabels } from '../taskLabels';
 import { tx } from '../../../i18n/tx';
 import { TaskDescription } from './TaskDescription';
+import { TaskAnalyticAccount } from './TaskAnalyticAccount';
 
 export function TaskDetail({
   task,
@@ -118,6 +119,7 @@ export function TaskDetail({
         </div>
         <h2 className="task-detail__title">{task.titulo}</h2>
         <p className="muted">{project?.nombre ?? tx('Proyecto no disponible')}</p>
+        <TaskAnalyticAccount task={task} />
         <OdooLink task={task} />
         {task.descripcion ? <TaskDescription content={task.descripcion} /> : null}
         <div className="task-detail__actions">

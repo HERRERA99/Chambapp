@@ -7,6 +7,7 @@ import { Badge } from '../../../shared/ui/Panel';
 import { OdooLink } from '../../tasks/components/OdooLink';
 import { tx } from '../../../i18n/tx';
 import { formatDate } from '../../../i18n/format';
+import { TaskAnalyticAccount } from '../../tasks/components/TaskAnalyticAccount';
 
 export function EntriesTable({
   entries,
@@ -65,6 +66,7 @@ export function EntriesTable({
               <span className="cell-detail">
                 {taskById.get(entry.tarea_id)?.titulo ?? tx('Tarea no disponible')}
               </span>
+              <TaskAnalyticAccount task={taskById.get(entry.tarea_id)} />
               <OdooLink task={taskById.get(entry.tarea_id)} className="odoo-entry-reference" />
             </td>
             <td className="mono nowrap">{formatTime(entry.inicio_en, entry.zona_horaria)}</td>
