@@ -8,7 +8,7 @@ Chambapp incluye un servidor MCP para que GitHub Copilot en modo agente, u otro 
 ## Conectarlo a VS Code (Chambapp local)
 
 1. Ten Chambapp local en marcha y actualizada: `docker compose pull` y luego `docker compose up -d`. Necesitas el `docker-compose.yml` actual, que incluye el servicio `mcp`.
-2. Abre Chambapp, ve a **Ajustes → Copilot** y pulsa **Añadir a VS Code**. VS Code te pide confirmación y añade el servidor `chambapp`.
+2. Abre Chambapp, ve a **Ajustes → Copilot** y pulsa **Añadir a VS Code**. VS Code abre la ficha del servidor `chambapp`: pulsa **Install**. Hasta que no lo pulses no se guarda nada; **Install in Workspace** lo guardaría solo en el `.vscode/mcp.json` del proyecto que tengas abierto.
 3. En el chat de Copilot, elige el modo **Agente** y comprueba en el icono de herramientas que **chambapp** está activado.
 
 Si prefieres hacerlo a mano, ejecuta el comando **MCP: Open User Configuration** y añade esto (con tu puerto, si lo cambiaste):
@@ -79,7 +79,7 @@ En una cuenta de Copilot de empresa, el administrador tiene que tener activada l
 ## Chambapp en la nube
 
 1. Ve a **Ajustes → Copilot**, escribe un nombre (por ejemplo «VS Code del portátil») y pulsa **Crear token**. Cópialo: solo se muestra esa vez.
-2. Pulsa **Añadir a VS Code**. VS Code añade el servidor `chambapp` y, la primera vez que lo use, te pide el token. Lo guarda en su almacén de secretos, no en `mcp.json`.
+2. Pulsa **Añadir a VS Code** y, en la ficha del servidor `chambapp` que abre VS Code, pulsa **Install**. VS Code lo guarda en tu perfil y, la primera vez que lo use, te pide el token. Lo guarda en su almacén de secretos, no en `mcp.json`.
 3. En el chat de Copilot, elige el modo **Agente** y activa las herramientas de **chambapp**.
 
 A mano (**MCP: Open User Configuration**):

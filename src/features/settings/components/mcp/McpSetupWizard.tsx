@@ -367,13 +367,15 @@ function ConfigureStep({
             <p className="muted">
               {edition === 'cloud'
                 ? tx(
-                    'VS Code se abrirá y te pedirá confirmación. La primera vez que Copilot use Chambapp te pedirá el token y lo guardará como secreto.',
+                    'VS Code abrirá la ficha del servidor «chambapp»: pulsa Install (no «Install in Workspace», que solo lo añade al proyecto abierto). La primera vez que Copilot use Chambapp te pedirá el token y lo guardará como secreto.',
                   )
                 : container
                   ? tx(
                       'Añade la entrada para contenedores. Si aún no tienes la normal, añádela también: en cada ventana funcionará una de las dos.',
                     )
-                  : tx('VS Code se abrirá y te pedirá confirmación. No hace falta nada más.')}
+                  : tx(
+                      'VS Code abrirá la ficha del servidor «chambapp»: pulsa Install (no «Install in Workspace», que solo lo añade al proyecto abierto). Hasta que no lo pulses no se guarda nada.',
+                    )}
             </p>
           </div>
           <a className="button button--primary" href={setup.installLink}>
