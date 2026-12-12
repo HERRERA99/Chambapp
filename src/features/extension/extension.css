@@ -560,3 +560,57 @@
   background: color-mix(in srgb, var(--warning) 6%, transparent);
   color: var(--warning);
 }
+
+/* Portable recipes panel inside Settings → Extensión. */
+.ext-recipes__summary {
+  margin: 10px 0 14px;
+}
+.ext-recipes__alert {
+  margin-top: 12px;
+}
+.ext-recipes__preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+}
+.ext-recipes__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ext-recipes__head p {
+  margin: 0;
+}
+.ext-recipes__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ext-recipes__item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.ext-recipes__item-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ext-recipes__item-top > .badge:last-child {
+  margin-left: auto;
+}
+.ext-recipes__conflict {
+  align-self: flex-start;
+  margin-top: 2px;
+}

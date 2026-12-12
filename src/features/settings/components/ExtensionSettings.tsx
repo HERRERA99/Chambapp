@@ -1,6 +1,7 @@
 import { Panel } from '../../../shared/ui/Panel';
 import { Button } from '../../../shared/ui/Button';
 import { useExtension } from '../../extension/useExtension';
+import { ExtensionRecipesPanel } from './ExtensionRecipesPanel';
 import '../../extension/extension.css';
 import { tx } from '../../../i18n/tx';
 
@@ -13,11 +14,11 @@ function Check({ ok, text }: { ok: boolean; text: string }) {
   );
 }
 
-/** Installation status of the browser extension, its tutorial and the download. */
+/** Installation status of the browser extension, its tutorial, download and portable recipes. */
 export function ExtensionSettings() {
   const extension = useExtension();
   return (
-    <section id="extension">
+    <section id="extension" className="page-stack">
       <Panel title={tx('Extensión de navegador')} icon="zap">
         <p className="muted">
           {tx(
@@ -59,6 +60,7 @@ export function ExtensionSettings() {
           </Button>
         </div>
       </Panel>
+      <ExtensionRecipesPanel />
     </section>
   );
 }

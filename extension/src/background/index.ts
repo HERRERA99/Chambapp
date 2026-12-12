@@ -1,6 +1,7 @@
 import {
   EXTENSION_SOURCE,
   ODOO_SYNC_CAPABILITY,
+  RECIPES_CAPABILITY,
   REMINDERS_CAPABILITY,
   isAppMessage,
 } from '../../../src/features/extension/protocol';
@@ -56,6 +57,13 @@ import {
   startSyncRecorder,
   syncRecipeFlags,
 } from './odooSyncRecipes';
+import {
+  exportPortableRecipes,
+  importPortableRecipes,
+  previewPortableRecipes,
+  recipesInventory,
+  taskSitePermissions,
+} from './recipes';
 import {
   onPermissionAdded,
   pickerPending,
@@ -154,6 +162,7 @@ async function applyBackend() {
 async function state(): Promise<ExtensionState> {
   const { userId, email } = await syncAccount();
   const settings = await getSettings();
+  const taskSites = await getTaskSites();
   return {
     version: chrome.runtime.getManifest().version,
     localProblem: await localProblem(),
@@ -161,7 +170,9 @@ async function state(): Promise<ExtensionState> {
     vault: userId ? await vaultStatus(userId).catch(() => 'locked' as const) : 'signed-out',
     settings,
     odooPermission: await hasOdooPermission(settings.odooOrigin),
-    taskSites: await getTaskSites(),
+    taskSites,
+    taskSitePermissions: await taskSitePermissions(taskSites),
+    recipesInventory: await recipesInventory(),
     odooSyncRecipes: await syncRecipeFlags(),
   };
 }
@@ -177,7 +188,7 @@ async function hello(): Promise<ExtensionMessage> {
     version: chrome.runtime.getManifest().version,
     userId: session?.user.id ?? null,
     odooOrigin: (await hasOdooPermission(odooOrigin)) ? odooOrigin : null,
-    capabilities: [REMINDERS_CAPABILITY, ODOO_SYNC_CAPABILITY],
+    capabilities: [REMINDERS_CAPABILITY, ODOO_SYNC_CAPABILITY, RECIPES_CAPABILITY],
     notifications: await notificationsAllowed(),
   };
 }
@@ -236,6 +247,112 @@ async function handleApp(
   if (message.type === 'reminder-action') {
     await reminderActionFromApp(message.scope, message.reminderId, message.action);
     return null;
+  }
+  if (message.type === 'recipes-summary') {
+    try {
+      return {
+        source: EXTENSION_SOURCE,
+        type: 'recipes-summary-result',
+        requestId: message.requestId,
+        ok: true,
+        error: '',
+        inventory: await recipesInventory(),
+      };
+    } catch (cause) {
+      return {
+        source: EXTENSION_SOURCE,
+        type: 'recipes-summary-result',
+        requestId: message.requestId,
+        ok: false,
+        error: messageOf(cause),
+      };
+    }
+  }
+  if (message.type === 'recipes-export') {
+    try {
+      const exported = await exportPortableRecipes();
+      return {
+        source: EXTENSION_SOURCE,
+        type: 'recipes-export-result',
+        requestId: message.requestId,
+        ok: true,
+        error: '',
+        json: exported.json,
+        filename: exported.filename,
+        inventory: exported.inventory,
+      };
+    } catch (cause) {
+      return {
+        source: EXTENSION_SOURCE,
+        type: 'recipes-export-result',
+        requestId: message.requestId,
+        ok: false,
+        error: messageOf(cause),
+      };
+    }
+  }
+  if (message.type === 'recipes-preview') {
+    try {
+      const result = await previewPortableRecipes(message.rawJson);
+      return result.ok
+        ? {
+            source: EXTENSION_SOURCE,
+            type: 'recipes-preview-result',
+            requestId: message.requestId,
+            ok: true,
+            error: '',
+            preview: result.preview,
+          }
+        : {
+            source: EXTENSION_SOURCE,
+            type: 'recipes-preview-result',
+            requestId: message.requestId,
+            ok: false,
+            error: result.error,
+            errorCode: result.errorCode,
+            ...(result.errorDetail ? { errorDetail: result.errorDetail } : {}),
+          };
+    } catch (cause) {
+      return {
+        source: EXTENSION_SOURCE,
+        type: 'recipes-preview-result',
+        requestId: message.requestId,
+        ok: false,
+        error: messageOf(cause),
+      };
+    }
+  }
+  if (message.type === 'recipes-import') {
+    try {
+      const applied = await importPortableRecipes(message.rawJson, message.resolutions);
+      return applied.ok
+        ? {
+            source: EXTENSION_SOURCE,
+            type: 'recipes-import-result',
+            requestId: message.requestId,
+            ok: true,
+            error: '',
+            result: applied.result,
+            inventory: applied.inventory,
+          }
+        : {
+            source: EXTENSION_SOURCE,
+            type: 'recipes-import-result',
+            requestId: message.requestId,
+            ok: false,
+            error: applied.error,
+            errorCode: applied.errorCode,
+            ...(applied.errorDetail ? { errorDetail: applied.errorDetail } : {}),
+          };
+    } catch (cause) {
+      return {
+        source: EXTENSION_SOURCE,
+        type: 'recipes-import-result',
+        requestId: message.requestId,
+        ok: false,
+        error: messageOf(cause),
+      };
+    }
   }
   if (message.type === 'odoo-sync') {
     const requestId = message.requestId;
@@ -391,6 +508,18 @@ async function handlePage(request: PopupRequest): Promise<unknown> {
     case 'task-site-remove':
       await removeTaskSite(String(request.origin));
       return state();
+    case 'detector-sync':
+      await syncDetector();
+      return state();
+    case 'recipes-export':
+      return exportPortableRecipes();
+    case 'recipes-preview':
+      return previewPortableRecipes(String(request.rawJson));
+    case 'recipes-import': {
+      const applied = await importPortableRecipes(String(request.rawJson), request.resolutions);
+      if (!applied.ok) return applied;
+      return { ...applied, state: await state() };
+    }
     case 'import-task': {
       const result = await importDetected(request);
       if (result.kind === 'created')

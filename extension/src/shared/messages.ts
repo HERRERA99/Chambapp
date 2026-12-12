@@ -3,6 +3,8 @@ import type {
   OdooRequest,
   QueueAction,
   QueueStatus,
+  RecipeConflictResolution,
+  RecipesInventory,
 } from '../../../src/features/extension/protocol';
 import type { DetectedTask } from './odooTask';
 import type { ImportChoice } from './importTask';
@@ -39,6 +41,10 @@ export type ExtensionState = {
   odooPermission: boolean;
   /** Task apps whose fields the user picked (Odoo's own included). */
   taskSites: TaskSite[];
+  /** Whether each saved TaskSite origin currently has browser host permission. */
+  taskSitePermissions: Record<string, boolean>;
+  /** Counts of all saved portable recipes (task sites, imputations, Odoo sync). */
+  recipesInventory: RecipesInventory;
   odooSyncRecipes: Record<SyncRecipeKind, boolean>;
 };
 
@@ -140,6 +146,14 @@ export type PopupRequest =
   | { type: 'odoo-sync-recorder-start'; tabId: number; kind: SyncRecipeKind }
   | { type: 'odoo-sync-recipe-remove'; kind: SyncRecipeKind }
   | { type: 'task-site-remove'; origin: string }
+  | { type: 'detector-sync' }
+  | { type: 'recipes-export' }
+  | { type: 'recipes-preview'; rawJson: string }
+  | {
+      type: 'recipes-import';
+      rawJson: string;
+      resolutions: Record<string, RecipeConflictResolution>;
+    }
   | { type: 'queue-list' }
   | { type: 'queue-action'; requestId: string; action: QueueAction };
 
