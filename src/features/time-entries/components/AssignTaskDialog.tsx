@@ -9,6 +9,7 @@ import { SelectField } from '../../../shared/ui/FormField';
 import { useFeedback } from '../../../shared/feedback/FeedbackContext';
 import { useWorkspace } from '../../workspace/useWorkspace';
 import { useCommandSequence } from '../../workspace/useCommandSequence';
+import { formatTaskName } from '../../../domain/taskAlias';
 import { tx } from '../../../i18n/tx';
 
 /**
@@ -122,7 +123,7 @@ export function AssignTaskDialog({
             .filter((task) => task.proyecto_id === projectId)
             .map((task) => (
               <option key={task.id} value={task.id}>
-                {task.titulo}
+                {formatTaskName(task)}
                 {task.odoo_id ? ` · ${task.odoo_id}` : ''}
               </option>
             ))}

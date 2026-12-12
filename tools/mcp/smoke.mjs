@@ -194,11 +194,14 @@ ok('editar_tarea y editar_proyecto');
 const squared = await call('cuadrar_dia', { fecha: yesterday });
 assert.equal(squared.fecha, yesterday);
 assert.ok(Array.isArray(squared.huecos));
+const reviewed = await call('revisar_semana', { fecha: yesterday });
+assert.equal(typeof reviewed.lista_para_cerrar, 'boolean');
+assert.ok(Array.isArray(reviewed.avisos));
 const sending = await call('preparar_envio_semana', { fecha: yesterday });
 assert.ok(Array.isArray(sending.dias) && Array.isArray(sending.tareas_sin_tarea_odoo));
 const standup = await call('resumen_para_standup');
 assert.equal(typeof standup.texto, 'string');
-ok('cuadrar_dia, preparar_envio_semana y resumen_para_standup');
+ok('cuadrar_dia, revisar_semana, preparar_envio_semana y resumen_para_standup');
 
 // Clean up.
 for (const item of dayView.descansos) await call('eliminar_descanso', { descanso_id: item.id });

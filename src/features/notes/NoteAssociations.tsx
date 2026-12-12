@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Project, Task } from '../../domain/models';
+import { formatTaskName } from '../../domain/taskAlias';
 import { SearchSuggest } from '../../shared/ui/SearchSuggest';
 import type { Suggestion } from '../../shared/ui/SearchSuggest';
 import { normalizeNoteSearch } from './notes.model';
@@ -56,13 +57,13 @@ export function NoteAssociations({
         (task) =>
           !taskIds.includes(task.id) &&
           normalizeNoteSearch(
-            `${task.titulo} ${task.odoo_id ?? ''} ${projectById.get(task.proyecto_id)?.nombre ?? ''}`,
+            `${task.titulo} ${task.alias ?? ''} ${task.odoo_id ?? ''} ${projectById.get(task.proyecto_id)?.nombre ?? ''}`,
           ).includes(query),
       )
       .map((task) => ({
         id: `task:${task.id}`,
         group: 'Tareas',
-        title: task.titulo,
+        title: formatTaskName(task),
         detail: tasksFull
           ? tx('Límite de {{0}} tareas alcanzado', { 0: LIMIT })
           : [
@@ -123,7 +124,7 @@ export function NoteAssociations({
             const task = taskById.get(id);
             return {
               id,
-              title: task?.titulo ?? tx('Tarea no disponible aquí'),
+              title: task ? formatTaskName(task) : tx('Tarea no disponible aquí'),
               detail: task
                 ? (projectById.get(task.proyecto_id)?.nombre ?? tx('Proyecto no disponible aquí'))
                 : tx('Quítala'),

@@ -10,6 +10,7 @@ import type { Backend } from '../shared/backend';
 import { cloudAvailable } from '../shared/cloud';
 import { errorMessage } from '../shared/feedback';
 import { FIELD_KEYS, FIELD_LABELS } from '../shared/taskSites';
+import { RecipesSection } from './RecipesSection';
 
 const lockLabel = (minutes: AutoLock) =>
   minutes === 0 ? 'Al cerrar el navegador' : `Tras ${minutes} min sin usarla`;
@@ -110,6 +111,22 @@ export function Options() {
     try {
       setState(await ask<ExtensionState>({ type: 'task-site-remove', origin }));
       setSaved(`Chambapp ya no lee las tareas de ${name}.`);
+    } catch (cause) {
+      setError(errorMessage(cause));
+    }
+  }
+
+  async function grantSitePermission(siteOrigin: string, name: string) {
+    setError('');
+    setSaved('');
+    try {
+      const granted = await chrome.permissions.request({ origins: [originPattern(siteOrigin)] });
+      if (!granted) {
+        setError(`Sin el permiso la extensión no puede leer ni imputar en ${name}.`);
+        return;
+      }
+      setState(await ask<ExtensionState>({ type: 'detector-sync' }));
+      setSaved(`Permiso concedido para ${name}. Recarga las pestañas abiertas de esa web.`);
     } catch (cause) {
       setError(errorMessage(cause));
     }
@@ -279,34 +296,51 @@ export function Options() {
         </div>
         {state?.taskSites.length ? (
           <ul className="list">
-            {state.taskSites.map((site) => (
-              <li key={site.origin} className="list-item site-item">
-                <div className="row" style={{ width: '100%' }}>
-                  <strong>{site.name}</strong>
-                  <span className="mono dim truncate">{site.origin}</span>
-                  <span className="spacer" />
-                  <Button
-                    variant="ghost"
-                    icon="trash"
-                    onClick={() => void forgetSite(site.origin, site.name)}
-                  >
-                    Olvidar
-                  </Button>
-                </div>
-                <div className="row row--wrap">
-                  {FIELD_KEYS.map((field) => (
-                    <span
-                      key={field}
-                      className={`badge ${site.fields[field] ? 'badge--success' : ''}`}
-                      title={site.fields[field] ? 'Elegido en la página' : 'Sin elegir'}
+            {state.taskSites.map((site) => {
+              const allowed = state.taskSitePermissions[site.origin] !== false;
+              return (
+                <li key={site.origin} className="list-item site-item">
+                  <div className="row row--wrap" style={{ width: '100%' }}>
+                    <strong>{site.name}</strong>
+                    <span className="mono dim truncate">{site.origin}</span>
+                    {!allowed ? <span className="badge badge--warning">Sin permiso</span> : null}
+                    <span className="spacer" />
+                    {!allowed ? (
+                      <Button
+                        variant="secondary"
+                        onClick={() => void grantSitePermission(site.origin, site.name)}
+                      >
+                        Conceder permiso
+                      </Button>
+                    ) : null}
+                    <Button
+                      variant="ghost"
+                      icon="trash"
+                      onClick={() => void forgetSite(site.origin, site.name)}
                     >
-                      {site.fields[field] ? '✓ ' : ''}
-                      {FIELD_LABELS[field]}
-                    </span>
-                  ))}
-                </div>
-              </li>
-            ))}
+                      Olvidar
+                    </Button>
+                  </div>
+                  <div className="row row--wrap">
+                    {FIELD_KEYS.map((field) => (
+                      <span
+                        key={field}
+                        className={`badge ${site.fields[field] ? 'badge--success' : ''}`}
+                        title={site.fields[field] ? 'Elegido en la página' : 'Sin elegir'}
+                      >
+                        {site.fields[field] ? '✓ ' : ''}
+                        {FIELD_LABELS[field]}
+                      </span>
+                    ))}
+                    {site.imputation ? (
+                      <span className="badge badge--accent" title="Receta de imputación guardada">
+                        ✓ Imputación ({site.imputation.steps.length})
+                      </span>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p className="dim">
@@ -315,6 +349,8 @@ export function Options() {
           </p>
         )}
       </section>
+
+      <RecipesSection state={state} onState={setState} />
 
       <section className="panel stack">
         <div>

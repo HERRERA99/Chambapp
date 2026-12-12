@@ -1,5 +1,6 @@
 import type { TimeEntry, WorkspaceData } from '../../../domain/models';
 import { formatClock, roundDuration } from '../../../domain/time';
+import { formatTaskName } from '../../../domain/taskAlias';
 import { Modal } from '../../../shared/ui/Modal';
 import { Button } from '../../../shared/ui/Button';
 import { InputField, SelectField } from '../../../shared/ui/FormField';
@@ -140,7 +141,7 @@ function EntryEditor({
                   .filter((task) => task.proyecto_id === editor.projectId)
                   .map((task) => (
                     <option key={task.id} value={task.id}>
-                      {task.titulo}
+                      {formatTaskName(task)}
                       {task.odoo_id ? ` · ${task.odoo_id}` : ''}
                       {task.archivado_en ? tx(' (archivada)') : ''}
                       {task.origen === 'local' ? tx(' · Local') : ''}

@@ -376,7 +376,7 @@ export default function WeekOverviewPage() {
                   attendance: day.attendance,
                   entries: (day.sheetDay?.items ?? []).map((item) => ({
                     id: item.entry.id,
-                    task: item.title,
+                    task: item.alias ? `${item.alias} · ${item.title}` : item.title,
                     start: item.entry.inicio_en,
                     end: item.entry.fin_en,
                     group: groupOf.get(item.entry.id),

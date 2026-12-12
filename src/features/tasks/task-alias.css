@@ -1,0 +1,168 @@
+/* Personal, local task alias: shown next to the real title without hiding Odoo's name. */
+.task-alias {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.45;
+  vertical-align: baseline;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.task-alias .icon {
+  flex-shrink: 0;
+  color: var(--accent-soft);
+}
+
+.task-alias--block {
+  margin-right: 0;
+  margin-bottom: 4px;
+  width: fit-content;
+}
+
+/* Discreet inline alias editor in TaskDetail (no modal, no reload). */
+.task-alias-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -4px 0 10px;
+}
+
+.task-alias-editor__chip,
+.task-alias-editor__add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.task-alias-editor__chip {
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.task-alias-editor__chip:hover:not(:disabled),
+.task-alias-editor__chip:focus-visible {
+  border-color: var(--accent-soft);
+}
+
+.task-alias-editor__label {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.task-alias-editor__value {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.task-alias-editor__edit-icon {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.task-alias-editor__add {
+  padding: 3px 6px;
+  margin-left: -6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--dim);
+}
+
+.task-alias-editor__add:hover:not(:disabled),
+.task-alias-editor__add:focus-visible {
+  color: var(--text);
+  background: var(--surface-raised);
+  border-color: var(--border-subtle);
+}
+
+.task-alias-editor__chip:disabled,
+.task-alias-editor__add:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.task-alias-editor--editing {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 560px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-low);
+}
+
+.task-alias-editor__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.task-alias-editor__input {
+  flex: 1 1 200px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.task-alias-editor__input:focus-visible {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 1px;
+}
+
+.task-alias-editor__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.task-alias-editor__actions .button {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.task-alias-editor__hint,
+.task-alias-editor__error {
+  margin: 0;
+  font-size: 11px;
+}
+
+.archived-card__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}

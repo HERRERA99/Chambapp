@@ -25,6 +25,55 @@ export const MAX_ODOO_ENTRIES = 1000;
 export type OdooEntryRef = { id: string; version: number };
 
 export const ODOO_SYNC_CAPABILITY = 'odoo-sync';
+export const RECIPES_CAPABILITY = 'recetas';
+export const MAX_RECIPES_JSON_LENGTH = 2 * 1024 * 1024;
+export type RecipeItemKind = 'site-fields' | 'site-imputation' | 'odoo-assigned' | 'odoo-closed';
+export type RecipeConflictResolution = 'keep' | 'replace';
+export type RecipeItemStatus = 'new' | 'conflict' | 'unchanged';
+export type PortableRecipesErrorCode =
+  | 'FILE_TOO_LARGE'
+  | 'INVALID_JSON'
+  | 'INVALID_FORMAT'
+  | 'UNSUPPORTED_VERSION'
+  | 'NEWER_VERSION'
+  | 'INVALID_SCHEMA'
+  | 'EMPTY_RECIPES'
+  | 'TOO_MANY_SITES';
+export type RecipeItemMetrics = {
+  count: number;
+  extra?: boolean;
+};
+export type RecipeImportItem = {
+  id: string;
+  kind: RecipeItemKind;
+  origin: string;
+  name: string;
+  status: RecipeItemStatus;
+  incoming: RecipeItemMetrics;
+  existing?: RecipeItemMetrics;
+};
+export type RecipesInventory = {
+  taskSites: number;
+  imputations: number;
+  odooAssigned: number;
+  odooClosed: number;
+  total: number;
+};
+export type RecipesPreview = {
+  exportedAt: string;
+  items: RecipeImportItem[];
+  newCount: number;
+  conflictCount: number;
+  unchangedCount: number;
+  missingPermissionOrigins: string[];
+};
+export type RecipesApplyResult = {
+  added: number;
+  replaced: number;
+  kept: number;
+  unchanged: number;
+  missingPermissionOrigins: string[];
+};
 export type OdooSyncAction = 'import-assigned' | 'close-done';
 export type OdooSyncRequest = {
   requestId: string;
@@ -138,6 +187,16 @@ export type AppMessage =
       scope: ReminderScope;
       reminderId: string;
       action: ReminderAction;
+    }
+  | { source: typeof APP_SOURCE; type: 'recipes-summary'; requestId: string }
+  | { source: typeof APP_SOURCE; type: 'recipes-export'; requestId: string }
+  | { source: typeof APP_SOURCE; type: 'recipes-preview'; requestId: string; rawJson: string }
+  | {
+      source: typeof APP_SOURCE;
+      type: 'recipes-import';
+      requestId: string;
+      rawJson: string;
+      resolutions: Record<string, RecipeConflictResolution>;
     };
 
 export type ExtensionHello = {
@@ -190,6 +249,45 @@ export type ExtensionMessage =
       requestId: string;
       ok: boolean;
       error: string;
+    }
+  | {
+      source: typeof EXTENSION_SOURCE;
+      type: 'recipes-summary-result';
+      requestId: string;
+      ok: boolean;
+      error: string;
+      inventory?: RecipesInventory;
+    }
+  | {
+      source: typeof EXTENSION_SOURCE;
+      type: 'recipes-export-result';
+      requestId: string;
+      ok: boolean;
+      error: string;
+      json?: string;
+      filename?: string;
+      inventory?: RecipesInventory;
+    }
+  | {
+      source: typeof EXTENSION_SOURCE;
+      type: 'recipes-preview-result';
+      requestId: string;
+      ok: boolean;
+      error: string;
+      errorCode?: PortableRecipesErrorCode;
+      errorDetail?: string;
+      preview?: RecipesPreview;
+    }
+  | {
+      source: typeof EXTENSION_SOURCE;
+      type: 'recipes-import-result';
+      requestId: string;
+      ok: boolean;
+      error: string;
+      errorCode?: PortableRecipesErrorCode;
+      errorDetail?: string;
+      result?: RecipesApplyResult;
+      inventory?: RecipesInventory;
     };
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -207,6 +305,23 @@ const queueActions: readonly QueueAction[] = [
   'discard',
   'confirm-created',
   'confirm-not-created',
+];
+const recipeItemKinds: readonly RecipeItemKind[] = [
+  'site-fields',
+  'site-imputation',
+  'odoo-assigned',
+  'odoo-closed',
+];
+const recipeItemStatuses: readonly RecipeItemStatus[] = ['new', 'conflict', 'unchanged'];
+const recipeErrorCodes: readonly PortableRecipesErrorCode[] = [
+  'FILE_TOO_LARGE',
+  'INVALID_JSON',
+  'INVALID_FORMAT',
+  'UNSUPPORTED_VERSION',
+  'NEWER_VERSION',
+  'INVALID_SCHEMA',
+  'EMPTY_RECIPES',
+  'TOO_MANY_SITES',
 ];
 
 export const isUuid = (value: unknown): value is string =>
@@ -441,6 +556,25 @@ export function isAppMessage(value: unknown): value is AppMessage {
       isReminderId(value.reminderId) &&
       (value.action === 'done' || value.action === 'snooze')
     );
+  if (value.type === 'recipes-summary' || value.type === 'recipes-export')
+    return isUuid(value.requestId);
+  if (value.type === 'recipes-preview')
+    return (
+      isUuid(value.requestId) &&
+      typeof value.rawJson === 'string' &&
+      value.rawJson.length <= MAX_RECIPES_JSON_LENGTH + 1
+    );
+  if (value.type === 'recipes-import')
+    return (
+      isUuid(value.requestId) &&
+      typeof value.rawJson === 'string' &&
+      value.rawJson.length <= MAX_RECIPES_JSON_LENGTH + 1 &&
+      isRecord(value.resolutions) &&
+      Object.keys(value.resolutions).length <= 100 &&
+      Object.entries(value.resolutions).every(
+        ([key, choice]) => isShortText(key, 300) && (choice === 'keep' || choice === 'replace'),
+      )
+    );
   return false;
 }
 
@@ -486,6 +620,74 @@ function isOdooSyncResult(value: unknown): value is OdooSyncResult {
   );
 }
 
+function isRecipesInventory(value: unknown): value is RecipesInventory {
+  return (
+    isRecord(value) &&
+    isVersion(value.taskSites) &&
+    isVersion(value.imputations) &&
+    isVersion(value.odooAssigned) &&
+    isVersion(value.odooClosed) &&
+    isVersion(value.total)
+  );
+}
+
+function isRecipeItemMetrics(value: unknown): value is RecipeItemMetrics {
+  return (
+    isRecord(value) &&
+    isVersion(value.count) &&
+    (value.extra === undefined || typeof value.extra === 'boolean')
+  );
+}
+
+function isRecipeImportItem(value: unknown): value is RecipeImportItem {
+  return (
+    isRecord(value) &&
+    isShortText(value.id, 300) &&
+    typeof value.kind === 'string' &&
+    recipeItemKinds.includes(value.kind as RecipeItemKind) &&
+    isShortText(value.origin, 300) &&
+    isShortText(value.name, 80) &&
+    typeof value.status === 'string' &&
+    recipeItemStatuses.includes(value.status as RecipeItemStatus) &&
+    isRecipeItemMetrics(value.incoming) &&
+    (value.existing === undefined || isRecipeItemMetrics(value.existing))
+  );
+}
+
+function isOriginList(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) && value.length <= 40 && value.every((origin) => isShortText(origin, 300))
+  );
+}
+
+function isRecipesPreview(value: unknown): value is RecipesPreview {
+  return (
+    isRecord(value) &&
+    isShortText(value.exportedAt, 64) &&
+    Array.isArray(value.items) &&
+    value.items.length <= 100 &&
+    value.items.every(isRecipeImportItem) &&
+    isVersion(value.newCount) &&
+    isVersion(value.conflictCount) &&
+    isVersion(value.unchangedCount) &&
+    isOriginList(value.missingPermissionOrigins)
+  );
+}
+
+function isRecipesApplyResult(value: unknown): value is RecipesApplyResult {
+  return (
+    isRecord(value) &&
+    isVersion(value.added) &&
+    isVersion(value.replaced) &&
+    isVersion(value.kept) &&
+    isVersion(value.unchanged) &&
+    isOriginList(value.missingPermissionOrigins)
+  );
+}
+
+const isRecipeErrorCode = (value: unknown): value is PortableRecipesErrorCode =>
+  typeof value === 'string' && recipeErrorCodes.includes(value as PortableRecipesErrorCode);
+
 export function isExtensionMessage(value: unknown): value is ExtensionMessage {
   if (!isRecord(value) || value.source !== EXTENSION_SOURCE) return false;
   switch (value.type) {
@@ -528,6 +730,42 @@ export function isExtensionMessage(value: unknown): value is ExtensionMessage {
     case 'send-result':
       return (
         isUuid(value.requestId) && typeof value.ok === 'boolean' && typeof value.error === 'string'
+      );
+    case 'recipes-summary-result':
+      return (
+        isUuid(value.requestId) &&
+        typeof value.ok === 'boolean' &&
+        typeof value.error === 'string' &&
+        (value.inventory === undefined || isRecipesInventory(value.inventory))
+      );
+    case 'recipes-export-result':
+      return (
+        isUuid(value.requestId) &&
+        typeof value.ok === 'boolean' &&
+        typeof value.error === 'string' &&
+        (value.json === undefined ||
+          (typeof value.json === 'string' && value.json.length <= MAX_RECIPES_JSON_LENGTH)) &&
+        (value.filename === undefined || isShortText(value.filename, 128)) &&
+        (value.inventory === undefined || isRecipesInventory(value.inventory))
+      );
+    case 'recipes-preview-result':
+      return (
+        isUuid(value.requestId) &&
+        typeof value.ok === 'boolean' &&
+        typeof value.error === 'string' &&
+        (value.errorCode === undefined || isRecipeErrorCode(value.errorCode)) &&
+        (value.errorDetail === undefined || isShortText(value.errorDetail, 64)) &&
+        (value.preview === undefined || isRecipesPreview(value.preview))
+      );
+    case 'recipes-import-result':
+      return (
+        isUuid(value.requestId) &&
+        typeof value.ok === 'boolean' &&
+        typeof value.error === 'string' &&
+        (value.errorCode === undefined || isRecipeErrorCode(value.errorCode)) &&
+        (value.errorDetail === undefined || isShortText(value.errorDetail, 64)) &&
+        (value.result === undefined || isRecipesApplyResult(value.result)) &&
+        (value.inventory === undefined || isRecipesInventory(value.inventory))
       );
     default:
       return false;

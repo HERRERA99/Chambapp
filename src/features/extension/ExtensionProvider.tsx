@@ -8,6 +8,7 @@ import { useAuth } from '../auth/useAuth';
 import {
   APP_SOURCE,
   ODOO_SYNC_CAPABILITY,
+  RECIPES_CAPABILITY,
   REMINDERS_CAPABILITY,
   isExtensionMessage,
   lockedIds,
@@ -19,6 +20,7 @@ import type {
   OdooRequest,
   QueueAction,
   QueueSummaryItem,
+  RecipeConflictResolution,
   ReminderAction,
 } from './protocol';
 import type { LedgerState, Reminder, ReminderScope } from '../../domain/reminders';
@@ -30,6 +32,14 @@ import { tx } from '../../i18n/tx';
 import { useOdooSync } from './useOdooSync';
 
 type Pending = Map<string, (result: { ok: boolean; error: string }) => void>;
+type RecipeReply = Extract<
+  ExtensionMessage,
+  | { type: 'recipes-summary-result' }
+  | { type: 'recipes-export-result' }
+  | { type: 'recipes-preview-result' }
+  | { type: 'recipes-import-result' }
+>;
+type PendingRecipe = Map<string, (reply: RecipeReply) => void>;
 
 function post(message: AppMessage) {
   window.postMessage(message, window.location.origin);
@@ -57,8 +67,10 @@ export function ExtensionProvider({ children }: { children: ReactNode }) {
     { type: 'hera-requests' }
   > | null>(null);
   const pending = useRef<Pending>(new Map());
+  const pendingRecipes = useRef<PendingRecipe>(new Map());
   const [reminderStates, setReminderStates] = useState<Record<string, LedgerState>>({});
   const syncSupported = !!hello?.capabilities?.includes(ODOO_SYNC_CAPABILITY);
+  const recipesSupported = !!hello?.capabilities?.includes(RECIPES_CAPABILITY);
   const odooSync = useOdooSync(
     user?.id ?? null,
     syncSupported && !!hello?.odooOrigin && hello.userId === user?.id,
@@ -131,6 +143,17 @@ export function ExtensionProvider({ children }: { children: ReactNode }) {
           pending.current.delete(message.requestId);
           resolve({ ok: message.ok, error: message.error });
         }
+      } else if (
+        message.type === 'recipes-summary-result' ||
+        message.type === 'recipes-export-result' ||
+        message.type === 'recipes-preview-result' ||
+        message.type === 'recipes-import-result'
+      ) {
+        const resolve = pendingRecipes.current.get(message.requestId);
+        if (resolve) {
+          pendingRecipes.current.delete(message.requestId);
+          resolve(message);
+        }
       }
     }
     window.addEventListener('message', onMessage);
@@ -167,6 +190,31 @@ export function ExtensionProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const requestRecipe = useCallback(
+    <T extends RecipeReply['type']>(
+      expectedType: T,
+      build: (requestId: string) => AppMessage,
+    ): Promise<Extract<RecipeReply, { type: T }> | { ok: false; error: string }> => {
+      const requestId = crypto.randomUUID();
+      return new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          pendingRecipes.current.delete(requestId);
+          resolve({ ok: false, error: tx('La extensión no ha respondido. Recarga la página.') });
+        }, 15_000);
+        pendingRecipes.current.set(requestId, (reply) => {
+          clearTimeout(timer);
+          if (reply.type === expectedType) {
+            resolve(reply as Extract<RecipeReply, { type: T }>);
+          } else {
+            resolve({ ok: false, error: tx('La extensión devolvió una respuesta inesperada.') });
+          }
+        });
+        post(build(requestId));
+      });
+    },
+    [],
+  );
+
   const value = useMemo<ExtensionStatus>(() => {
     const connected = !!hello && !!user && hello.userId === user.id;
     const mine = connected ? queue : [];
@@ -187,6 +235,39 @@ export function ExtensionProvider({ children }: { children: ReactNode }) {
           ? heraRequests
           : null,
       odooSync: { supported: syncSupported, ...odooSync },
+      recipes: {
+        supported: recipesSupported,
+        summary: async () =>
+          requestRecipe('recipes-summary-result', (requestId) => ({
+            source: APP_SOURCE,
+            type: 'recipes-summary',
+            requestId,
+          })),
+        exportRecipes: async () =>
+          requestRecipe('recipes-export-result', (requestId) => ({
+            source: APP_SOURCE,
+            type: 'recipes-export',
+            requestId,
+          })),
+        previewImport: async (rawJson: string) =>
+          requestRecipe('recipes-preview-result', (requestId) => ({
+            source: APP_SOURCE,
+            type: 'recipes-preview',
+            requestId,
+            rawJson,
+          })),
+        applyImport: async (
+          rawJson: string,
+          resolutions: Record<string, RecipeConflictResolution>,
+        ) =>
+          requestRecipe('recipes-import-result', (requestId) => ({
+            source: APP_SOURCE,
+            type: 'recipes-import',
+            requestId,
+            rawJson,
+            resolutions,
+          })),
+      },
       send: (odooRequest: OdooRequest) =>
         request(odooRequest.requestId, {
           source: APP_SOURCE,
@@ -207,7 +288,18 @@ export function ExtensionProvider({ children }: { children: ReactNode }) {
           ? SENDING_TO_ODOO
           : null,
     };
-  }, [hello, heraRequests, odooSync, queue, reminderStates, request, syncSupported, user]);
+  }, [
+    hello,
+    heraRequests,
+    odooSync,
+    queue,
+    recipesSupported,
+    reminderStates,
+    request,
+    requestRecipe,
+    syncSupported,
+    user,
+  ]);
 
   return (
     <ExtensionContext.Provider value={value}>

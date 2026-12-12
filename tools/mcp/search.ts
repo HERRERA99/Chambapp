@@ -101,9 +101,10 @@ export function taskMatchesReference(task: Task, ref: string) {
 }
 
 export type TaskSearch = {
-  /** Anything: id, title, description, Odoo id or URL, project, client, notes or a date. */
+  /** Anything: id, title, personal alias, description, Odoo id or URL, project, client, notes or a date. */
   texto?: string;
   titulo?: string;
+  alias?: string;
   descripcion?: string;
   /** Odoo id ("T123", "123") or Odoo URL. */
   odoo?: string;
@@ -135,6 +136,7 @@ export function searchTasks(data: WorkspaceData, criteria: TaskSearch, zone: str
   }
   const query = criteria.texto ? parseQuery(criteria.texto) : null;
   const title = criteria.titulo ? parseQuery(criteria.titulo).words : [];
+  const alias = criteria.alias ? parseQuery(criteria.alias).words : [];
   const description = criteria.descripcion ? parseQuery(criteria.descripcion).words : [];
   const kind = criteria.fecha_de ?? 'cualquiera';
 
@@ -157,8 +159,10 @@ export function searchTasks(data: WorkspaceData, criteria: TaskSearch, zone: str
     if (criteria.estado && task.estado !== criteria.estado) continue;
     if (criteria.odoo && !taskMatchesReference(task, criteria.odoo)) continue;
     const normalizedTitle = normalize(task.titulo);
+    const normalizedAlias = normalize(task.alias ?? '');
     const normalizedDescription = normalize(task.descripcion ?? '');
     if (!containsAll(normalizedTitle, title)) continue;
+    if (alias.length && !containsAll(normalizedAlias, alias)) continue;
     if (!containsAll(normalizedDescription, description)) continue;
     const dates = datesOf(task);
     if (criteria.desde || criteria.hasta) {
@@ -178,6 +182,7 @@ export function searchTasks(data: WorkspaceData, criteria: TaskSearch, zone: str
       } else if (query.words.length) {
         const fields: [string, string][] = [
           ['titulo', normalizedTitle],
+          ['alias', normalizedAlias],
           ['descripcion', normalizedDescription],
           ['odoo', normalize(`${task.odoo_id ?? ''} ${task.odoo_url ?? ''}`)],
           ['id', task.id.toLowerCase()],
@@ -188,10 +193,22 @@ export function searchTasks(data: WorkspaceData, criteria: TaskSearch, zone: str
         if (!containsAll(everything, query.words)) continue;
         for (const [name, text] of fields)
           if (query.words.some((word) => text.includes(word))) where.add(name);
-        if (normalizedTitle === query.phrase) score = 80;
-        else if (normalizedTitle.includes(query.phrase)) score = 60;
-        else if (containsAll(normalizedTitle, query.words)) score = 40;
-        else if (where.has('titulo')) score = 20;
+        if (
+          normalizedTitle === query.phrase ||
+          (normalizedAlias && normalizedAlias === query.phrase)
+        )
+          score = 80;
+        else if (
+          normalizedTitle.includes(query.phrase) ||
+          (normalizedAlias && normalizedAlias.includes(query.phrase))
+        )
+          score = 60;
+        else if (
+          containsAll(normalizedTitle, query.words) ||
+          (normalizedAlias && containsAll(normalizedAlias, query.words))
+        )
+          score = 40;
+        else if (where.has('titulo') || where.has('alias')) score = 20;
         else score = 10;
       }
     }
@@ -274,6 +291,7 @@ export function searchEntries(
           entry.odoo_url,
           task?.id,
           task?.titulo,
+          task?.alias,
           task?.odoo_id,
           task?.odoo_url,
           project?.nombre,

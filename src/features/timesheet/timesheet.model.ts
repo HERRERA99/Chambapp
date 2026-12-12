@@ -3,6 +3,7 @@ import type { Task, TimeEntry } from '../../domain/models';
 import { roundDuration, weekDates } from '../../domain/time.ts';
 import { isOdooUrl, taskAnalyticAccount } from '../../domain/odoo.ts';
 import type { AnalyticAccount } from '../../domain/odoo.ts';
+import { taskAliasOf } from '../../domain/taskAlias.ts';
 import {
   formatHoursMinutes,
   LONG_ODOO_MINUTES,
@@ -22,6 +23,7 @@ export const WITHOUT_TASK_REASON = msg('Parte sin tarea: asígnale una tarea par
 type TimesheetItem = {
   entry: TimeEntry;
   title: string;
+  alias: string | null;
 };
 
 /** Entries logged together: their summed real time is rounded once. */
@@ -42,6 +44,7 @@ export type TimesheetGroup = {
   /** Null for the entries without task of that day: they cannot be logged in Odoo. */
   taskId: string | null;
   title: string;
+  alias: string | null;
   odooId: string | null;
   analyticAccount: AnalyticAccount;
   odooUrl: string | null;
@@ -124,6 +127,10 @@ function taskTitle(taskId: string | null, taskById: Map<string, Task>) {
   return task && !task.eliminado_en ? task.titulo : 'Tarea no disponible';
 }
 
+function taskAlias(task: Task | undefined) {
+  return task && !task.eliminado_en ? taskAliasOf(task) : null;
+}
+
 function buildGroups(entries: readonly TimeEntry[], taskById: Map<string, Task>, date: string) {
   const byTask = new Map<string | null, TimeEntry[]>();
   for (const entry of entries) {
@@ -156,6 +163,7 @@ function buildGroups(entries: readonly TimeEntry[], taskById: Map<string, Task>,
       date,
       taskId,
       title: taskTitle(taskId, taskById),
+      alias: taskAlias(task),
       analyticAccount: taskAnalyticAccount(task),
       odooId: firstEntry.odoo_id ?? task?.odoo_id ?? null,
       odooUrl: [task?.odoo_url, firstEntry.odoo_url].find(isOdooUrl) ?? null,
@@ -186,10 +194,14 @@ export function buildTimesheetWeek({
     const dayEntries = entries
       .filter((entry) => !entry.eliminado_en && entry.fecha === date)
       .sort((a, b) => a.inicio_en.localeCompare(b.inicio_en) || a.id.localeCompare(b.id));
-    const items = dayEntries.map((entry): TimesheetItem => ({
-      entry,
-      title: taskTitle(entry.tarea_id, taskById),
-    }));
+    const items = dayEntries.map((entry): TimesheetItem => {
+      const task = entry.tarea_id === null ? undefined : taskById.get(entry.tarea_id);
+      return {
+        entry,
+        title: taskTitle(entry.tarea_id, taskById),
+        alias: taskAlias(task),
+      };
+    });
     const groups = buildGroups(dayEntries, taskById, date);
     return {
       date,

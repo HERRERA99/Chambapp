@@ -22,6 +22,7 @@ import { taskStatusLabels } from '../taskLabels';
 import { tx } from '../../../i18n/tx';
 import { TaskDescription } from './TaskDescription';
 import { TaskAnalyticAccount } from './TaskAnalyticAccount';
+import { TaskAliasEditor } from './TaskAliasEditor';
 
 export function TaskDetail({
   task,
@@ -118,6 +119,7 @@ export function TaskDetail({
           {project?.archivado_en ? <Badge>{tx('Proyecto archivado')}</Badge> : null}
         </div>
         <h2 className="task-detail__title">{task.titulo}</h2>
+        <TaskAliasEditor task={task} disabled={pending || !!sending} lockReason={sending} />
         <p className="muted">{project?.nombre ?? tx('Proyecto no disponible')}</p>
         <TaskAnalyticAccount task={task} />
         <OdooLink task={task} />

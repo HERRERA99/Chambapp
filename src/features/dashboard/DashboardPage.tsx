@@ -15,6 +15,7 @@ import { AttendanceControls } from '../attendance/AttendanceControls';
 import { useAttendance } from '../attendance/useAttendance';
 import { formatHoursMinutes } from '../extension/protocol';
 import { OdooLink } from '../tasks/components/OdooLink';
+import { TaskAliasTag } from '../tasks/components/TaskAliasTag';
 import { EntryModal } from '../time-entries/components/EntryModal';
 import { OdooEntryStatus } from '../time-entries/components/OdooEntryStatus';
 import { TimerDisplay } from '../tracker/TimerDisplay';
@@ -322,6 +323,7 @@ export default function DashboardPage() {
             )}
           </Badge>
           <p className="eyebrow">{activeProject?.nombre ?? tx('Tu espacio de trabajo')}</p>
+          <TaskAliasTag alias={activeTask?.alias} block />
           <h2>{activeTask?.titulo ?? tx('Selecciona una tarea y registra tu tiempo')}</h2>
           <OdooLink task={activeTask} />
           <p className="mono muted">
@@ -361,6 +363,7 @@ export default function DashboardPage() {
                       <span className="eyebrow accent">{tx('En curso')}</span>
                     ) : null}
                     <Link to="/tareas">
+                      <TaskAliasTag alias={task.alias} />
                       <strong>{task.titulo}</strong>
                     </Link>
                     <OdooLink task={task} />
@@ -393,39 +396,44 @@ export default function DashboardPage() {
           }
         >
           {dayEntries.length ? (
-            dayEntries.slice(0, 4).map((entry) => (
-              <div className="entry-summary" key={entry.id}>
-                <div>
-                  <strong className="mono">
-                    {formatTime(entry.inicio_en, entry.zona_horaria)} —{' '}
-                    {formatTime(entry.fin_en!, entry.zona_horaria)}
-                  </strong>
-                  <span className="muted">
-                    {projects.find((project) => project.id === entry.proyecto_id)?.nombre}
-                  </span>
-                  <p>
-                    {entry.tarea_id === null
-                      ? tx('Sin tarea')
-                      : tasks.find((task) => task.id === entry.tarea_id)?.titulo}
-                  </p>
-                  <OdooEntryStatus entry={entry} />
-                  <OdooLink task={tasks.find((task) => task.id === entry.tarea_id)} />
-                  <span className="mono dim entry-summary__duration">
-                    {tx('Real: {{0}}', { 0: formatDuration(entry.duracion_real_segundos ?? 0) })}{' '}
-                    <span className="accent">
-                      {tx('· Imputado: {{0}}', {
-                        0: formatDuration(entry.duracion_imputada_segundos ?? 0),
-                      })}
+            dayEntries.slice(0, 4).map((entry) => {
+              const entryTask =
+                entry.tarea_id === null
+                  ? undefined
+                  : tasks.find((task) => task.id === entry.tarea_id);
+              return (
+                <div className="entry-summary" key={entry.id}>
+                  <div>
+                    <strong className="mono">
+                      {formatTime(entry.inicio_en, entry.zona_horaria)} —{' '}
+                      {formatTime(entry.fin_en!, entry.zona_horaria)}
+                    </strong>
+                    <span className="muted">
+                      {projects.find((project) => project.id === entry.proyecto_id)?.nombre}
                     </span>
-                  </span>
+                    <p>
+                      <TaskAliasTag alias={entryTask?.alias} />
+                      {entry.tarea_id === null ? tx('Sin tarea') : entryTask?.titulo}
+                    </p>
+                    <OdooEntryStatus entry={entry} />
+                    <OdooLink task={entryTask} />
+                    <span className="mono dim entry-summary__duration">
+                      {tx('Real: {{0}}', { 0: formatDuration(entry.duracion_real_segundos ?? 0) })}{' '}
+                      <span className="accent">
+                        {tx('· Imputado: {{0}}', {
+                          0: formatDuration(entry.duracion_imputada_segundos ?? 0),
+                        })}
+                      </span>
+                    </span>
+                  </div>
+                  <IconButton
+                    icon="edit"
+                    label={tx('Editar parte')}
+                    onClick={() => setEditor(entry)}
+                  />
                 </div>
-                <IconButton
-                  icon="edit"
-                  label={tx('Editar parte')}
-                  onClick={() => setEditor(entry)}
-                />
-              </div>
-            ))
+              );
+            })
           ) : (
             <p className="muted section-intro">
               {isToday

@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { navigationItems, settingsItem } from '../../app/navigation';
 import { paths } from '../../app/paths';
 import { useAttendance } from '../attendance/useAttendance';
+import { formatTaskName, taskAliasOf } from '../../domain/taskAlias';
 import { isArchivedTask } from '../tasks/taskQueue';
 import { useTracker } from '../tracker/useTracker';
 import { useWorkspace } from '../workspace/useWorkspace';
@@ -51,7 +52,7 @@ export function usePaletteItems({ onSignOut }: { onSignOut?: () => void }): Pale
         b.actualizado_en.localeCompare(a.actualizado_en),
     );
   const taskTitle = (id: string | null | undefined) =>
-    data.tasks.find((task) => task.id === id)?.titulo ?? '';
+    formatTaskName(data.tasks.find((task) => task.id === id));
   const describe = (task: (typeof tasks)[number]) =>
     [projectById.get(task.proyecto_id)?.nombre, task.odoo_id ? `#${task.odoo_id}` : null]
       .filter(Boolean)
@@ -194,6 +195,7 @@ export function usePaletteItems({ onSignOut }: { onSignOut?: () => void }): Pale
       id: `tarea:${task.id}`,
       group: 'tareas',
       title: task.titulo,
+      badge: taskAliasOf(task) ?? undefined,
       detail,
       keywords: task.odoo_id ?? undefined,
       icon: 'tasks',
@@ -202,20 +204,21 @@ export function usePaletteItems({ onSignOut }: { onSignOut?: () => void }): Pale
     });
   }
   if (trackerFree && !tracker.active)
-    for (const task of tasks)
+    for (const task of tasks) {
+      const alias = taskAliasOf(task);
+      const label = formatTaskName(task);
       items.push({
         id: `iniciar:${task.id}`,
         group: 'tareas',
         title: tx('Iniciar cronómetro en «{{0}}»', { 0: task.titulo }),
+        badge: alias ?? undefined,
         detail: describe(task),
-        keywords: `${task.odoo_id ?? ''} timer start empezar`,
+        keywords: `${task.odoo_id ?? ''} ${alias ?? ''} timer start empezar`,
         icon: 'play',
         searchOnly: true,
-        run: act(
-          () => tracker.start(task.id),
-          tx('Cronómetro iniciado en «{{0}}».', { 0: task.titulo }),
-        ),
+        run: act(() => tracker.start(task.id), tx('Cronómetro iniciado en «{{0}}».', { 0: label })),
       });
+    }
 
   // ---------------------------------------------------------------- settings
   items.push({

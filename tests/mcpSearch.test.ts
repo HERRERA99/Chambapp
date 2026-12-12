@@ -50,6 +50,7 @@ function workspace(): WorkspaceData {
     tasks: [
       task('a', {
         titulo: 'Corregir login con Google',
+        alias: 'lo del acceso',
         descripcion: 'El botón de **inicio de sesión** falla en Safari móvil.',
         odoo_id: 'T443212',
         odoo_url: 'https://erp.example.com/odoo/project/12/tasks/443212',
@@ -111,6 +112,12 @@ test('searchTasks by any field, partial and in any order', () => {
   const ids = (texto: string, extra = {}) =>
     searchTasks(data, { texto, ...extra }, zone).map((hit) => hit.task.id);
   assert.deepEqual(ids('login'), ['a', 'd']);
+  assert.deepEqual(ids('lo del acceso'), ['a']); // personal alias
+  assert.deepEqual(searchTasks(data, { texto: 'acceso' }, zone)[0]!.coincide_en, ['alias']);
+  assert.deepEqual(
+    searchTasks(data, { alias: 'acceso' }, zone).map((hit) => hit.task.id),
+    ['a'],
+  );
   assert.deepEqual(ids('safari sesion'), ['a']); // description, accents ignored, any order
   assert.deepEqual(ids('https://erp.example.com/odoo/project/12/tasks/443212'), ['a']);
   assert.deepEqual(ids('T443212'), ['a']);
@@ -145,6 +152,7 @@ test('searchEntries by message, task, Odoo, project and date', () => {
   assert.deepEqual(ids({ texto: 'T443212' }), ['e2', 'e1']);
   assert.deepEqual(ids({ texto: 'https://erp.example.com/web#id=443212' }), ['e2', 'e1']);
   assert.deepEqual(ids({ texto: 'google 2026-12-03' }), ['e2']);
+  assert.deepEqual(ids({ texto: 'lo del acceso' }), ['e2', 'e1']);
   assert.deepEqual(ids({ texto: 'e4' }), ['e4']);
   assert.deepEqual(ids({ texto: 'interno' }), ['e4']);
   assert.deepEqual(ids({ descripcion: 'sesion' }), ['e2']);

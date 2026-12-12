@@ -58,6 +58,7 @@ const messages: Record<string, string> = {
   tareas_odoo_id_formato: 'El ID de Odoo debe ser T seguido de números, por ejemplo T443212.',
   tareas_odoo_url_formato:
     'El enlace de Odoo debe ser una dirección válida con http:// o https://.',
+  tareas_alias_formato: 'El alias de la tarea no puede estar vacío ni superar los 120 caracteres.',
   PARTES_SOLAPADOS:
     'Este intervalo se solapa con otro parte. Revisa la hora exacta de inicio y fin.',
   DATOS_LOCALES_BLOQUEADOS:

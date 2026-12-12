@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Project, Task } from '../../../domain/models';
 import { normalizeOdooId, normalizeOdooUrl } from '../../../domain/odoo';
+import { MAX_TASK_ALIAS_LENGTH, normalizeTaskAlias } from '../../../domain/taskAlias';
 import { Button } from '../../../shared/ui/Button';
 import { InputField, SelectField } from '../../../shared/ui/FormField';
 import { Modal } from '../../../shared/ui/Modal';
@@ -38,6 +39,7 @@ export function TaskForm({
       '',
   );
   const [title, setTitle] = useState(task?.titulo ?? '');
+  const [alias, setAlias] = useState(task?.alias ?? '');
   const [description, setDescription] = useState(task?.descripcion ?? '');
   const [odooId, setOdooId] = useState(task?.odoo_id ?? '');
   const [odooUrl, setOdooUrl] = useState(task?.odoo_url ?? '');
@@ -69,6 +71,7 @@ export function TaskForm({
         ...(task ? { id: task.id, version: task.version } : {}),
         proyecto_id: project,
         titulo: title.trim(),
+        alias: normalizeTaskAlias(alias),
         descripcion: cleanTaskDescription(description),
         odoo_id: normalizeOdooId(odooId),
         odoo_url: normalizeOdooUrl(odooUrl),
@@ -97,6 +100,15 @@ export function TaskForm({
           onChange={(event) => setTitle(event.target.value)}
           maxLength={300}
           required
+          disabled={pending}
+        />
+        <InputField
+          label={tx('Alias personal (opcional)')}
+          value={alias}
+          onChange={(event) => setAlias(event.target.value)}
+          placeholder={tx('Nombre propio, p. ej. «lo del login»')}
+          hint={tx('Solo para ti en Chambapp; nunca se envía a Odoo.')}
+          maxLength={MAX_TASK_ALIAS_LENGTH}
           disabled={pending}
         />
         <SelectField

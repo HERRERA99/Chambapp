@@ -75,3 +75,27 @@ export function savePaused(userId: string, taskId: string | null) {
     /* This optional resume shortcut doesn't affect the stored time. */
   }
 }
+
+/**
+ * Task to go back to after an interruption («Me interrumpen»). Kept apart from the
+ * pending operation: it only offers «Volver a …» and never changes stored time.
+ */
+export const interruptedStorageKey = (userId: string) => `${trackerStorageKey(userId)}:interrupted`;
+
+export function readInterrupted(userId: string | null) {
+  try {
+    const taskId = userId ? localStorage.getItem(interruptedStorageKey(userId)) : null;
+    return taskId && uuid.test(taskId) ? taskId : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveInterrupted(userId: string, taskId: string | null) {
+  try {
+    if (taskId) localStorage.setItem(interruptedStorageKey(userId), taskId);
+    else localStorage.removeItem(interruptedStorageKey(userId));
+  } catch {
+    /* Without storage the shortcut is lost on reload; the entries are already saved. */
+  }
+}

@@ -552,3 +552,17 @@ select:disabled {
   flex-direction: column;
   align-items: stretch;
 }
+.recipe-preview {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-low);
+}
+.recipe-item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.recipe-conflict {
+  margin-top: 2px;
+}

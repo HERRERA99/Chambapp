@@ -11,6 +11,7 @@ import { TaskAnalyticAccount } from '../../tasks/components/TaskAnalyticAccount'
 import { OdooSendProgress } from './OdooSendProgress';
 import type { OdooSendProgressItem } from './OdooSendProgress';
 import type { OdooSendSummary } from '../odooSendProgress';
+import { TaskAliasTag } from '../../tasks/components/TaskAliasTag';
 
 export type WeekOdooSendSelection = {
   row: WeekOdooSendRow;
@@ -198,6 +199,7 @@ export function WeekOdooSendDialog({
                   <td className="week-odoo-dialog__col-day">{shortDay(row.group.date)}</td>
                   <td className="week-odoo-dialog__col-task">
                     <span className="week-odoo-dialog__task">
+                      <TaskAliasTag alias={row.group.alias} />
                       <span>{tx(row.group.title)}</span>
                       {row.group.odooId ? (
                         <span className="timesheet__odoo-id mono" title={row.group.odooId}>
@@ -277,6 +279,7 @@ export function WeekOdooSendDialog({
                 <td className="week-odoo-dialog__col-day">{shortDay(row.group.date)}</td>
                 <td className="week-odoo-dialog__col-task">
                   <span className="week-odoo-dialog__task">
+                    <TaskAliasTag alias={row.group.alias} />
                     <span>{tx(row.group.title)}</span>
                     {row.group.odooId ? (
                       <span className="timesheet__odoo-id mono" title={row.group.odooId}>

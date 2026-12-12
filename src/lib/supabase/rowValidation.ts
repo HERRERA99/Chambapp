@@ -12,6 +12,7 @@ import type {
 import { validDateRange } from '../../domain/calendar.ts';
 import type { Database } from './database.types';
 import { isOdooId, isOdooUrl, validAnalyticAccount } from '../../domain/odoo.ts';
+import { isValidTaskAlias } from '../../domain/taskAlias.ts';
 import { isTaskNoteList } from '../../domain/taskNotes.ts';
 
 type Tables = Database['public']['Tables'];
@@ -114,6 +115,9 @@ export function assertTask(row: Tables['tareas']['Row']): asserts row is Task {
     (row.odoo_url !== null && !isOdooUrl(row.odoo_url))
   ) {
     throw new Error('La tarea contiene datos de Odoo no válidos.');
+  }
+  if (!isValidTaskAlias(row.alias)) {
+    throw new Error('La tarea contiene un alias no válido.');
   }
   if (row.notas_temporales != null && !isTaskNoteList(row.notas_temporales))
     throw new Error('La tarea contiene notas temporales no válidas.');

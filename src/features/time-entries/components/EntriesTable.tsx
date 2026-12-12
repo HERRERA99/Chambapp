@@ -8,6 +8,7 @@ import { OdooLink } from '../../tasks/components/OdooLink';
 import { tx } from '../../../i18n/tx';
 import { formatDate } from '../../../i18n/format';
 import { TaskAnalyticAccount } from '../../tasks/components/TaskAnalyticAccount';
+import { TaskAliasTag } from '../../tasks/components/TaskAliasTag';
 
 export function EntriesTable({
   entries,
@@ -18,6 +19,7 @@ export function EntriesTable({
   onStop,
   onEdit,
   onDelete,
+  onSplit,
   onOdooChange,
   onAssign,
   lockReason = () => null,
@@ -30,6 +32,8 @@ export function EntriesTable({
   onStop: () => void;
   onEdit: (entry: TimeEntry) => void;
   onDelete: (entry: TimeEntry) => void;
+  /** Split a finished entry in two (the dialog explains when it cannot). */
+  onSplit?: (entry: TimeEntry) => void;
   onOdooChange: (entry: TimeEntry, checked: boolean) => void;
   /** Opens the task picker of an entry without task. */
   onAssign?: (entry: TimeEntry) => void;
@@ -85,7 +89,10 @@ export function EntriesTable({
                     {(entry.proyecto_id && projectById.get(entry.proyecto_id)?.nombre) ??
                       tx('Proyecto no disponible')}
                   </strong>
-                  <span className="cell-detail">{task?.titulo ?? tx('Tarea no disponible')}</span>
+                  <span className="cell-detail">
+                    <TaskAliasTag alias={task?.alias} />
+                    {task?.titulo ?? tx('Tarea no disponible')}
+                  </span>
                   <TaskAnalyticAccount task={task} />
                   <OdooLink task={task} className="odoo-entry-reference" />
                 </>
@@ -152,6 +159,18 @@ export function EntriesTable({
                     title={locked ?? undefined}
                     onClick={() => onEdit(entry)}
                   />
+                  {onSplit ? (
+                    <IconButton
+                      icon="scissors"
+                      label={tx('Dividir parte del {{0}} a las {{1}}', {
+                        0: entry.fecha,
+                        1: formatTime(entry.inicio_en, entry.zona_horaria),
+                      })}
+                      disabled={busy || !!locked}
+                      title={locked ?? undefined}
+                      onClick={() => onSplit(entry)}
+                    />
+                  ) : null}
                   <IconButton
                     icon="trash"
                     label={tx('Eliminar parte del {{0}} a las {{1}}', {

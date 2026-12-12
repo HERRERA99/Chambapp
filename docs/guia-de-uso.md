@@ -21,6 +21,7 @@ La primera vez que entras (después de la configuración inicial) se abre un **t
 
 - Fichar entrada y salida con la hora del servidor, o a mano.
 - Iniciar, pausar y detener el cronómetro de una tarea, también «a otra hora» (inicio retroactivo).
+- **Me interrumpen** (con el cronómetro en marcha): guarda lo que llevas de la tarea actual como parte y sigue el cronómetro con la tarea de la interrupción, que eliges en el momento. Su parte lleva la descripción «Interrupción» (editable), así que luego se reconoce en el día. Al terminar, **Volver a «tarea»** cierra la interrupción y retoma la tarea anterior con un clic. Se recuerda en el navegador, también tras recargar.
 - Métricas del día: **fichado**, **imputado**, **% del día** con semáforo (cuenta también la tarea que está en marcha) y **salida estimada**: la hora a la que acabarás hoy según el objetivo de ese día de la semana (Ajustes → Jornada laboral) y lo que ya llevas fichado. Es una estimación: si no estás fichando, supone que vuelves a fichar ahora.
 - Avisos de la semana (días sin cuadrar, partes pendientes de enviar a Odoo).
 - Botones **Nuevo registro**, **Descanso** y **Ver semana**. Las flechas y el selector de fecha muestran cualquier otro día.
@@ -40,6 +41,7 @@ La primera vez que entras (después de la configuración inicial) se abre un **t
 ### Registros
 
 - **Partes** (`/partes-de-horas`): buscar, filtrar por proyecto, estado en Odoo y fechas, editar y exportar a CSV.
+  - **Dividir** (tijeras) parte un parte terminado en dos: eliges la hora de corte o la duración del primer tramo, y la tarea y la descripción del segundo. El primer tramo conserva el parte original. El segundo tramo puede quedar «Sin tarea», con descripción, y en el mismo almacén que el parte. Los partes ya enviados a Odoo no se dividen (Odoo seguiría con el parte entero): primero hay que deshacer el envío.
 - **Partes sin tarea**: si la tarea de Odoo todavía no existe, elige «Sin tarea (la asignas después)» al crear el parte o al iniciar el cronómetro y describe lo que has hecho. El parte cuenta en el día, pero no se envía a Odoo hasta que tenga tarea. En Partes, el filtro «Partes sin tarea» los reúne; asígnales la tarea uno a uno con **Asignar tarea** o todos los filtrados a la vez. En Semana, su grupo también tiene **Asignar tarea**, y el envío de la semana los salta y explica por qué. Un cronómetro sin tarea no se puede pausar: deténlo.
 - **Fichajes** (`/fichajes`): entrada manual, salida manual, tramo completo, correcciones y solicitudes de Hera.
 
@@ -102,7 +104,7 @@ Las direcciones antiguas siguen funcionando: `/mi-semana`, `/parte-semanal` y `/
 | **Asuntos propios** | Se restan del objetivo del día elegido. Festivos y vacaciones anulan el día entero.                                                                                                                                     |
 | **Objetivo**        | Sale del reparto semanal de **Ajustes → Jornada**. Cambiarlo crea una configuración nueva desde el lunes que elijas; las semanas ya generadas conservan su objetivo.                                                    |
 
-El cronómetro guarda cada operación (iniciar, detener) antes de enviarla. Si falla la red, **Reintentar** repite la misma operación y el servidor evita duplicarla. Las pestañas se coordinan con Web Locks.
+El cronómetro guarda cada operación (iniciar, detener) antes de enviarla. Si falla la red, **Reintentar** repite la misma operación y el servidor evita duplicarla. Las pestañas se coordinan con Web Locks. La tarea a la que volver tras una interrupción se guarda aparte en `localStorage` (`chambapp:tracker:v1:<ámbito>:interrupted`, solo el id de la tarea): es un atajo y no cambia ningún parte; los partes de la interrupción son partes normales, sin campos nuevos.
 
 ---
 

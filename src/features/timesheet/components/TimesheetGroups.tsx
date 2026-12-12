@@ -19,6 +19,7 @@ import { WITHOUT_TASK_REASON } from '../timesheet.model';
 import type { TimesheetDay, TimesheetGroup } from '../timesheet.model';
 import { AssignTaskDialog } from '../../time-entries/components/AssignTaskDialog';
 import { TaskAnalyticAccount } from '../../tasks/components/TaskAnalyticAccount';
+import { TaskAliasTag } from '../../tasks/components/TaskAliasTag';
 import { msg, tx } from '../../../i18n/tx';
 
 type Actions = {
@@ -217,7 +218,10 @@ function GroupCard({
         onClick={toggleExpanded}
       >
         <span className="timesheet__item-head">
-          <span className="timesheet__item-title">{tx(group.title)}</span>
+          <span className="timesheet__item-title">
+            <TaskAliasTag alias={group.alias} />
+            {tx(group.title)}
+          </span>
           {group.odooId ? (
             <span className="timesheet__odoo-id mono" title={group.odooId}>
               {group.odooId}

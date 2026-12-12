@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { Icon } from '../../shared/ui/Icon';
+import { TaskAliasTag } from '../tasks/components/TaskAliasTag';
 import { tx } from '../../i18n/tx';
 import { searchPalette } from './paletteSearch';
 import type { PaletteGroup, PaletteItem } from './paletteSearch';
@@ -121,7 +122,10 @@ export function CommandPalette({
                 >
                   <Icon name={item.icon} size={16} />
                   <span className="command-palette__text">
-                    <span>{item.title}</span>
+                    <span>
+                      <TaskAliasTag alias={item.badge} />
+                      {item.title}
+                    </span>
                     {item.detail ? <span className="dim">{item.detail}</span> : null}
                   </span>
                   {query.trim() ? (

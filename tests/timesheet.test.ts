@@ -722,3 +722,31 @@ test('entries without task form their own group and are skipped by the Odoo send
   assert.equal(byTask.get(null)!.request, null);
   assert.equal(byTask.get(null)!.exclusionReason, WITHOUT_TASK_REASON);
 });
+
+test('personal task alias is exposed on timesheet groups but never sent to Odoo', () => {
+  const owner = '00000000-0000-4000-8000-000000000001';
+  const aliased = task('a', {
+    titulo: '[T443212] Revisión OAuth2',
+    alias: 'lo del login',
+    odoo_url: 'https://empresa.odoo.com/odoo/project/1/tasks/9',
+  });
+  const e = entry('e1', {
+    tarea_id: 'a',
+    duracion_real_segundos: 30 * 60,
+    descripcion: null,
+  });
+  const week = buildTimesheetWeek({ monday, tasks: [aliased], entries: [e] });
+  const group = week.days[0]!.groups[0]!;
+  assert.equal(group.alias, 'lo del login');
+  assert.equal(group.title, '[T443212] Revisión OAuth2');
+
+  const built = buildOdooRequest({
+    group,
+    entries: [e],
+    task: aliased,
+    userId: owner,
+    requestId: '00000000-0000-4000-8000-000000000002',
+  });
+  assert.ok('request' in built);
+  assert.equal(built.request.descripcion, '[T443212] Revisión OAuth2');
+});

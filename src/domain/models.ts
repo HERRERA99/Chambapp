@@ -48,6 +48,8 @@ export type Task = OwnedRecord & {
   origen?: DataOrigin;
   proyecto_id: string;
   titulo: string;
+  /** Personal, local alias shown next to the real title; never sent to Odoo. */
+  alias?: string | null;
   descripcion: string | null;
   estado: 'pendiente' | 'en_curso' | 'completada';
   estimacion_minutos: number | null;

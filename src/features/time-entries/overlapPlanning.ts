@@ -1,5 +1,6 @@
 import type { WorkspaceData } from '../../domain/models';
 import type { PlannedEntry } from '../../domain/overlap';
+import { formatTaskName } from '../../domain/taskAlias.ts';
 import { tx } from '../../i18n/tx.ts';
 
 /** Live entries of the workspace as the overlap planner sees them. */
@@ -7,7 +8,6 @@ export function plannedEntries(
   data: WorkspaceData,
   lockReason?: (entryId: string) => string | null,
 ): PlannedEntry[] {
-  const titles = new Map(data.tasks.map((task) => [task.id, task.titulo]));
   const tasks = new Map(data.tasks.map((task) => [task.id, task]));
   const projects = new Map(data.projects.map((project) => [project.id, project]));
   const archived = (taskId: string | null) => {
@@ -28,7 +28,9 @@ export function plannedEntries(
       descripcion: entry.descripcion,
       imputado_en_odoo: entry.imputado_en_odoo,
       label:
-        entry.tarea_id === null ? tx('Sin tarea') : (titles.get(entry.tarea_id) ?? tx('Parte')),
+        entry.tarea_id === null
+          ? tx('Sin tarea')
+          : formatTaskName(tasks.get(entry.tarea_id), tx('Parte')),
       locked: lockReason?.(entry.id) ?? null,
       archived: archived(entry.tarea_id),
     }));

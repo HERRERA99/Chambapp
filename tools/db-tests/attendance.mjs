@@ -6,11 +6,13 @@ export async function verifyAttendance({ admin, ca, cb, anonymous, client, rpc, 
   let task = await rpc(ca, 'crear_tarea', {
     proyecto_id: project.id,
     titulo: 'Odoo task',
+    alias: 'lo del login',
     odoo_id: 'T443212',
     cuenta_analitica: 'Interna',
     codigo_cuenta_analitica: 'INT',
     odoo_url: 'https://odoo.example.com:8069/web#id=443212&model=project.task',
   });
+  assert.equal(task.alias, 'lo del login');
   assert.equal(task.odoo_id, 'T443212');
   assert.equal(task.odoo_url, 'https://odoo.example.com:8069/web#id=443212&model=project.task');
   const part = await rpc(ca, 'crear_parte', {
@@ -28,6 +30,7 @@ export async function verifyAttendance({ admin, ca, cb, anonymous, client, rpc, 
     titulo: 'Changed title',
   });
   assert.equal(task.odoo_id, 'T443212');
+  assert.equal(task.alias, 'lo del login');
   assert.equal(task.odoo_url, details.odoo_url);
   assert.equal(task.cuenta_analitica, 'Interna');
   assert.equal(task.codigo_cuenta_analitica, 'INT');
@@ -51,6 +54,21 @@ export async function verifyAttendance({ admin, ca, cb, anonymous, client, rpc, 
   assert.equal(task.odoo_id, null);
   assert.equal(task.odoo_url, null);
   assert.equal(task.cuenta_analitica, null);
+  assert.equal(task.alias, 'lo del login');
+  task = await rpc(ca, 'editar_tarea', {
+    id: task.id,
+    version: task.version,
+    alias: 'nuevo alias',
+  });
+  assert.equal(task.alias, 'nuevo alias');
+  task = await rpc(ca, 'editar_tarea', { id: task.id, version: task.version, alias: null });
+  assert.equal(task.alias, null);
+  for (const alias of ['', '   ', 'a'.repeat(121)]) {
+    await expectError(
+      () => rpc(ca, 'editar_tarea', { id: task.id, version: task.version, alias }),
+      /tareas_alias_formato/,
+    );
+  }
   details = (await ca.query('select * from public.partes_detalle where id=$1', [part.id])).rows[0];
   assert.equal(details.odoo_id, null);
   assert.equal(details.odoo_url, null);

@@ -19,8 +19,10 @@ import { EntryModal } from './components/EntryModal';
 import { EntriesTable } from './components/EntriesTable';
 import { AssignTaskDialog } from './components/AssignTaskDialog';
 import { entriesWithoutTask, mixedStores } from '../../domain/entryTask';
+import { SplitEntryModal } from './components/SplitEntryModal';
 import { useExtension } from '../extension/useExtension';
 import { entryTotals } from './entryTotals';
+import { normalizeNoteSearch } from '../notes/notes.model';
 import { tx } from '../../i18n/tx';
 
 type StatusFilter = 'all' | 'live' | 'finished';
@@ -61,6 +63,7 @@ export default function EntriesPage() {
   }
   const [deleting, setDeleting] = useState<TimeEntry | null>(null);
   const [assigning, setAssigning] = useState<TimeEntry[] | null>(null);
+  const [splitting, setSplitting] = useState<TimeEntry | null>(null);
   const [actionError, setActionError] = useState('');
   const [pageIndex, setPageIndex] = useState(1);
   const [filtersHidden, setFiltersHidden] = useState(readFiltersHidden);
@@ -83,9 +86,9 @@ export default function EntriesPage() {
         (odooStatus === 'all' || (odooStatus === 'imputed') === entry.imputado_en_odoo) &&
         (!from || entry.fecha >= from) &&
         (!to || entry.fecha <= to) &&
-        `${projectOf(entry)?.nombre ?? ''} ${taskOf(entry)?.titulo ?? ''} ${taskOf(entry)?.odoo_id ?? ''} ${entry.descripcion ?? ''}`
-          .toLocaleLowerCase('es')
-          .includes(query.toLocaleLowerCase('es')),
+        normalizeNoteSearch(
+          `${projectOf(entry)?.nombre ?? ''} ${taskOf(entry)?.titulo ?? ''} ${taskOf(entry)?.alias ?? ''} ${taskOf(entry)?.odoo_id ?? ''} ${entry.descripcion ?? ''}`,
+        ).includes(normalizeNoteSearch(query)),
     )
     .sort((a, b) => b.inicio_en.localeCompare(a.inicio_en));
   const totals = entryTotals(visible);
@@ -329,7 +332,7 @@ export default function EntriesPage() {
         <div className="form-grid">
           <InputField
             label={tx('Buscar en partes')}
-            placeholder={tx('Buscar tarea, ID de Odoo, proyecto o nota…')}
+            placeholder={tx('Buscar tarea, alias, ID de Odoo, proyecto o nota…')}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
@@ -421,6 +424,7 @@ export default function EntriesPage() {
             onStop={() => void stop()}
             onEdit={setModal}
             onDelete={setDeleting}
+            onSplit={setSplitting}
             onOdooChange={(entry, checked) => void updateOdoo(entry, checked)}
             onAssign={(entry) => setAssigning([entry])}
           />
@@ -471,6 +475,7 @@ export default function EntriesPage() {
           onClose={() => setModal(null)}
         />
       ) : null}
+      {splitting ? <SplitEntryModal entry={splitting} onClose={() => setSplitting(null)} /> : null}
       <ConfirmDialog
         key={deleting?.id ?? 'closed'}
         open={deleting !== null}

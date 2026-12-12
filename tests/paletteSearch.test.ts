@@ -69,3 +69,16 @@ test('results are capped', () => {
   );
   assert.equal(searchPalette(items, 'tarea').length, MAX_RESULTS);
 });
+
+test('personal alias badge finds tasks and ranks prefix matches like the title', () => {
+  const items = [
+    item('other', 'tareas', { title: 'Otra cosa', detail: 'revisión de login' }),
+    item('aliased', 'tareas', {
+      title: '[T443212] Revisión OAuth2',
+      badge: 'lo del login',
+    }),
+  ];
+  assert.deepEqual(ids(searchPalette(items, 'lo del login')), ['aliased']);
+  assert.deepEqual(ids(searchPalette(items, 'login')), ['aliased', 'other']);
+  assert.deepEqual(ids(searchPalette(items, 'oauth2')), ['aliased']);
+});

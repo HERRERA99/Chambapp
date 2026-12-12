@@ -130,22 +130,24 @@ Lo que Copilot lee con estas herramientas entra en su conversación. Esa convers
 
 ## Herramientas
 
-| Grupo                | Herramientas                                                                                                                                                                                           |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Ayudas               | `cuadrar_dia` (huecos fichados sin parte, con la tarea probable), `preparar_envio_semana` (qué falta antes de enviar a Odoo), `resumen_para_standup` (texto para la daily)                             |
-| Buscar               | `buscar_tareas` (por id, título, descripción parcial, id o URL de Odoo, proyecto, notas o fecha), `buscar_partes` (por mensaje, tarea, Odoo, proyecto, fecha, estado o duración, en todo el historial) |
-| Consultar            | `estado_actual`, `resumen_dia`, `resumen_semana`, `listar_proyectos`, `listar_tareas`, `ver_tarea`, `listar_partes`, `listar_fichajes`, `listar_descansos`, `listar_calendario`, `ver_ajustes`         |
-| Cronómetro           | `iniciar_cronometro` (también con una hora pasada), `detener_cronometro` (recorta los descansos por los que pasó)                                                                                      |
-| Partes               | `crear_parte`, `editar_parte`, `eliminar_parte`, `asignar_tarea` (da tarea a uno o varios partes sin tarea), `marcar_imputado_odoo`, `deshacer_imputacion_odoo`                                        |
-| Fichajes             | `fichar_entrada`, `fichar_salida`, `crear_fichaje`, `editar_fichaje`, `eliminar_fichaje`                                                                                                               |
-| Descansos            | `crear_descanso`, `editar_descanso`, `eliminar_descanso`                                                                                                                                               |
-| Proyectos y tareas   | `crear_proyecto`, `editar_proyecto`, `eliminar_proyecto`, `crear_tarea`, `editar_tarea`, `eliminar_tarea`, `nota_temporal`                                                                             |
-| Calendario y jornada | `guardar_ausencia`, `eliminar_ausencia`, `editar_jornada`, `configurar_jornada_semanal`, `editar_perfil`                                                                                               |
+| Grupo                | Herramientas                                                                                                                                                                                                                                                                                                                                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ayudas               | `cuadrar_dia` (huecos fichados sin parte, con la tarea probable), `revisar_semana` («cierra mi semana»: revisión sin modificar datos de partes que no encajan con su tarea, fechas/duraciones raras, solapes, partes sin tarea y días laborables por debajo del 90 %), `preparar_envio_semana` (qué falta antes de enviar a Odoo), `resumen_para_standup` (texto para la daily) |
+| Buscar               | `buscar_tareas` (por id, título, alias personal, descripción parcial, id o URL de Odoo, proyecto, notas o fecha), `buscar_partes` (por mensaje, tarea o su alias, Odoo, proyecto, fecha, estado o duración, en todo el historial)                                                                                                                                               |
+| Consultar            | `estado_actual`, `resumen_dia`, `resumen_semana`, `listar_proyectos`, `listar_tareas`, `ver_tarea`, `listar_partes`, `listar_fichajes`, `listar_descansos`, `listar_calendario`, `ver_ajustes`                                                                                                                                                                                  |
+| Cronómetro           | `iniciar_cronometro` (también con una hora pasada), `detener_cronometro` (recorta los descansos por los que pasó)                                                                                                                                                                                                                                                               |
+| Partes               | `crear_parte`, `editar_parte`, `eliminar_parte`, `asignar_tarea` (da tarea a uno o varios partes sin tarea), `marcar_imputado_odoo`, `deshacer_imputacion_odoo`                                                                                                                                                                                                                 |
+| Fichajes             | `fichar_entrada`, `fichar_salida`, `crear_fichaje`, `editar_fichaje`, `eliminar_fichaje`                                                                                                                                                                                                                                                                                        |
+| Descansos            | `crear_descanso`, `editar_descanso`, `eliminar_descanso`                                                                                                                                                                                                                                                                                                                        |
+| Proyectos y tareas   | `crear_proyecto`, `editar_proyecto`, `eliminar_proyecto`, `crear_tarea`, `editar_tarea`, `eliminar_tarea`, `nota_temporal`                                                                                                                                                                                                                                                      |
+| Calendario y jornada | `guardar_ausencia`, `eliminar_ausencia`, `editar_jornada`, `configurar_jornada_semanal`, `editar_perfil`                                                                                                                                                                                                                                                                        |
 
 Las tareas y los partes incluyen `cuenta_analitica` y `codigo_cuenta_analitica`, también en las búsquedas y los resúmenes por tarea. Reflejan la última cuenta del proyecto de Odoo que la extensión pudo consultar, incluida la interna. Cada dato desconocido se devuelve como `null`.
 
+Cada tarea devuelve también su `alias` personal (`null` si no tiene; los partes y resúmenes de día/semana lo incluyen como `tarea_alias`). Es local para el usuario y nunca se envía a Odoo. Se puede fijar al crear (`crear_tarea`) o fijar/quitar al editar (`editar_tarea` con `alias` o `alias: ""` / `null`).
+
 - Las horas se interpretan en la zona horaria de tu perfil: `"09:15"` (hoy, o el día indicado en `fecha`), `"2026-12-04 09:15"` o ISO 8601.
-- Las tareas y los proyectos se indican por id o por nombre; las tareas, también por su id de Odoo (`T12345`) o su URL de Odoo. Si el nombre es ambiguo, la herramienta devuelve las coincidencias y pide el id.
+- Las tareas y los proyectos se indican por id o por nombre; las tareas, también por su alias personal, su id de Odoo (`T12345`) o su URL de Odoo. Si el nombre o alias es ambiguo, la herramienta devuelve las coincidencias y pide el id.
 - Las búsquedas ignoran tildes y mayúsculas, aceptan palabras en cualquier orden y fechas como `2026-12-03` o `3/12/2026` dentro del texto.
 - **Partes sin tarea**: si la tarea de Odoo aún no existe, `crear_parte` e `iniciar_cronometro` aceptan omitir `tarea` siempre que haya `descripcion`. Esos partes cuentan en el día, pero no se marcan ni se envían a Odoo. `buscar_partes` con `sin_tarea: true` los lista, `preparar_envio_semana` los devuelve en `partes_sin_tarea` y `asignar_tarea` les pone la tarea, que debe estar activa y en el mismo almacén (nube o navegador). Desde el MCP solo se ven los partes de la nube.
 - **Solapes**: si un parte o un descanso recorta, divide o elimina otros partes, la herramienta no guarda nada y devuelve qué cambiaría. Copilot debe enseñártelo y repetir la llamada con `confirmar: true`. Nunca se tocan partes imputados en Odoo ni en curso.
@@ -160,20 +162,22 @@ Ejemplos de lo que puedes pedir:
 - «¿Qué días de esta semana no cuadran y por qué?»
 - «Cuadra el día de ayer: propónme partes para los huecos.»
 - «Prepárame el resumen para la daily.»
+- «Cierra mi semana: revísame si hay partes raros, fechas erróneas o días por debajo del 90 %.»
 - «¿Qué me falta para poder enviar la semana a Odoo?»
 - «Crea la tarea "Migrar informes" en el proyecto Acme con 6 h de estimación.»
 
 ## Para desarrollo
 
-| Archivo                 | Qué es                                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `tools/mcp/tools.ts`    | Las herramientas (una función `createServer()`).                                                             |
-| `tools/mcp/api.ts`      | Cliente de la API: PostgREST directo dentro de Docker (`CHAMBAPP_API_URL`) o `127.0.0.1:<puerto>/rest/v1`.   |
-| `tools/mcp/http.ts`     | Servidor Streamable HTTP del contenedor. `node tools/mcp/build.mjs` lo empaqueta en `dist-mcp/http.mjs`.     |
-| `tools/mcp/cloud.ts`    | Servidor de la nube: token → usuario, JWT de 5 min y PostgREST de Supabase. Lo sirve `api/mcp.js` (Vercel).  |
-| `tools/mcp/insights.ts` | Cálculos de las ayudas (huecos del día, tiempo por tarea, último día trabajado).                             |
-| `tools/mcp/server.ts`   | El mismo servidor por stdio, ejecutado desde un clon (`npm run mcp`); es el que registra `.vscode/mcp.json`. |
-| `docker/mcp/Dockerfile` | La imagen `chambapp-local-mcp`, que se publica con las demás en cada subida a `main`.                        |
+| Archivo                   | Qué es                                                                                                                                         |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tools/mcp/tools.ts`      | Las herramientas (una función `createServer()`).                                                                                               |
+| `tools/mcp/api.ts`        | Cliente de la API: PostgREST directo dentro de Docker (`CHAMBAPP_API_URL`) o `127.0.0.1:<puerto>/rest/v1`.                                     |
+| `tools/mcp/http.ts`       | Servidor Streamable HTTP del contenedor. `node tools/mcp/build.mjs` lo empaqueta en `dist-mcp/http.mjs`.                                       |
+| `tools/mcp/cloud.ts`      | Servidor de la nube: token → usuario, JWT de 5 min y PostgREST de Supabase. Lo sirve `api/mcp.js` (Vercel).                                    |
+| `tools/mcp/insights.ts`   | Cálculos de las ayudas (huecos del día, tiempo por tarea, último día trabajado) y reexportación de la revisión semanal.                        |
+| `tools/mcp/weekReview.ts` | Lógica de `revisar_semana` («cierra mi semana»): heurísticas de encaje tarea/parte, anomalías de fechas/duraciones/solapes y días bajo umbral. |
+| `tools/mcp/server.ts`     | El mismo servidor por stdio, ejecutado desde un clon (`npm run mcp`); es el que registra `.vscode/mcp.json`.                                   |
+| `docker/mcp/Dockerfile`   | La imagen `chambapp-local-mcp`, que se publica con las demás en cada subida a `main`.                                                          |
 
 El servidor stdio necesita Node 24 o superior y `npm ci`. Se configura en VS Code con `"type": "stdio"`, `"command": "node"` y `"args": ["--experimental-strip-types", "--no-warnings", "<clon>/tools/mcp/server.ts"]`, y usa `CHAMBAPP_PORT` o `CHAMBAPP_URL` si el puerto no es el 47800.
 
@@ -207,6 +211,7 @@ Antes de publicar cambios en las herramientas, en VS Code con Copilot en modo **
 3. «Ayer de 15:00 a 16:30 estuve en <tarea>» → si solapa, te enseña los cambios antes de guardar.
 4. «Cuadra el día de ayer» → `cuadrar_dia` propone huecos y, si aceptas, crea los partes.
 5. «Prepárame la daily» → `resumen_para_standup` devuelve el texto.
-6. «¿Qué me falta para enviar la semana?» → `preparar_envio_semana`.
-7. «Borra ese parte» → VS Code pide confirmación (herramienta destructiva).
-8. En la nube, revoca el token en Ajustes y repite 1 → Copilot recibe «Falta un token de Chambapp válido».
+6. «Cierra mi semana» → `revisar_semana` devuelve el informe (sin modificar datos ni bloquear la semana).
+7. «¿Qué me falta para enviar la semana?» → `preparar_envio_semana`.
+8. «Borra ese parte» → VS Code pide confirmación (herramienta destructiva).
+9. En la nube, revoca el token en Ajustes y repite 1 → Copilot recibe «Falta un token de Chambapp válido».

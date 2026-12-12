@@ -6,8 +6,10 @@ import { Modal } from '../../shared/ui/Modal';
 import { InputField, SelectField } from '../../shared/ui/FormField';
 import { SegmentedControl } from '../../shared/ui/SegmentedControl';
 import { formatTime, localDateTimeToIso } from '../../domain/time';
+import { formatTaskName } from '../../domain/taskAlias';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { useTracker } from './useTracker';
+import { startableTasks } from './startableTasks';
 
 import { DayContextPanel, DayContextToggle } from '../day-context/DayContextPanel';
 import { dayContextSummary } from '../day-context/dayContextSummary';
@@ -71,16 +73,7 @@ function StartTimerForm({
       .plus({ milliseconds: Date.now() - data!.receivedAt })
       .setZone(zone),
   );
-  const tasks = data!.tasks.filter(
-    (task) =>
-      !task.eliminado_en &&
-      !task.archivado_en &&
-      task.estado !== 'completada' &&
-      data!.projects.some(
-        (project) =>
-          project.id === task.proyecto_id && !project.archivado_en && !project.eliminado_en,
-      ),
-  );
+  const tasks = startableTasks(data!);
   // '' starts the timer without task (it needs a description; the task is assigned later).
   const [selected, setSelected] = useState(taskId ?? tasks[0]?.id ?? '');
   const [description, setDescription] = useState('');
@@ -174,7 +167,7 @@ function StartTimerForm({
           {tasks.map((task) => (
             <option key={task.id} value={task.id}>
               {data!.projects.find((project) => project.id === task.proyecto_id)?.nombre} ·{' '}
-              {task.titulo}
+              {formatTaskName(task)}
               {task.origen === 'local' ? tx(' · Local') : ''}
             </option>
           ))}
