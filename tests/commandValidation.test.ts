@@ -220,3 +220,22 @@ test('grouped imputation replies must confirm exactly the requested entries', ()
     false,
   );
 });
+
+test('a timer started without task is confirmed only by a reply without task', () => {
+  const loose = { ...part, tarea_id: null };
+  const reply = { ok: true, parte: loose, hora_servidor: time };
+  assert.equal(isValidCommandResponse('iniciar', { descripcion: 'Sin tarea' }, reply), true);
+  assert.equal(isValidCommandResponse('iniciar', { tarea_id: taskId }, reply), false);
+  assert.equal(
+    isValidCommandResponse('iniciar', {}, { ok: true, parte: part, hora_servidor: time }),
+    false,
+  );
+  assert.equal(
+    isValidCommandResponse(
+      'detener',
+      { parte_id: partId },
+      { ...reply, parte: { ...loose, fin_en: time } },
+    ),
+    true,
+  );
+});

@@ -33,6 +33,8 @@ Se activa con **Ajustes → Datos → En este navegador** (o en la configuració
 
 `executeCommand` (en `workspace.repository.ts`) envía los comandos de proyectos, tareas y partes al enrutador; el resto va a Supabase como siempre. `loadWorkspace` combina los datos de la nube con los locales y marca cada registro con `origen`.
 
+Un parte sin tarea no tiene proyecto que seguir: se crea donde se crean los proyectos nuevos («En la nube» o «En este navegador»), o en el almacén del parte del que procede al dividirlo. Solo puede recibir tareas de su mismo almacén (`MOVER_ENTRE_ALMACENES` en otro caso), no se mueve al mover un proyecto y entra en las copias de seguridad; al importar se exige su descripción y que no esté imputado.
+
 Los partes locales no crean jornadas en la nube: guardan su `fecha` y zona, y usan el id de la jornada de la nube de ese día si ya existe, o un id local estable.
 
 ## Supabase (migración `20261107000000_local_storage_links.sql`)

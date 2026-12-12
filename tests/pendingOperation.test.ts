@@ -162,3 +162,18 @@ test('locks are released after a failed request and different users are independ
     manager,
   );
 });
+
+test('a pending start without task survives a reload and must not name a task', () => {
+  const loose = {
+    action: 'iniciar' as const,
+    payload: { operacion_id: operationId, descripcion: 'Sin tarea' },
+    after: 'start' as const,
+    taskId: null,
+  };
+  savePending('user-a', loose);
+  assert.deepEqual(readPending('user-a'), loose);
+  assert.equal(
+    isPendingOperation({ ...loose, payload: { ...loose.payload, tarea_id: taskId } }),
+    false,
+  );
+});

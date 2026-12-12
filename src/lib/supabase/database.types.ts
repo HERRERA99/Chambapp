@@ -366,7 +366,7 @@ export type Database = {
           intervalo_redondeo_minutos: number;
           jornada_id: string;
           modo_redondeo: string;
-          tarea_id: string;
+          tarea_id: string | null;
           usuario_id: string;
           version: number;
         };
@@ -383,7 +383,7 @@ export type Database = {
           intervalo_redondeo_minutos: number;
           jornada_id: string;
           modo_redondeo?: string;
-          tarea_id: string;
+          tarea_id?: string | null;
           usuario_id: string;
           version?: number;
         };
@@ -400,7 +400,7 @@ export type Database = {
           intervalo_redondeo_minutos?: number;
           jornada_id?: string;
           modo_redondeo?: string;
-          tarea_id?: string;
+          tarea_id?: string | null;
           usuario_id?: string;
           version?: number;
         };

@@ -1,5 +1,6 @@
 // What the screens do with the local data: backups, import, clearing it and moving a
 // project between this browser and the cloud.
+import { inTasks } from '../../domain/entryTask.ts';
 import { DateTime } from 'luxon';
 import type { CredentialRow, TimeEntry, WorkspaceData } from '../../domain/models';
 import {
@@ -187,7 +188,8 @@ export async function moveProjectToLocal(userId: string, projectId: string) {
   if (!project) throw new DataError(translateError('PROYECTO_NO_DISPONIBLE'));
   const tasks = cloud.tasks.filter((row) => row.proyecto_id === projectId);
   const taskIds = new Set(tasks.map((row) => row.id));
-  const entries = cloud.entries.filter((row) => taskIds.has(row.tarea_id));
+  // Entries without task belong to no project: they stay where they are.
+  const entries = cloud.entries.filter(inTasks(taskIds));
   if (hasOpenEntry(entries)) throw new DataError(translateError('DETENER_O_DESCARTAR_ACTIVO'));
   const now = localNow().toISOString();
   const imputations = new Map<string, LocalImputation>();
@@ -247,9 +249,7 @@ export async function moveProjectToCloud(userId: string, projectId: string) {
     (row) => row.proyecto_id === projectId && row.eliminado_en === null,
   );
   const taskIds = new Set(tasks.map((row) => row.id));
-  const parts = current.partes.filter(
-    (row) => taskIds.has(row.tarea_id) && row.eliminado_en === null,
-  );
+  const parts = current.partes.filter(inTasks(taskIds)).filter((row) => row.eliminado_en === null);
   if (hasOpenEntry(parts)) throw new DataError(translateError('DETENER_O_DESCARTAR_ACTIVO'));
   const now = localNow().toISOString();
   const existing = current.traspasos.find(
@@ -376,11 +376,11 @@ async function finishMove(userId: string, projectId: string) {
       const tasks = new Set(
         next.tareas.filter((row) => row.proyecto_id === projectId).map((row) => row.id),
       );
-      const parts = next.partes.filter((row) => tasks.has(row.tarea_id));
+      const parts = next.partes.filter(inTasks(tasks));
       const imputations = new Set(parts.map((row) => row.imputacion_odoo_id));
       next.proyectos = next.proyectos.filter((row) => row.id !== projectId);
       next.tareas = next.tareas.filter((row) => !tasks.has(row.id));
-      next.partes = next.partes.filter((row) => !tasks.has(row.tarea_id));
+      next.partes = next.partes.filter((row) => !inTasks(tasks)(row));
       next.imputaciones = next.imputaciones.filter((row) => !imputations.has(row.id));
     }
     next.traspasos = next.traspasos.map((entry) =>

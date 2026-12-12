@@ -166,3 +166,31 @@ test('an import that would overlap entries or leave two timers is refused', () =
     code('CRONOMETRO_ACTIVO'),
   );
 });
+
+test('entries without task survive a backup; one without description or imputed is refused', async () => {
+  const { snapshot } = sample();
+  const loose = apply(snapshot, 'crear_parte', {
+    inicio_en: '2026-11-06T09:00:00Z',
+    fin_en: '2026-11-06T09:30:00Z',
+    descripcion: 'Sin tarea todavía',
+  });
+  const backup = buildBackup(loose.snapshot, now);
+  const read = await readBackup(JSON.stringify(backup), user);
+  assert.equal(read.kind, 'ok');
+  if (read.kind !== 'ok') return;
+  assert.equal(read.data.partes.find((part) => part.id === loose.row.id)!.tarea_id, null);
+
+  const silent = structuredClone(backup);
+  silent.datos.partes = silent.datos.partes.map((part) =>
+    part.id === loose.row.id ? { ...part, descripcion: ' ' } : part,
+  );
+  await assert.rejects(readBackup(JSON.stringify(silent), user), code('COPIA_INVALIDA'));
+  const imputed = structuredClone(backup);
+  const [imputation] = imputed.datos.imputaciones;
+  imputed.datos.partes = imputed.datos.partes.map((part) =>
+    part.id === loose.row.id
+      ? { ...part, imputacion_odoo_id: imputation!.id, imputado_en_odoo: true }
+      : part,
+  );
+  await assert.rejects(readBackup(JSON.stringify(imputed), user), code('COPIA_INVALIDA'));
+});

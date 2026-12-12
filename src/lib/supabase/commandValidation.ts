@@ -210,13 +210,14 @@ export function isValidCommandResponse(
     const part = data.parte;
     if (
       !identifier(part.id) ||
-      !identifier(part.tarea_id) ||
+      // A timer without task (assigned later) has tarea_id null.
+      (part.tarea_id !== null && !identifier(part.tarea_id)) ||
       !identifier(part.usuario_id) ||
       !timestamp(part.inicio_en)
     )
       return false;
     return action === 'iniciar'
-      ? part.tarea_id === payload.tarea_id &&
+      ? part.tarea_id === (payload.tarea_id ?? null) &&
           (payload.inicio_en === undefined ||
             (typeof payload.inicio_en === 'string' &&
               typeof part.inicio_en === 'string' &&

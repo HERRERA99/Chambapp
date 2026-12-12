@@ -109,7 +109,8 @@ export type CredentialRow = OwnedRecord & {
 };
 
 export type TimeRecord = OwnedRecord & {
-  tarea_id: string;
+  /** Null for an entry registered before its Odoo task exists («sin tarea»). */
+  tarea_id: string | null;
   jornada_id: string;
   inicio_en: string;
   fin_en: string | null;
@@ -124,7 +125,8 @@ export type TimeRecord = OwnedRecord & {
 
 export type TimeEntry = TimeRecord & {
   origen?: DataOrigin;
-  proyecto_id: string;
+  /** Project of the entry's task; null for an entry without task. */
+  proyecto_id: string | null;
   odoo_id: string | null;
   odoo_url: string | null;
   fecha: string;

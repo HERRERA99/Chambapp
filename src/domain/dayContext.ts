@@ -17,7 +17,8 @@ export type DayInterval = {
 };
 
 export type DayEntry = DayInterval & {
-  taskId: string;
+  /** Null for an entry without task. */
+  taskId: string | null;
   task: string;
   project: string;
   description: string | null;
@@ -126,7 +127,7 @@ export function dayContext(
     .filter((row) => !row.eliminado_en && row.id !== options.excludeEntryId)
     .map((row): DayEntry => {
       const base = interval(row);
-      const task = tasks.get(row.tarea_id);
+      const task = row.tarea_id === null ? undefined : tasks.get(row.tarea_id);
       const start = millis(row.inicio_en);
       const end = row.fin_en ? millis(row.fin_en) : Math.max(start, now);
       // An open draft (a timer to start) overlaps anything still running after it starts.
@@ -137,7 +138,7 @@ export function dayContext(
       return {
         ...base,
         taskId: row.tarea_id,
-        task: task?.titulo ?? 'Tarea no disponible',
+        task: row.tarea_id === null ? 'Sin tarea' : (task?.titulo ?? 'Tarea no disponible'),
         project: (task && projects.get(task.proyecto_id)?.nombre) ?? '',
         description: row.descripcion ?? null,
         overlapsDraft,

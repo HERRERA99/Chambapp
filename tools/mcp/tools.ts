@@ -37,6 +37,10 @@ import { readAssistantInstructions } from '../../src/domain/assistantInstruction
 import { gapsOfDay, previousWorkedDay, tasksOfDay } from './insights.ts';
 import { normalize, searchEntries, searchTasks, taskMatchesReference } from './search.ts';
 import { taskAnalyticAccount } from '../../src/domain/odoo.ts';
+import { assignTaskPayloads } from '../../src/domain/entryTask.ts';
+
+const WITHOUT_TASK_DESCRIPTION =
+  'Sin tarea hace falta una descripción: di en qué se ha trabajado para poder asignarla después.';
 
 // ---------------------------------------------------------------------------------
 // Formatting and parsing
@@ -221,6 +225,7 @@ function entryView(entry: TimeEntry, data: WorkspaceData) {
     duracion: entry.fin_en ? hours(entry.duracion_real_segundos) : null,
     tarea: task?.titulo ?? null,
     tarea_id: entry.tarea_id,
+    ...(entry.tarea_id === null ? { sin_tarea: true } : {}),
     ...taskAnalyticAccount(task),
     proyecto: project?.nombre ?? null,
     descripcion: entry.descripcion,
@@ -232,7 +237,7 @@ function plannedEntries(data: WorkspaceData): PlannedEntry[] {
   const tasks = new Map(data.tasks.map((task) => [task.id, task]));
   const projects = new Map(data.projects.map((project) => [project.id, project]));
   return data.entries.map((entry) => {
-    const task = tasks.get(entry.tarea_id);
+    const task = entry.tarea_id === null ? undefined : tasks.get(entry.tarea_id);
     return {
       id: entry.id,
       version: entry.version,
@@ -241,9 +246,12 @@ function plannedEntries(data: WorkspaceData): PlannedEntry[] {
       fin_en: entry.fin_en,
       descripcion: entry.descripcion,
       imputado_en_odoo: entry.imputado_en_odoo,
-      label: task?.titulo ?? 'Parte',
+      label: entry.tarea_id === null ? 'Sin tarea' : (task?.titulo ?? 'Parte'),
       locked: null,
-      archived: !task || !!task.archivado_en || !!projects.get(task.proyecto_id)?.archivado_en,
+      // An entry without task has nothing that can be archived.
+      archived:
+        entry.tarea_id !== null &&
+        (!task || !!task.archivado_en || !!projects.get(task.proyecto_id)?.archivado_en),
     };
   });
 }
@@ -361,6 +369,7 @@ const instructions = [
   'Los partes no se pueden solapar: si un cambio recorta o divide otros partes, la herramienta devuelve los cambios sin guardar y hay que repetirla con confirmar: true tras enseñárselos al usuario.',
   'Antes de borrar algo, pide confirmación al usuario.',
   'El envío real a Odoo lo hace la extensión del navegador; aquí solo se marca o desmarca un parte como imputado.',
+  'Si la tarea de Odoo aún no existe, registra el parte sin tarea (crear_parte o iniciar_cronometro sin `tarea`, con descripción). Esos partes no se envían ni se marcan en Odoo hasta tener tarea: búscalos con buscar_partes (sin_tarea: true) y asígnala con asignar_tarea.',
   'Las notas cifradas y las contraseñas no están disponibles.',
   'Antes de redactar la descripción de un parte o de una tarea, sigue las instrucciones del usuario (más abajo, o con la herramienta instrucciones_usuario si no las tienes). Lo que el usuario pida en la conversación manda sobre ellas.',
 ].join('\n');
@@ -617,10 +626,11 @@ function registerTools() {
             const entries = group.entries.filter(
               (entry) => !entry.imputado_en_odoo && entry.fin_en,
             );
-            const task = tasks.get(group.taskId);
+            const task = group.taskId === null ? undefined : tasks.get(group.taskId);
             return {
               tarea: group.title,
               tarea_id: group.taskId,
+              ...(group.taskId === null ? { sin_tarea: true } : {}),
               tarea_odoo: task?.odoo_id ?? null,
               ...group.analyticAccount,
               sin_imputar: hours(
@@ -638,7 +648,12 @@ function registerTools() {
         };
       });
       const withoutOdooTask = days.flatMap((item) =>
-        item.pendiente_odoo.filter((group) => !group.tarea_odoo).map((group) => group.tarea),
+        item.pendiente_odoo
+          .filter((group) => group.tarea_id !== null && !group.tarea_odoo)
+          .map((group) => group.tarea),
+      );
+      const withoutTask = days.flatMap((item) =>
+        item.pendiente_odoo.flatMap((group) => (group.tarea_id === null ? group.partes : [])),
       );
       return {
         lunes: monday,
@@ -646,8 +661,13 @@ function registerTools() {
           (item) => item.pendiente_odoo.length || item.fichado_sin_parte !== '0 min',
         ),
         tareas_sin_tarea_odoo: [...new Set(withoutOdooTask)],
-        siguiente_paso:
+        partes_sin_tarea: withoutTask,
+        siguiente_paso: [
           'Cuadra los días con tiempo sin parte (cuadrar_dia) y envía la semana desde Chambapp → Semana con la extensión. Las tareas sin tarea de Odoo no se pueden enviar.',
+          ...(withoutTask.length
+            ? ['Los partes sin tarea no se envían: asígnales una con asignar_tarea.']
+            : []),
+        ].join(' '),
       };
     },
     { readOnly: true },
@@ -668,9 +688,9 @@ function registerTools() {
           ? {
               fecha: target,
               tareas: tasksOfDay(data, target, now).map((item) => {
-                const task = tasks.get(item.taskId);
+                const task = item.taskId === null ? undefined : tasks.get(item.taskId);
                 return {
-                  tarea: task?.titulo ?? 'Tarea',
+                  tarea: item.taskId === null ? 'Sin tarea' : (task?.titulo ?? 'Tarea'),
                   ...taskAnalyticAccount(task),
                   proyecto: task ? (projects.get(task.proyecto_id)?.nombre ?? null) : null,
                   tiempo: hours(item.seconds),
@@ -897,6 +917,10 @@ function registerTools() {
       hasta: optionalText.describe('AAAA-MM-DD, inclusive. Sin él, hasta hoy y más allá.'),
       odoo: z.enum(['imputado', 'sin_imputar']).optional(),
       en_curso: z.boolean().optional().describe('true: solo el del cronómetro en marcha.'),
+      sin_tarea: z
+        .boolean()
+        .optional()
+        .describe('true: solo los partes sin tarea (para asignarles una con asignar_tarea).'),
       duracion_min_minutos: z.number().min(0).optional(),
       duracion_max_minutos: z.number().min(0).optional(),
       limite: z.number().int().min(1).max(500).optional(),
@@ -917,6 +941,7 @@ function registerTools() {
           hasta: single ?? (args.hasta ? day(args.hasta, zone) : undefined),
           odoo: args.odoo,
           en_curso: args.en_curso,
+          sin_tarea: args.sin_tarea,
           duracion_min: args.duracion_min_minutos,
           duracion_max: args.duracion_max_minutos,
         },
@@ -1053,26 +1078,30 @@ function registerTools() {
 
   tool(
     'iniciar_cronometro',
-    'Empieza a contar tiempo en una tarea (también con una hora de inicio pasada). Solo puede haber un cronómetro en marcha.',
+    'Empieza a contar tiempo en una tarea (también con una hora de inicio pasada). Solo puede haber un cronómetro en marcha. Sin `tarea` cuenta sin tarea (necesita descripción) y se asigna después con asignar_tarea.',
     {
-      tarea: z.string().describe('Id o nombre de la tarea.'),
+      tarea: optionalText.describe(
+        'Id o nombre de la tarea. Omítela si la tarea de Odoo aún no existe.',
+      ),
       inicio: optionalText.describe('Hora de inicio pasada ("09:15"). Por defecto, ahora.'),
-      descripcion: optionalText,
+      descripcion: optionalText.describe('Obligatoria sin tarea.'),
     },
     async ({ tarea, inicio, descripcion }, data) => {
-      const task = findTask(data, tarea);
+      const task = tarea ? findTask(data, tarea) : undefined;
+      if (!task && !descripcion) throw new ChambappError(WITHOUT_TASK_DESCRIPTION);
       const result = await command<{ parte: TimeEntry }>(
         'iniciar',
         payload({
           operacion_id: randomUUID(),
-          tarea_id: task.id,
+          tarea_id: task?.id,
           inicio_en: inicio ? instant(inicio, zoneOf(data)) : undefined,
           descripcion,
         }),
       );
       return {
         iniciado: true,
-        tarea: task.titulo,
+        tarea: task?.titulo ?? null,
+        ...(task ? {} : { sin_tarea: true }),
         ...taskAnalyticAccount(task),
         desde: when(result.parte.inicio_en, zoneOf(data)),
       };
@@ -1121,32 +1150,37 @@ function registerTools() {
 
   tool(
     'crear_parte',
-    'Registra tiempo hecho en una tarea entre dos horas. Si pisa otros partes, el más largo se recorta o divide (pide confirmar). Redacta la descripción según las instrucciones del usuario (instrucciones_usuario), salvo que te pida otra cosa.',
+    'Registra tiempo hecho en una tarea entre dos horas. Si pisa otros partes, el más largo se recorta o divide (pide confirmar). Sin `tarea` se guarda sin tarea (necesita descripción) y se asigna después con asignar_tarea. Redacta la descripción según las instrucciones del usuario (instrucciones_usuario), salvo que te pida otra cosa.',
     {
-      tarea: z.string().describe('Id o nombre de la tarea.'),
+      tarea: optionalText.describe(
+        'Id o nombre de la tarea. Omítela si la tarea de Odoo aún no existe.',
+      ),
       inicio: z.string().describe('"HH:mm" (hoy o `fecha`), "AAAA-MM-DD HH:mm" o ISO.'),
       fin: z.string(),
       fecha: z
         .string()
         .optional()
         .describe('Día para horas sin fecha (AAAA-MM-DD). Por defecto hoy.'),
-      descripcion: optionalText,
+      descripcion: optionalText.describe('Obligatoria sin tarea.'),
       imputado_en_odoo: z
         .boolean()
         .optional()
-        .describe('Márcalo si ya está imputado en Odoo a mano.'),
+        .describe('Márcalo si ya está imputado en Odoo a mano (solo con tarea).'),
       confirmar: confirm,
     },
     async ({ tarea, inicio, fin, fecha, descripcion, imputado_en_odoo, confirmar }, data) => {
       const zone = zoneOf(data);
       const date = fecha ? day(fecha, zone) : undefined;
-      const task = findTask(data, tarea);
+      const task = tarea ? findTask(data, tarea) : undefined;
+      if (!task && !descripcion) throw new ChambappError(WITHOUT_TASK_DESCRIPTION);
+      if (!task && imputado_en_odoo)
+        throw new ChambappError('Un parte sin tarea no se puede marcar como imputado en Odoo.');
       const start = instant(inicio, zone, date);
       const end = instant(fin, zone, date);
       const plan = planEntry({
         draft: { start: Date.parse(start), end: Date.parse(end) },
         draftPayload: payload({
-          tarea_id: task.id,
+          tarea_id: task?.id ?? null,
           descripcion: descripcion ?? null,
           imputado_en_odoo: imputado_en_odoo ?? false,
         }) as Record<string, string | number | boolean | null>,
@@ -1155,7 +1189,8 @@ function registerTools() {
         now: Date.now(),
       });
       return {
-        tarea: task.titulo,
+        tarea: task?.titulo ?? null,
+        ...(task ? {} : { sin_tarea: true }),
         ...taskAnalyticAccount(task),
         inicio: when(start, zone),
         fin: when(end, zone),
@@ -1233,6 +1268,11 @@ function registerTools() {
     { parte_ids: z.array(z.string()).min(1).max(1000) },
     async ({ parte_ids }, data) => {
       const entries = parte_ids.map((id) => byId(data.entries, id, 'el parte'));
+      const withoutTask = entries.filter((entry) => entry.tarea_id === null);
+      if (withoutTask.length)
+        throw new ChambappError(
+          `Asigna antes una tarea con asignar_tarea a estos partes sin tarea: ${withoutTask.map((entry) => entry.id).join(', ')}.`,
+        );
       const groups = new Map<string, TimeEntry[]>();
       for (const entry of entries) {
         const key = `${entry.tarea_id}:${entry.jornada_id}`;
@@ -1257,6 +1297,46 @@ function registerTools() {
         id: entry.imputacion_odoo_id,
       });
       return { liberados: result.partes.length };
+    },
+  );
+
+  tool(
+    'asignar_tarea',
+    'Asigna una tarea a uno o varios partes sin tarea (búscalos con buscar_partes y sin_tarea: true). Después ya se pueden enviar o marcar en Odoo. Los partes que ya tienen tarea se cambian con editar_parte.',
+    {
+      tarea: z.string().describe('Id, nombre, id de Odoo (T12345) o URL de Odoo de la tarea.'),
+      parte_ids: z.array(z.string()).min(1).max(500).describe('Ids de los partes sin tarea.'),
+    },
+    async ({ tarea, parte_ids }, data) => {
+      const task = findTask(data, tarea);
+      const project = data.projects.find((row) => row.id === task.proyecto_id);
+      if (task.archivado_en || project?.archivado_en)
+        throw new ChambappError('Esa tarea o su proyecto están archivados: reábrelos antes.');
+      const entries = [...new Set(parte_ids)].map((id) => byId(data.entries, id, 'el parte'));
+      const withTask = entries.filter((entry) => entry.tarea_id !== null);
+      if (withTask.length)
+        throw new ChambappError(
+          `Estos partes ya tienen tarea (cámbiala con editar_parte): ${withTask.map((entry) => entry.id).join(', ')}.`,
+        );
+      const assigned: string[] = [];
+      try {
+        for (const step of assignTaskPayloads(entries, task.id)) {
+          await command('editar_parte', step);
+          assigned.push(step.id);
+        }
+      } catch (cause) {
+        const reason = cause instanceof Error ? cause.message : String(cause);
+        throw new ChambappError(
+          `Se asignaron ${assigned.length} de ${entries.length} partes y luego falló: ${reason}`,
+        );
+      }
+      return {
+        asignados: assigned.length,
+        tarea: task.titulo,
+        tarea_id: task.id,
+        ...taskAnalyticAccount(task),
+        partes: assigned,
+      };
     },
   );
 

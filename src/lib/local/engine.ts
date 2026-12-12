@@ -152,15 +152,18 @@ export function dayIn(instantIso: string, zone: string): string {
   return day;
 }
 
-/** The row as `partes_detalle` shows it (time entry with project, day and durations). */
-export function entryView(part: LocalPart, task: LocalTask): TimeEntry {
+/**
+ * The row as `partes_detalle` shows it (time entry with project, day and durations).
+ * An entry without task has no project nor Odoo data.
+ */
+export function entryView(part: LocalPart, task: LocalTask | undefined): TimeEntry {
   const real =
     part.fin_en === null ? null : (Date.parse(part.fin_en) - Date.parse(part.inicio_en)) / 1000;
   return {
     ...part,
-    proyecto_id: task.proyecto_id,
-    odoo_id: task.odoo_id,
-    odoo_url: task.odoo_url,
+    proyecto_id: task?.proyecto_id ?? null,
+    odoo_id: task?.odoo_id ?? null,
+    odoo_url: task?.odoo_url ?? null,
     inicio_imputado_en: part.inicio_en,
     fin_imputado_en: part.fin_en,
     duracion_real_segundos: real,
@@ -169,15 +172,20 @@ export function entryView(part: LocalPart, task: LocalTask): TimeEntry {
   };
 }
 
-/** Live entries as `partes_detalle` returns them (not deleted, task not deleted). */
+/** Live entries as `partes_detalle` returns them (not deleted, task not deleted or none). */
 export function entriesView(snapshot: LocalSnapshot): TimeEntry[] {
   const tasks = new Map(snapshot.tareas.map((task) => [task.id, task]));
   return snapshot.partes.flatMap((part) => {
+    if (part.eliminado_en !== null) return [];
+    if (part.tarea_id === null) return [entryView(part, undefined)];
     const task = tasks.get(part.tarea_id);
-    return part.eliminado_en === null && task && task.eliminado_en === null
-      ? [entryView(part, task)]
-      : [];
+    return task && task.eliminado_en === null ? [entryView(part, task)] : [];
   });
+}
+
+/** partes_sin_tarea_descripcion: an entry without task says what it was about. */
+export function describesWork(description: string | null) {
+  return description !== null && description.trim().length > 0;
 }
 
 // ---------------------------------------------------------------- engine
@@ -246,17 +254,21 @@ function checkPart(state: State, row: LocalPart, previous: LocalPart | null) {
     fail('FECHA_INICIO_INVALIDA');
   if (!(roundingIntervals as readonly number[]).includes(row.intervalo_redondeo_minutos))
     fail('DATOS_INVALIDOS');
+  if (row.tarea_id === null && !describesWork(row.descripcion))
+    fail('partes_sin_tarea_descripcion');
   if (row.eliminado_en !== null) return;
-  const parent = task(state, row.tarea_id);
-  const parentProject = parent ? project(state, parent.proyecto_id) : undefined;
-  if (!parent || !parentProject) return fail('TAREA_NO_DISPONIBLE');
-  const changedTask = !previous || previous.tarea_id !== row.tarea_id;
-  if (
-    parent.eliminado_en !== null ||
-    parentProject.eliminado_en !== null ||
-    (changedTask && (parent.archivado_en !== null || parentProject.archivado_en !== null))
-  )
-    fail('TAREA_NO_DISPONIBLE');
+  if (row.tarea_id !== null) {
+    const parent = task(state, row.tarea_id);
+    const parentProject = parent ? project(state, parent.proyecto_id) : undefined;
+    if (!parent || !parentProject) return fail('TAREA_NO_DISPONIBLE');
+    const changedTask = !previous || previous.tarea_id !== row.tarea_id;
+    if (
+      parent.eliminado_en !== null ||
+      parentProject.eliminado_en !== null ||
+      (changedTask && (parent.archivado_en !== null || parentProject.archivado_en !== null))
+    )
+      fail('TAREA_NO_DISPONIBLE');
+  }
   const now = Date.parse(state.now);
   if (Date.parse(row.inicio_en) > now || (row.fin_en !== null && Date.parse(row.fin_en) > now))
     fail('INTERVALO_REAL_FUTURO');
@@ -279,7 +291,7 @@ function checkTree(state: State) {
     if (row.eliminado_en === null && projects.get(row.proyecto_id)?.eliminado_en !== null)
       fail('HIJOS_ACTIVOS_EN_PADRE_ELIMINADO_O_ARCHIVADO');
   for (const row of state.snapshot.partes) {
-    if (row.eliminado_en !== null) continue;
+    if (row.eliminado_en !== null || row.tarea_id === null) continue;
     const parent = tasks.get(row.tarea_id);
     const grand = parent ? projects.get(parent.proyecto_id) : undefined;
     if (
@@ -299,7 +311,8 @@ function syncImputation(state: State, row: LocalPart, previous: LocalPart | null
     const imputation: LocalImputation = {
       id: state.context.newId(),
       usuario_id: state.context.userId,
-      tarea_id: row.tarea_id,
+      // An entry without task cannot be logged in Odoo.
+      tarea_id: row.tarea_id ?? fail('PARTE_SIN_TAREA'),
       fecha: row.fecha,
       jornada_id: row.jornada_id,
       estado: 'manual',
@@ -316,6 +329,8 @@ function syncImputation(state: State, row: LocalPart, previous: LocalPart | null
     (row.tarea_id !== previous.tarea_id || row.fecha !== previous.fecha)
   )
     create();
+  // partes_horas_imputado_con_tarea: what is logged in Odoo keeps its task.
+  if (row.imputacion_odoo_id !== null && row.tarea_id === null) fail('PARTE_SIN_TAREA');
   row.imputado_en_odoo = row.imputacion_odoo_id !== null;
 }
 
@@ -476,7 +491,7 @@ function createPart(state: State, payload: Payload): Result {
   const row: LocalPart = {
     id: state.context.newId(),
     usuario_id: state.context.userId,
-    tarea_id: id(payload, 'tarea_id') ?? fail('TAREA_NO_DISPONIBLE'),
+    tarea_id: id(payload, 'tarea_id'),
     jornada_id: place.id,
     fecha: place.fecha,
     zona_horaria: place.zona_horaria,
@@ -522,9 +537,10 @@ function editPart(state: State, payload: Payload): Result {
     row.jornada_id = day.id;
     row.zona_horaria = day.zona_horaria;
   }
-  if (has(payload, 'tarea_id')) {
-    row.tarea_id = id(payload, 'tarea_id') ?? fail('TAREA_NO_DISPONIBLE');
-    if (!task(state, row.tarea_id)) fail('MOVER_ENTRE_ALMACENES');
+  if (has(payload, 'tarea_id') || payload.tarea_id === null) {
+    // Null leaves the entry without task (to assign it later).
+    row.tarea_id = id(payload, 'tarea_id');
+    if (row.tarea_id !== null && !task(state, row.tarea_id)) fail('MOVER_ENTRE_ALMACENES');
   }
   if (has(payload, 'descripcion')) row.descripcion = text(payload, 'descripcion');
   checkPart(state, row, previous);
@@ -612,7 +628,7 @@ function start(state: State, payload: Payload): Result {
   const row: LocalPart = {
     id: state.context.newId(),
     usuario_id: state.context.userId,
-    tarea_id: id(payload, 'tarea_id') ?? fail('TAREA_NO_DISPONIBLE'),
+    tarea_id: id(payload, 'tarea_id'),
     jornada_id: place.id,
     fecha: place.fecha,
     zona_horaria: place.zona_horaria,
@@ -696,13 +712,14 @@ function impute(state: State, payload: Payload): Result {
     fail('CONFLICTO_VERSION');
   if (parts.some((row) => row.fin_en === null)) fail('PARTE_EN_CURSO');
   if (parts.some((row) => row.imputacion_odoo_id !== null)) fail('PARTE_YA_IMPUTADO');
+  if (parts.some((row) => row.tarea_id === null)) fail('PARTE_SIN_TAREA');
   if (new Set(parts.map((row) => `${row.tarea_id}|${row.fecha}`)).size !== 1)
     fail('PARTES_DE_DISTINTO_GRUPO');
   const first = parts[0]!;
   const imputation: LocalImputation = {
     id: state.context.newId(),
     usuario_id: state.context.userId,
-    tarea_id: first.tarea_id,
+    tarea_id: first.tarea_id ?? fail('PARTE_SIN_TAREA'),
     fecha: first.fecha,
     jornada_id: first.jornada_id,
     estado: 'manual',

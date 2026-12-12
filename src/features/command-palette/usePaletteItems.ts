@@ -92,7 +92,8 @@ export function usePaletteItems({ onSignOut }: { onSignOut?: () => void }): Pale
     );
   const trackerFree = !tracker.busy && !tracker.pending;
   if (trackerFree && tracker.active) {
-    const detail = taskTitle(tracker.active.tarea_id);
+    const detail =
+      tracker.active.tarea_id === null ? tx('Sin tarea') : taskTitle(tracker.active.tarea_id);
     items.push(
       {
         id: 'cronometro-pausar',

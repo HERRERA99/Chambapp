@@ -19,6 +19,7 @@ export function EntriesTable({
   onEdit,
   onDelete,
   onOdooChange,
+  onAssign,
   lockReason = () => null,
 }: {
   entries: TimeEntry[];
@@ -30,6 +31,8 @@ export function EntriesTable({
   onEdit: (entry: TimeEntry) => void;
   onDelete: (entry: TimeEntry) => void;
   onOdooChange: (entry: TimeEntry, checked: boolean) => void;
+  /** Opens the task picker of an entry without task. */
+  onAssign?: (entry: TimeEntry) => void;
   /** Why an entry cannot change now (being sent to Odoo); null when it can. */
   lockReason?: (entry: TimeEntry) => string | null;
 }) {
@@ -53,6 +56,8 @@ export function EntriesTable({
     >
       {entries.map((entry) => {
         const locked = lockReason(entry);
+        const task = entry.tarea_id === null ? undefined : taskById.get(entry.tarea_id);
+        const withoutTask = entry.tarea_id === null;
         return (
           <tr key={entry.id} className={!entry.fin_en ? 'data-table__live' : ''}>
             <td>
@@ -60,14 +65,31 @@ export function EntriesTable({
               <span className="cell-detail">{entry.zona_horaria}</span>
             </td>
             <td>
-              <strong>
-                {projectById.get(entry.proyecto_id)?.nombre ?? tx('Proyecto no disponible')}
-              </strong>
-              <span className="cell-detail">
-                {taskById.get(entry.tarea_id)?.titulo ?? tx('Tarea no disponible')}
-              </span>
-              <TaskAnalyticAccount task={taskById.get(entry.tarea_id)} />
-              <OdooLink task={taskById.get(entry.tarea_id)} className="odoo-entry-reference" />
+              {withoutTask ? (
+                <>
+                  <Badge tone="warning">{tx('Sin tarea')}</Badge>
+                  {onAssign ? (
+                    <Button
+                      variant="ghost"
+                      icon="tasks"
+                      disabled={busy}
+                      onClick={() => onAssign(entry)}
+                    >
+                      {tx('Asignar tarea')}
+                    </Button>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <strong>
+                    {(entry.proyecto_id && projectById.get(entry.proyecto_id)?.nombre) ??
+                      tx('Proyecto no disponible')}
+                  </strong>
+                  <span className="cell-detail">{task?.titulo ?? tx('Tarea no disponible')}</span>
+                  <TaskAnalyticAccount task={task} />
+                  <OdooLink task={task} className="odoo-entry-reference" />
+                </>
+              )}
             </td>
             <td className="mono nowrap">{formatTime(entry.inicio_en, entry.zona_horaria)}</td>
             <td className="mono nowrap">
@@ -101,7 +123,7 @@ export function EntriesTable({
                 <input
                   type="checkbox"
                   checked={entry.imputado_en_odoo}
-                  disabled={busy || !entry.fin_en || !!locked}
+                  disabled={busy || !entry.fin_en || !!locked || withoutTask}
                   aria-label={tx('Imputado en Odoo: parte del {{0}} a las {{1}}', {
                     0: entry.fecha,
                     1: formatTime(entry.inicio_en, entry.zona_horaria),
@@ -112,6 +134,8 @@ export function EntriesTable({
               </label>
               {!entry.fin_en ? (
                 <span className="cell-detail">{tx('Finaliza el parte para marcarlo')}</span>
+              ) : withoutTask ? (
+                <span className="cell-detail">{tx('Asigna una tarea para marcarlo')}</span>
               ) : null}
               {locked ? <span className="cell-detail">{tx('Enviando a Odoo…')}</span> : null}
             </td>

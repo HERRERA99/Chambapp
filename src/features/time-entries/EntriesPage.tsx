@@ -17,6 +17,8 @@ import { useCommand } from '../workspace/useCommand';
 import { useTracker } from '../tracker/useTracker';
 import { EntryModal } from './components/EntryModal';
 import { EntriesTable } from './components/EntriesTable';
+import { AssignTaskDialog } from './components/AssignTaskDialog';
+import { entriesWithoutTask, mixedStores } from '../../domain/entryTask';
 import { useExtension } from '../extension/useExtension';
 import { entryTotals } from './entryTotals';
 import { tx } from '../../i18n/tx';
@@ -25,6 +27,8 @@ type StatusFilter = 'all' | 'live' | 'finished';
 type OdooFilter = 'all' | 'pending' | 'imputed';
 
 const PAGE_SIZE = 5;
+/** Value of the project filter that shows the entries without task. */
+const WITHOUT_TASK = 'sin-tarea';
 const FILTERS_HIDDEN_KEY = 'chambapp:entries-filters-hidden';
 
 function readFiltersHidden() {
@@ -56,6 +60,7 @@ export default function EntriesPage() {
     if (paletteState(location.state).nuevoParte) setModal('new');
   }
   const [deleting, setDeleting] = useState<TimeEntry | null>(null);
+  const [assigning, setAssigning] = useState<TimeEntry[] | null>(null);
   const [actionError, setActionError] = useState('');
   const [pageIndex, setPageIndex] = useState(1);
   const [filtersHidden, setFiltersHidden] = useState(readFiltersHidden);
@@ -64,15 +69,21 @@ export default function EntriesPage() {
   const entries = data?.entries.filter((item) => !item.eliminado_en) ?? [];
   const projectById = new Map(projects.map((item) => [item.id, item]));
   const taskById = new Map(tasks.map((item) => [item.id, item]));
+  const withoutTask = entriesWithoutTask(entries);
+  const taskOf = (entry: TimeEntry) =>
+    entry.tarea_id === null ? undefined : taskById.get(entry.tarea_id);
+  const projectOf = (entry: TimeEntry) =>
+    entry.proyecto_id === null ? undefined : projectById.get(entry.proyecto_id);
   const visible = entries
     .filter(
       (entry) =>
-        (project === 'all' || project === entry.proyecto_id) &&
+        (project === 'all' ||
+          (project === WITHOUT_TASK ? entry.tarea_id === null : project === entry.proyecto_id)) &&
         (status === 'all' || (status === 'finished') === !!entry.fin_en) &&
         (odooStatus === 'all' || (odooStatus === 'imputed') === entry.imputado_en_odoo) &&
         (!from || entry.fecha >= from) &&
         (!to || entry.fecha <= to) &&
-        `${projectById.get(entry.proyecto_id)?.nombre ?? ''} ${taskById.get(entry.tarea_id)?.titulo ?? ''} ${taskById.get(entry.tarea_id)?.odoo_id ?? ''} ${entry.descripcion ?? ''}`
+        `${projectOf(entry)?.nombre ?? ''} ${taskOf(entry)?.titulo ?? ''} ${taskOf(entry)?.odoo_id ?? ''} ${entry.descripcion ?? ''}`
           .toLocaleLowerCase('es')
           .includes(query.toLocaleLowerCase('es')),
     )
@@ -110,10 +121,9 @@ export default function EntriesPage() {
   }
   const liveCount = visible.filter((entry) => !entry.fin_en).length;
   const busy = pending || tracker.busy || tracker.pending;
-  const canCreate = tasks.some(
-    (task) =>
-      !task.archivado_en && !projects.find((item) => item.id === task.proyecto_id)?.archivado_en,
-  );
+  // Without an active task the entry is saved without task and assigned later.
+  const canCreate = !!data;
+  const visibleWithoutTask = visible.filter((entry) => entry.tarea_id === null);
 
   async function stop() {
     setActionError('');
@@ -182,10 +192,10 @@ export default function EntriesPage() {
       visible.map((entry) => [
         entry.fecha,
         entry.zona_horaria,
-        projectById.get(entry.proyecto_id)?.nombre ?? '',
-        taskById.get(entry.tarea_id)?.titulo ?? '',
-        taskById.get(entry.tarea_id)?.odoo_id ?? '',
-        taskById.get(entry.tarea_id)?.odoo_url ?? '',
+        projectOf(entry)?.nombre ?? '',
+        entry.tarea_id === null ? tx('Sin tarea') : (taskOf(entry)?.titulo ?? ''),
+        taskOf(entry)?.odoo_id ?? '',
+        taskOf(entry)?.odoo_url ?? '',
         entry.imputado_en_odoo ? 'Sí' : 'No',
         entry.inicio_en,
         entry.fin_en,
@@ -231,6 +241,43 @@ export default function EntriesPage() {
         <p role="alert" className="warning">
           {actionError}
         </p>
+      ) : null}
+      {withoutTask.length && project !== WITHOUT_TASK ? (
+        <Notice title={tx('Partes sin tarea')} icon="tasks">
+          <p>
+            {withoutTask.length === 1
+              ? tx('Tienes 1 parte sin tarea. No se enviará a Odoo hasta que le asignes una.')
+              : tx(
+                  'Tienes {{0}} partes sin tarea. No se enviarán a Odoo hasta que les asignes una.',
+                  { 0: withoutTask.length },
+                )}
+          </p>
+          <Button
+            onClick={() => {
+              setProject(WITHOUT_TASK);
+              setPageIndex(1);
+              if (filtersHidden) toggleFilters();
+            }}
+          >
+            {tx('Ver partes sin tarea')}
+          </Button>
+        </Notice>
+      ) : null}
+      {project === WITHOUT_TASK && visibleWithoutTask.length > 1 ? (
+        <div className="filters-bar">
+          <Button
+            icon="tasks"
+            disabled={busy || mixedStores(visibleWithoutTask)}
+            title={
+              mixedStores(visibleWithoutTask)
+                ? tx('Asigna por separado los partes locales y los de la nube.')
+                : undefined
+            }
+            onClick={() => setAssigning(visibleWithoutTask)}
+          >
+            {tx('Asignar una tarea a los {{0}} partes', { 0: visibleWithoutTask.length })}
+          </Button>
+        </div>
       ) : null}
       <StatGrid
         stats={[
@@ -298,6 +345,9 @@ export default function EntriesPage() {
             }}
           >
             <option value="all">{tx('Todos los proyectos')}</option>
+            <option value={WITHOUT_TASK}>
+              {tx('Partes sin tarea ({{0}})', { 0: withoutTask.length })}
+            </option>
             {projects.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.nombre}
@@ -372,6 +422,7 @@ export default function EntriesPage() {
             onEdit={setModal}
             onDelete={setDeleting}
             onOdooChange={(entry, checked) => void updateOdoo(entry, checked)}
+            onAssign={(entry) => setAssigning([entry])}
           />
         )}
         {!isLoading && !visible.length ? (
@@ -410,6 +461,9 @@ export default function EntriesPage() {
           </div>
         </div>
       </Panel>
+      {assigning ? (
+        <AssignTaskDialog entries={assigning} onClose={() => setAssigning(null)} />
+      ) : null}
       {modal ? (
         <EntryModal
           open

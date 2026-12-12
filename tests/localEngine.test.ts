@@ -352,6 +352,65 @@ test('archiving a parent with a running timer is refused', () => {
   );
 });
 
+test('entries without task: description required, view, timer, assignment and no imputation', () => {
+  const { w, task, project } = setup();
+  const span = { inicio_en: '2026-11-06T08:00:00Z', fin_en: '2026-11-06T08:20:00Z' };
+  rejects(w, 'crear_parte', span, 'partes_sin_tarea_descripcion');
+  rejects(w, 'crear_parte', { ...span, descripcion: '  ' }, 'partes_sin_tarea_descripcion');
+  const loose = run(w, 'crear_parte', { ...span, descripcion: 'Reunión de arranque' });
+  assert.equal(loose.tarea_id, null);
+  const [view] = entriesView(w.snapshot);
+  assert.deepEqual(
+    [view!.tarea_id, view!.proyecto_id, view!.odoo_id, view!.duracion_imputada_segundos],
+    [null, null, null, 1800],
+  );
+  rejects(
+    w,
+    'editar_parte',
+    { id: loose.id, version: 1, descripcion: null },
+    'partes_sin_tarea_descripcion',
+  );
+  rejects(w, 'imputar_partes', { partes: [{ id: loose.id, version: 1 }] }, 'PARTE_SIN_TAREA');
+  rejects(
+    w,
+    'editar_parte',
+    { id: loose.id, version: 1, imputado_en_odoo: true },
+    'PARTE_SIN_TAREA',
+  );
+  rejects(
+    w,
+    'crear_parte',
+    {
+      inicio_en: '2026-11-06T09:00:00Z',
+      fin_en: '2026-11-06T09:10:00Z',
+      descripcion: 'x',
+      imputado_en_odoo: true,
+    },
+    'PARTE_SIN_TAREA',
+  );
+  // An unknown task here is a task of the other store: never moved across stores.
+  rejects(w, 'editar_parte', { id: loose.id, version: 1, tarea_id: newId() }, 'MOVER_ENTRE');
+
+  const assigned = run(w, 'editar_parte', { id: loose.id, version: 1, tarea_id: task.id });
+  assert.equal(assigned.tarea_id, task.id);
+  assert.equal(entriesView(w.snapshot)[0]!.proyecto_id, project.id);
+  const imputed = run(w, 'imputar_partes', { partes: [{ id: loose.id, version: 2 }] });
+  rejects(
+    w,
+    'editar_parte',
+    { id: loose.id, version: imputed.partes[0].version, tarea_id: null },
+    'PARTE_SIN_TAREA',
+  );
+
+  const started = run(w, 'iniciar', { operacion_id: newId(), descripcion: 'Sin tarea aún' });
+  assert.equal(started.ok, true);
+  assert.equal(started.parte.tarea_id, null);
+  w.now = new Date('2026-11-06T12:05:00Z');
+  const stopped = run(w, 'detener', { operacion_id: newId(), parte_id: started.parte.id });
+  assert.equal(stopped.parte.tarea_id, null);
+  rejects(w, 'iniciar', { operacion_id: newId() }, 'partes_sin_tarea_descripcion');
+});
+
 test('imputations: group rules, undo, legacy flag and moves', () => {
   const { w, task, project } = setup();
   const a = run(w, 'crear_parte', {

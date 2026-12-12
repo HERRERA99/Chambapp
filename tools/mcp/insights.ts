@@ -65,7 +65,8 @@ export function gapsOfDay(data: WorkspaceData, date: string, now: number) {
 }
 
 export type TaskDay = {
-  taskId: string;
+  /** Null groups the entries without task of that day. */
+  taskId: string | null;
   seconds: number;
   descriptions: string[];
   running: boolean;
@@ -73,7 +74,7 @@ export type TaskDay = {
 
 /** Time and descriptions per task on `date` (a running entry counts up to `now`). */
 export function tasksOfDay(data: WorkspaceData, date: string, now: number): TaskDay[] {
-  const byTask = new Map<string, TaskDay>();
+  const byTask = new Map<string | null, TaskDay>();
   for (const entry of liveEntries(data).filter((row) => row.fecha === date)) {
     const interval = toInterval(entry.inicio_en, entry.fin_en, now);
     const current = byTask.get(entry.tarea_id) ?? {

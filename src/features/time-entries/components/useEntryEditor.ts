@@ -13,6 +13,9 @@ import { useCommandSequence } from '../../workspace/useCommandSequence';
 import { plannedEntries } from '../overlapPlanning';
 import { tx } from '../../../i18n/tx.ts';
 
+/** Value of the project field for an entry saved without task (assigned later). */
+export const NO_TASK = 'sin-tarea';
+
 export function useEntryEditor({
   data,
   entry,
@@ -36,16 +39,22 @@ export function useEntryEditor({
   const availableTasks = data.tasks.filter(
     (task) =>
       !task.eliminado_en &&
+      // An existing entry stays in its store (cloud or this browser).
+      (!entry || (task.origen ?? 'nube') === (entry.origen ?? 'nube')) &&
       ((!task.archivado_en &&
         projectById.has(task.proyecto_id) &&
         !projectById.get(task.proyecto_id)?.archivado_en) ||
         task.id === entry?.tarea_id),
   );
+  // An entry without task keeps it so; a new one starts without task when none is active.
   const initialTask =
-    availableTasks.find((task) => task.id === (entry?.tarea_id ?? taskId)) ?? availableTasks[0];
+    entry && entry.tarea_id === null
+      ? undefined
+      : (availableTasks.find((task) => task.id === (entry?.tarea_id ?? taskId)) ??
+        availableTasks[0]);
   const start = entry ? DateTime.fromISO(entry.inicio_en, { zone }) : null;
   const end = entry?.fin_en ? DateTime.fromISO(entry.fin_en, { zone }) : null;
-  const [projectId, setProjectId] = useState(initialTask?.proyecto_id ?? '');
+  const [projectId, setProjectId] = useState(initialTask?.proyecto_id ?? NO_TASK);
   const [selectedTask, setSelectedTask] = useState(initialTask?.id ?? '');
   const [startDate, setStartDate] = useState(start?.toISODate() ?? date ?? todayInZone(zone));
   const [endDate, setEndDate] = useState(end?.toISODate() ?? date ?? todayInZone(zone));
@@ -60,9 +69,16 @@ export function useEntryEditor({
   // A running timer counts until "now" for the overlap preview; fixed while the form is open.
   const [openedAt] = useState(() => Date.now());
 
+  const withoutTask = projectId === NO_TASK;
+
   function updateProject(value: string) {
     setProjectId(value);
-    setSelectedTask(availableTasks.find((task) => task.proyecto_id === value)?.id ?? '');
+    setSelectedTask(
+      value === NO_TASK
+        ? ''
+        : (availableTasks.find((task) => task.proyecto_id === value)?.id ?? ''),
+    );
+    if (value === NO_TASK) setImputedInOdoo(false);
   }
 
   function updateStartDate(value: string) {
@@ -88,7 +104,12 @@ export function useEntryEditor({
     event.preventDefault();
     setError('');
     try {
-      if (!selectedTask) throw new Error(tx('Selecciona una tarea para este parte.'));
+      if (!withoutTask && !selectedTask)
+        throw new Error(tx('Selecciona una tarea para este parte.'));
+      if (withoutTask && !description.trim())
+        throw new Error(
+          tx('Describe en qué has trabajado: un parte sin tarea necesita descripción.'),
+        );
       const locked = entry ? extension.lockReason({ entryIds: [entry.id] }) : null;
       if (locked) throw new Error(locked);
       const inicio = exactStart();
@@ -101,12 +122,14 @@ export function useEntryEditor({
       if (targetZone && !acceptZone)
         throw new Error(tx('Confirma el cambio de zona horaria antes de guardar.'));
       const payload = {
-        tarea_id: selectedTask,
+        tarea_id: withoutTask ? null : selectedTask,
         inicio_en: inicio,
         fin_en: fin,
         descripcion: description.trim() || null,
-        imputado_en_odoo: imputedInOdoo,
+        imputado_en_odoo: withoutTask ? false : imputedInOdoo,
         ...(targetZone && acceptZone ? { confirmar_zona: targetZone } : {}),
+        // Pieces split off an entry without task stay in the entry's store.
+        ...(withoutTask && entry ? { destino: entry.origen ?? 'nube' } : {}),
       };
       const plan = unchangedInterval ? null : planFor(inicio, fin, payload);
       if (plan && !plan.ok) throw new Error(plan.reason);
@@ -168,7 +191,7 @@ export function useEntryEditor({
       Date.parse(fin) > Date.parse(inicio) &&
       !(entry?.inicio_en === inicio && entry.fin_en === fin)
     )
-      overlapPlan = planFor(inicio, fin, { tarea_id: selectedTask });
+      overlapPlan = planFor(inicio, fin, { tarea_id: withoutTask ? null : selectedTask });
   } catch {
     overlapPlan = null;
   }
@@ -196,6 +219,7 @@ export function useEntryEditor({
     duration,
     projectId,
     updateProject,
+    withoutTask,
     selectedTask,
     setSelectedTask,
     startDate,

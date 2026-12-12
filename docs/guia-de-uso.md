@@ -40,6 +40,7 @@ La primera vez que entras (después de la configuración inicial) se abre un **t
 ### Registros
 
 - **Partes** (`/partes-de-horas`): buscar, filtrar por proyecto, estado en Odoo y fechas, editar y exportar a CSV.
+- **Partes sin tarea**: si la tarea de Odoo todavía no existe, elige «Sin tarea (la asignas después)» al crear el parte o al iniciar el cronómetro y describe lo que has hecho. El parte cuenta en el día, pero no se envía a Odoo hasta que tenga tarea. En Partes, el filtro «Partes sin tarea» los reúne; asígnales la tarea uno a uno con **Asignar tarea** o todos los filtrados a la vez. En Semana, su grupo también tiene **Asignar tarea**, y el envío de la semana los salta y explica por qué. Un cronómetro sin tarea no se puede pausar: deténlo.
 - **Fichajes** (`/fichajes`): entrada manual, salida manual, tramo completo, correcciones y solicitudes de Hera.
 
 ### Tareas
@@ -93,7 +94,7 @@ Las direcciones antiguas siguen funcionando: `/mi-semana`, `/parte-semanal` y `/
 | Concepto            | Regla                                                                                                                                                                                                                   |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Fichaje**         | Entrada y salida exactas, sin redondeo. Varias sesiones al día, una abierta como máximo y tramos que cruzan la medianoche. No se solapan entre sí.                                                                      |
-| **Parte**           | Tiempo de una tarea con inicio y fin exactos (con segundos). Cada parte guarda el redondeo vigente al crearlo.                                                                                                          |
+| **Parte**           | Tiempo de una tarea con inicio y fin exactos (con segundos). Cada parte guarda el redondeo vigente al crearlo. Un parte sin tarea necesita descripción y no se imputa hasta que se le asigna una.                       |
 | **Imputado**        | Los partes de una misma tarea y día se suman y se redondean **una sola vez** hacia arriba, igual que se envían a Odoo. Cada imputación ya enviada se redondea por separado.                                             |
 | **% del día**       | Imputado ÷ fichado. Puede superar el 100 %. Un fichaje abierto aporta tiempo provisional y, en el panel de Hoy, la tarea en marcha suma su tiempo aunque no se haya detenido.                                           |
 | **Solapes**         | Si un parte pisa a otro, **la tarea más larga se recorta o se divide en dos y la más corta queda en medio**. Antes de guardar se muestra qué cambiará. Nunca se tocan partes imputados en Odoo, en curso ni enviándose. |

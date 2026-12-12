@@ -374,10 +374,11 @@ export function combine(cloud: WorkspaceData): WorkspaceData {
   const localTaskIds = new Set(localTasks.map((row) => row.id));
   const entries = [
     ...cloud.entries
-      .filter((row) => !hiddenCloudTasks.has(row.tarea_id))
+      .filter((row) => row.tarea_id === null || !hiddenCloudTasks.has(row.tarea_id))
       .map((row) => ({ ...row, origen: 'nube' as const })),
     ...(current ? entriesView(current) : [])
-      .filter((row) => localTaskIds.has(row.tarea_id))
+      // Entries without task belong to no project: always shown.
+      .filter((row) => row.tarea_id === null || localTaskIds.has(row.tarea_id))
       .map((row) => ({ ...row, origen: 'local' as const })),
   ].sort(byStart);
   return { ...cloud, projects, tasks, entries, local: localSummary() };

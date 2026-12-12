@@ -128,6 +128,7 @@ export function searchTasks(data: WorkspaceData, criteria: TaskSearch, zone: str
   const projects = new Map(data.projects.map((project) => [project.id, project]));
   const workedDays = new Map<string, Set<string>>();
   for (const entry of data.entries) {
+    if (entry.tarea_id === null) continue;
     const days = workedDays.get(entry.tarea_id) ?? new Set<string>();
     days.add(entry.fecha);
     workedDays.set(entry.tarea_id, days);
@@ -219,6 +220,8 @@ export type EntrySearch = {
   hasta?: string;
   odoo?: 'imputado' | 'sin_imputar';
   en_curso?: boolean;
+  /** true: only entries without task (to assign one); false: only entries with task. */
+  sin_tarea?: boolean;
   /** Real duration bounds, in minutes. */
   duracion_min?: number;
   duracion_max?: number;
@@ -241,7 +244,9 @@ export function searchEntries(
 
   return data.entries
     .filter((entry) => {
-      if (wanted && !wanted.has(entry.tarea_id)) return false;
+      if (wanted && (entry.tarea_id === null || !wanted.has(entry.tarea_id))) return false;
+      if (criteria.sin_tarea !== undefined && (entry.tarea_id === null) !== criteria.sin_tarea)
+        return false;
       if (criteria.proyecto_id && entry.proyecto_id !== criteria.proyecto_id) return false;
       if (criteria.desde && entry.fecha < criteria.desde) return false;
       if (criteria.hasta && entry.fecha > criteria.hasta) return false;
@@ -254,15 +259,16 @@ export function searchEntries(
       if (!containsAll(normalize(entry.descripcion ?? ''), description)) return false;
       if (!query) return true;
       if (query.dates.length && !query.dates.includes(entry.fecha)) return false;
-      const task = tasks.get(entry.tarea_id);
+      const task = entry.tarea_id === null ? undefined : tasks.get(entry.tarea_id);
       if (entry.id === query.raw.trim() || entry.imputacion_odoo_id === query.raw.trim())
         return true;
       if (task && taskMatchesReference(task, query.raw)) return true;
       if (entry.odoo_id && odooIdsIn(query.raw).includes(entry.odoo_id.toUpperCase())) return true;
-      const project = projects.get(entry.proyecto_id);
+      const project = entry.proyecto_id === null ? undefined : projects.get(entry.proyecto_id);
       const haystack = normalize(
         [
           entry.id,
+          entry.tarea_id === null ? 'sin tarea' : null,
           entry.descripcion,
           entry.odoo_id,
           entry.odoo_url,

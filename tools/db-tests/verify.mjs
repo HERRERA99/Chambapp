@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { verifyAttendance } from './attendance.mjs';
 import { verifyOdooStatus } from './odoo-status.mjs';
 import { verifyOdooImputations } from './odoo-imputations.mjs';
+import { verifyEntriesWithoutTask } from './entries-without-task.mjs';
 import { verifySelectedStartAndCredentials } from './selected-start-and-credentials.mjs';
 import { verifyCalendar } from './calendar.mjs';
 import { verifyBreaksAndNotes } from './breaks-and-notes.mjs';
@@ -716,6 +717,7 @@ try {
     expectError,
     ok,
   });
+  await verifyEntriesWithoutTask({ admin, ca, cb, rpc, expectError, ok });
   await verifySelectedStartAndCredentials({
     admin,
     ca,

@@ -15,11 +15,12 @@ export function entryTotals(entries: readonly TimeEntry[]) {
   );
 }
 
+/** Totals per task or project; entries without task count in neither. */
 export function entryTotalsBy(entries: readonly TimeEntry[], field: 'tarea_id' | 'proyecto_id') {
   const totals = new Map<string, ReturnType<typeof entryTotals>>();
   for (const entry of entries) {
-    if (entry.eliminado_en || !entry.fin_en) continue;
     const key = entry[field];
+    if (entry.eliminado_en || !entry.fin_en || key === null) continue;
     const total = totals.get(key) ?? { real: 0, logged: 0, count: 0 };
     total.real += entry.duracion_real_segundos ?? 0;
     total.logged += entry.duracion_imputada_segundos ?? 0;

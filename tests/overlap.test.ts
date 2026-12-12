@@ -256,3 +256,25 @@ test('an archived entry may shrink but is never split (its remainder could not b
     ['editar_parte'],
   );
 });
+
+test('pieces of an entry without task keep it without task and in its own store', () => {
+  const plan = planEntry({
+    draft: { start: at('10:00'), end: at('11:00') },
+    draftPayload: { tarea_id: 'nueva', descripcion: null, imputado_en_odoo: false },
+    entries: [
+      entry('suelta', '09:00', '13:00', {
+        tarea_id: null,
+        descripcion: 'Reunión',
+        origen: 'local',
+      }),
+    ],
+    breaks: [],
+    now,
+  });
+  assert.ok(plan.ok);
+  const tail = plan.steps[2]!;
+  assert.equal(tail.action, 'crear_parte');
+  assert.equal(tail.payload.tarea_id, null);
+  assert.equal(tail.payload.descripcion, 'Reunión');
+  assert.equal(tail.payload.destino, 'local');
+});

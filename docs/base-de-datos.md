@@ -8,6 +8,8 @@ La migración `supabase/migrations/20261001181821_initial_chambapp.sql` implemen
 
 `20261104150000_odoo_imputations.sql` añade `imputaciones_odoo`: cada fila agrupa uno o varios partes de la misma tarea y jornada que se imputan juntos y será una línea de horas en Odoo. Los partes con la marca previa (incluidos los eliminados) reciben una imputación propia cada uno, de modo que los totales históricos no cambian. Desde esta migración `imputado_en_odoo` se deriva de `partes_horas.imputacion_odoo_id`.
 
+`20261212180000_time_entries_without_task.sql` permite partes sin tarea: `partes_horas.tarea_id` admite `null` si hay descripción (`partes_sin_tarea_descripcion`) y el parte no está imputado (`partes_horas_imputado_con_tarea`). Los datos existentes no cambian. `crear_parte` e `iniciar` aceptan omitir `tarea_id`, y `editar_parte` asigna la tarea más tarde. `imputar_partes`, la marca `imputado_en_odoo` y quitar la tarea a un parte imputado devuelven `PARTE_SIN_TAREA`. `partes_detalle` usa `left join` con `tareas`: estos partes salen con `proyecto_id`, `odoo_id` y `odoo_url` a `null` y suman en `resumen_jornadas` y `resumen_semanas`, no en `resumen_tareas` ni `resumen_proyectos`. El traspaso de proyectos no los incluye.
+
 La cadena de migraciones se puede aplicar a un proyecto nuevo. La segunda migración actualiza una instalación que ya tiene la inicial, conserva sus registros, permisos y tipos de las vistas. Los modelos anteriores se conservan como documentación; no son migraciones que deban aplicarse por separado.
 
 ## Tablas y lectura

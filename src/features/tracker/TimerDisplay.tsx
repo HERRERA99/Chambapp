@@ -47,7 +47,13 @@ function LiveTimer({ compact }: { compact: boolean }) {
               ? tx('Registro activo')
               : tx('Pausado')}
         </span>
-        <strong>{task?.titulo ?? tx('Tarea')}</strong>
+        <strong>
+          {task?.titulo ??
+            (tracker.active && tracker.active.tarea_id === null ? tx('Sin tarea') : tx('Tarea'))}
+        </strong>
+        {tracker.active && tracker.active.tarea_id === null && tracker.active.descripcion ? (
+          <span className="muted">{tracker.active.descripcion}</span>
+        ) : null}
         {tracker.active ? <OdooEntryStatus entry={tracker.active} /> : null}
       </div>
       <div className="timer-display__clock">
@@ -65,7 +71,8 @@ function LiveTimer({ compact }: { compact: boolean }) {
           </Button>
         ) : tracker.active ? (
           <>
-            {compact ? (
+            {/* Without task there is nothing to resume: stopping is enough. */}
+            {tracker.active.tarea_id === null ? null : compact ? (
               <IconButton
                 icon="pause"
                 label={tx('Pausar cronómetro')}

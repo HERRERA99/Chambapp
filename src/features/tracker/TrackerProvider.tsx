@@ -155,13 +155,14 @@ function TrackerSession({
     }
   }
 
-  async function start(taskId: string, startAt?: string) {
+  async function start(taskId: string | null, startAt?: string, description?: string) {
     await perform({
       action: 'iniciar',
       payload: {
         operacion_id: crypto.randomUUID(),
-        tarea_id: taskId,
+        ...(taskId ? { tarea_id: taskId } : {}),
         ...(startAt ? { inicio_en: startAt } : {}),
+        ...(description?.trim() ? { descripcion: description.trim() } : {}),
       },
       after: 'start',
       taskId,

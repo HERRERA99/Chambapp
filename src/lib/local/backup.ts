@@ -21,6 +21,7 @@ import type {
   LocalTask,
 } from './types.ts';
 import type { CloudInterval } from './engine.ts';
+import { describesWork } from './engine.ts';
 
 export const BACKUP_FORMAT = 'chambapp-local';
 export const ENCRYPTED_BACKUP_FORMAT = 'chambapp-local-cifrado';
@@ -150,7 +151,8 @@ function validPart(row: unknown, userId: string): row is LocalPart {
   return (
     record(row) &&
     owned(row, userId) &&
-    isId(row.tarea_id) &&
+    // Copies made before entries without task always have one.
+    optional(row.tarea_id, isId) &&
     isId(row.jornada_id) &&
     isDay(row.fecha) &&
     typeof row.zona_horaria === 'string' &&
@@ -163,6 +165,7 @@ function validPart(row: unknown, userId: string): row is LocalPart {
     (roundingIntervals as readonly unknown[]).includes(row.intervalo_redondeo_minutos) &&
     row.modo_redondeo === 'superior' &&
     optional(row.descripcion, isText) &&
+    (row.tarea_id !== null || describesWork(row.descripcion as string | null)) &&
     typeof row.imputado_en_odoo === 'boolean' &&
     optional(row.imputacion_odoo_id, isId) &&
     row.imputado_en_odoo === (row.imputacion_odoo_id !== null) &&
@@ -225,7 +228,8 @@ function checkIntegrity(data: BackupData) {
   const imputations = new Map(data.imputaciones.map((row) => [row.id, row]));
   if (data.tareas.some((row) => !projects.has(row.proyecto_id))) invalid();
   for (const row of data.partes) {
-    if (!tasks.has(row.tarea_id)) invalid();
+    if (row.tarea_id === null ? row.imputacion_odoo_id !== null : !tasks.has(row.tarea_id))
+      invalid();
     if (row.imputacion_odoo_id !== null) {
       const imputation = imputations.get(row.imputacion_odoo_id);
       if (!imputation || imputation.tarea_id !== row.tarea_id || imputation.fecha !== row.fecha)
@@ -328,7 +332,9 @@ function withoutCloud(data: BackupData, cloudIds: ReadonlySet<string>) {
     (row) => !cloudIds.has(row.id) && projectIds.has(row.proyecto_id),
   );
   const taskIds = new Set(tasks.map((row) => row.id));
-  const parts = data.partes.filter((row) => !cloudIds.has(row.id) && taskIds.has(row.tarea_id));
+  const parts = data.partes.filter(
+    (row) => !cloudIds.has(row.id) && (row.tarea_id === null || taskIds.has(row.tarea_id)),
+  );
   const used = new Set(parts.map((row) => row.imputacion_odoo_id));
   return {
     data: {

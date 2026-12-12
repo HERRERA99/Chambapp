@@ -5,7 +5,8 @@ export type PendingOperation = {
   action: 'iniciar' | 'detener';
   payload: Record<string, Json | undefined>;
   after: 'start' | 'stop' | 'pause';
-  taskId: string;
+  /** Null for a timer without task (assigned later). */
+  taskId: string | null;
 };
 
 export const trackerStorageKey = (userId: string) => `chambapp:tracker:v1:${userId}`;
@@ -20,11 +21,11 @@ export function isPendingOperation(value: unknown): value is PendingOperation {
     Array.isArray(op.payload) ||
     typeof op.payload.operacion_id !== 'string' ||
     !uuid.test(op.payload.operacion_id) ||
-    typeof op.taskId !== 'string' ||
-    !uuid.test(op.taskId)
+    (op.taskId !== null && (typeof op.taskId !== 'string' || !uuid.test(op.taskId)))
   )
     return false;
-  if (op.action === 'iniciar') return op.after === 'start' && op.payload.tarea_id === op.taskId;
+  if (op.action === 'iniciar')
+    return op.after === 'start' && (op.payload.tarea_id ?? null) === op.taskId;
   return (
     op.action === 'detener' &&
     (op.after === 'stop' || op.after === 'pause') &&

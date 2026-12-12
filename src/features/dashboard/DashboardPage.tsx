@@ -185,7 +185,7 @@ export default function DashboardPage() {
     .slice(0, 4);
   const taskTotals = new Map<string, number>();
   for (const entry of entries)
-    if (!entry.eliminado_en && entry.fin_en)
+    if (!entry.eliminado_en && entry.fin_en && entry.tarea_id !== null)
       taskTotals.set(
         entry.tarea_id,
         (taskTotals.get(entry.tarea_id) ?? 0) + (entry.duracion_imputada_segundos ?? 0),
@@ -403,7 +403,11 @@ export default function DashboardPage() {
                   <span className="muted">
                     {projects.find((project) => project.id === entry.proyecto_id)?.nombre}
                   </span>
-                  <p>{tasks.find((task) => task.id === entry.tarea_id)?.titulo}</p>
+                  <p>
+                    {entry.tarea_id === null
+                      ? tx('Sin tarea')
+                      : tasks.find((task) => task.id === entry.tarea_id)?.titulo}
+                  </p>
                   <OdooEntryStatus entry={entry} />
                   <OdooLink task={tasks.find((task) => task.id === entry.tarea_id)} />
                   <span className="mono dim entry-summary__duration">

@@ -10,7 +10,9 @@ export function plannedEntries(
   const titles = new Map(data.tasks.map((task) => [task.id, task.titulo]));
   const tasks = new Map(data.tasks.map((task) => [task.id, task]));
   const projects = new Map(data.projects.map((project) => [project.id, project]));
-  const archived = (taskId: string) => {
+  const archived = (taskId: string | null) => {
+    // An entry without task has nothing that can be archived.
+    if (taskId === null) return false;
     const task = tasks.get(taskId);
     return !task || !!task.archivado_en || !!projects.get(task.proyecto_id)?.archivado_en;
   };
@@ -20,11 +22,13 @@ export function plannedEntries(
       id: entry.id,
       version: entry.version,
       tarea_id: entry.tarea_id,
+      origen: entry.origen ?? 'nube',
       inicio_en: entry.inicio_en,
       fin_en: entry.fin_en,
       descripcion: entry.descripcion,
       imputado_en_odoo: entry.imputado_en_odoo,
-      label: titles.get(entry.tarea_id) ?? tx('Parte'),
+      label:
+        entry.tarea_id === null ? tx('Sin tarea') : (titles.get(entry.tarea_id) ?? tx('Parte')),
       locked: lockReason?.(entry.id) ?? null,
       archived: archived(entry.tarea_id),
     }));

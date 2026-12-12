@@ -292,7 +292,9 @@ export function WeekOdooSendDialog({
                   </span>
                 </td>
                 <td className="week-odoo-dialog__col-desc">
-                  <span className="week-odoo-dialog__reason">{row.exclusionReason}</span>
+                  <span className="week-odoo-dialog__reason">
+                    {row.exclusionReason ? tx(row.exclusionReason) : null}
+                  </span>
                 </td>
               </tr>
             ))}

@@ -161,3 +161,28 @@ test('isInitialize spots the request that opens an MCP session', async () => {
   assert.ok(!isInitialize({ jsonrpc: '2.0', id: 2, method: 'tools/call' }));
   assert.ok(!isInitialize(null));
 });
+
+test('searchEntries finds entries without task and keeps them out of task filters', () => {
+  const data = workspace();
+  data.entries.push({
+    ...data.entries[0]!,
+    id: 'e6',
+    tarea_id: null,
+    proyecto_id: null,
+    fecha: '2026-12-06',
+    inicio_en: '2026-12-06T09:00:00Z',
+    fin_en: '2026-12-06T10:00:00Z',
+    descripcion: 'Llamada con el cliente',
+  });
+  const now = Date.parse('2026-12-06T11:00:00Z');
+  const ids = (criteria: Parameters<typeof searchEntries>[1]) =>
+    searchEntries(data, criteria, now).map((entry) => entry.id);
+  assert.deepEqual(ids({ sin_tarea: true }), ['e6']);
+  assert.ok(!ids({ sin_tarea: false }).includes('e6'));
+  assert.deepEqual(ids({ texto: 'llamada' }), ['e6']);
+  assert.deepEqual(ids({ texto: 'sin tarea' }), ['e6']);
+  assert.ok(!ids({ tarea_ids: ['a', 'b', 'c'] }).includes('e6'));
+  assert.ok(!ids({ proyecto_id: 'p1' }).includes('e6'));
+  // The work days of a task ignore entries without task.
+  assert.equal(searchTasks(data, {}, zone).length, 3);
+});

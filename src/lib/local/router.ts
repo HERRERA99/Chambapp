@@ -29,7 +29,7 @@ export type CloudView = {
   projectIds: ReadonlySet<string>;
   taskIds: ReadonlySet<string>;
   /** Live cloud entries with their task and interval. */
-  entries: readonly (CloudInterval & { tarea_id: string })[];
+  entries: readonly (CloudInterval & { tarea_id: string | null })[];
   imputationIds: ReadonlySet<string>;
   jornadas: EngineContext['cloudJornadas'];
 };
@@ -111,9 +111,21 @@ export function createCommandRouter(deps: RouterDeps) {
       case 'guardar_notas_tarea':
         return placeOf(text(payload.id), cloud.taskIds, local.tasks, access);
       case 'crear_parte':
-      case 'iniciar':
-        return placeOf(text(payload.tarea_id), cloud.taskIds, local.tasks, access);
-      case 'editar_parte':
+      case 'iniciar': {
+        const taskId = text(payload.tarea_id);
+        if (taskId) return placeOf(taskId, cloud.taskIds, local.tasks, access);
+        // Without task the entry has no project to follow: it goes where new projects go.
+        const destination = text(payload.destino);
+        return destination === 'local' || destination === 'nube' ? destination : deps.mode();
+      }
+      case 'editar_parte': {
+        const target = placeOf(text(payload.id), cloudParts, local.parts, access);
+        // Assigning a task of the other store would move the entry: not supported.
+        const taskId = text(payload.tarea_id);
+        if (taskId && placeOf(taskId, cloud.taskIds, local.tasks, access) !== target)
+          throw toDataError('MOVER_ENTRE_ALMACENES');
+        return target;
+      }
       case 'eliminar_parte':
         return placeOf(text(payload.id), cloudParts, local.parts, access);
       case 'detener':
