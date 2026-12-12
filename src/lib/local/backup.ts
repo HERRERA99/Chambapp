@@ -10,6 +10,7 @@ import {
   VAULT_ITERATIONS,
 } from '../crypto/vault.ts';
 import { isOdooId, isOdooUrl, validAnalyticAccount } from '../../domain/odoo.ts';
+import { isValidTaskAlias } from '../../domain/taskAlias.ts';
 import { roundingIntervals } from '../../domain/time.ts';
 import { LocalCommandError } from './types.ts';
 import { isTaskNoteList } from '../../domain/taskNotes.ts';
@@ -134,6 +135,7 @@ function validTask(row: unknown, userId: string): row is LocalTask {
     owned(row, userId) &&
     isId(row.proyecto_id) &&
     length(row.titulo, 1, 300) &&
+    isValidTaskAlias(row.alias) &&
     optional(row.descripcion, isText) &&
     ['pendiente', 'en_curso', 'completada'].includes(row.estado as string) &&
     optional(row.estimacion_minutos, isCount) &&

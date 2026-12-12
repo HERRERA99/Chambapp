@@ -8,6 +8,8 @@ import { useFeedback } from '../../shared/feedback/FeedbackContext';
 import { useTracker } from './useTracker';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { formatClock } from '../../domain/time';
+import { formatTaskName } from '../../domain/taskAlias';
+import { TaskAliasTag } from '../tasks/components/TaskAliasTag';
 import { tx } from '../../i18n/tx';
 
 import { translateError } from '../../i18n/errors';
@@ -79,7 +81,10 @@ function LiveTimer({ compact }: { compact: boolean }) {
                 : tx('Registro activo')
               : tx('Pausado')}
         </span>
-        <strong>{task?.titulo ?? tx('Tarea')}</strong>
+        <strong title={formatTaskName(task, tx('Tarea'))}>
+          <TaskAliasTag alias={task?.alias} />
+          {task?.titulo ?? tx('Tarea')}
+        </strong>
         {tracker.active ? <OdooEntryStatus entry={tracker.active} /> : null}
       </div>
       <div className="timer-display__clock">

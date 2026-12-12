@@ -36,7 +36,7 @@ export function taskQueue({ tasks, projects, query, projectId }: QueueInput) {
         !task.eliminado_en &&
         (!projectId || task.proyecto_id === projectId) &&
         normalizeNoteSearch(
-          `${task.titulo} ${task.odoo_id ?? ''} ${task.descripcion ?? ''} ${projectById.get(task.proyecto_id)?.nombre ?? ''}`,
+          `${task.titulo} ${task.alias ?? ''} ${task.odoo_id ?? ''} ${task.descripcion ?? ''} ${projectById.get(task.proyecto_id)?.nombre ?? ''}`,
         ).includes(needle),
     )
     .sort(newestFirst);

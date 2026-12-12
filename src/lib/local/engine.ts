@@ -5,6 +5,7 @@
 // changes its input and returns a new snapshot.
 import { DateTime } from 'luxon';
 import { isOdooId, isOdooUrl, validAnalyticAccount } from '../../domain/odoo.ts';
+import { isValidTaskAlias } from '../../domain/taskAlias.ts';
 import { isTaskNoteList } from '../../domain/taskNotes.ts';
 import { roundDuration, roundingIntervals } from '../../domain/time.ts';
 import type { CommandAction, Json, TaskNote, TimeEntry } from '../../domain/models.ts';
@@ -135,6 +136,7 @@ function checkProject(row: LocalProject) {
 
 function checkTask(row: LocalTask) {
   if (trimmedLength(row.titulo) < 1 || trimmedLength(row.titulo) > 300) fail('DATOS_INVALIDOS');
+  if (!isValidTaskAlias(row.alias)) fail('tareas_alias_formato');
   if (!['pendiente', 'en_curso', 'completada'].includes(row.estado)) fail('DATOS_INVALIDOS');
   if (row.estimacion_minutos !== null && row.estimacion_minutos < 0) fail('DATOS_INVALIDOS');
   if (row.odoo_id !== null && !isOdooId(row.odoo_id)) fail('tareas_odoo_id_formato');
@@ -392,6 +394,7 @@ function createTask(state: State, payload: Payload): Result {
     usuario_id: state.context.userId,
     proyecto_id: projectId ?? fail('PROYECTO_NO_DISPONIBLE'),
     titulo: text(payload, 'titulo') ?? fail('DATOS_INVALIDOS'),
+    alias: text(payload, 'alias'),
     descripcion: text(payload, 'descripcion'),
     estado: (text(payload, 'estado') ?? 'pendiente') as LocalTask['estado'],
     estimacion_minutos: integer(payload, 'estimacion_minutos'),
@@ -436,6 +439,7 @@ function editTask(state: State, payload: Payload): Result {
   if (version(payload) !== row.version) fail('CONFLICTO_VERSION');
   const previousProject = row.proyecto_id;
   if (has(payload, 'titulo')) row.titulo = text(payload, 'titulo') ?? fail('DATOS_INVALIDOS');
+  if (has(payload, 'alias')) row.alias = text(payload, 'alias');
   if (has(payload, 'descripcion')) row.descripcion = text(payload, 'descripcion');
   if (has(payload, 'estado'))
     row.estado = (text(payload, 'estado') ?? fail('DATOS_INVALIDOS')) as LocalTask['estado'];

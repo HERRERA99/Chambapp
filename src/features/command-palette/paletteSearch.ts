@@ -12,6 +12,8 @@ export type PaletteItem = {
   group: PaletteGroup;
   /** Already in the interface language. */
   title: string;
+  /** Optional personal badge (e.g. task alias), shown alongside the title and ranked like it. */
+  badge?: string;
   /** Second line (project, Odoo ID…), also searched. */
   detail?: string;
   /** Extra words that find the item but are not shown (synonyms, Spanish names). */
@@ -34,13 +36,21 @@ export function paletteScore(item: PaletteItem, query: string) {
   if (!tokens.length) return 1;
   const title = normalizeNoteSearch(item.title);
   const titleWords = words(title);
-  const all = normalizeNoteSearch(`${item.title} ${item.detail ?? ''} ${item.keywords ?? ''}`);
+  const badge = item.badge ? normalizeNoteSearch(item.badge) : '';
+  const badgeWords = badge ? words(badge) : [];
+  const all = normalizeNoteSearch(
+    `${item.title} ${item.badge ?? ''} ${item.detail ?? ''} ${item.keywords ?? ''}`,
+  );
   let score = 0;
   for (const token of tokens) {
     if (!all.includes(token)) return 0;
-    if (title.startsWith(token)) score += 4;
-    else if (titleWords.some((word) => word.startsWith(token))) score += 3;
-    else if (title.includes(token)) score += 2;
+    if (title.startsWith(token) || (badge && badge.startsWith(token))) score += 4;
+    else if (
+      titleWords.some((word) => word.startsWith(token)) ||
+      badgeWords.some((word) => word.startsWith(token))
+    )
+      score += 3;
+    else if (title.includes(token) || (badge && badge.includes(token))) score += 2;
     else score += 1;
   }
   return score;

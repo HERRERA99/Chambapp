@@ -8,6 +8,7 @@ import { OdooLink } from '../../tasks/components/OdooLink';
 import { tx } from '../../../i18n/tx';
 import { formatDate } from '../../../i18n/format';
 import { TaskAnalyticAccount } from '../../tasks/components/TaskAnalyticAccount';
+import { TaskAliasTag } from '../../tasks/components/TaskAliasTag';
 
 export function EntriesTable({
   entries,
@@ -67,6 +68,7 @@ export function EntriesTable({
                 {projectById.get(entry.proyecto_id)?.nombre ?? tx('Proyecto no disponible')}
               </strong>
               <span className="cell-detail">
+                <TaskAliasTag alias={taskById.get(entry.tarea_id)?.alias} />
                 {taskById.get(entry.tarea_id)?.titulo ?? tx('Tarea no disponible')}
               </span>
               <TaskAnalyticAccount task={taskById.get(entry.tarea_id)} />

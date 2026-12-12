@@ -113,6 +113,10 @@ test('task API validates optional Odoo metadata before exposing navigation', () 
   assert.doesNotThrow(() =>
     assertTask({ ...task, odoo_id: 'T443212', odoo_url: 'https://odoo.example.com/web#id=443212' }),
   );
+  assert.doesNotThrow(() => assertTask({ ...task, alias: 'lo del login' }));
+  assert.doesNotThrow(() => assertTask({ ...task, alias: null }));
+  assert.throws(() => assertTask({ ...task, alias: '   ' }));
+  assert.throws(() => assertTask({ ...task, alias: 'a'.repeat(121) }));
   assert.throws(() => assertTask({ ...task, odoo_id: '443212' }));
   assert.throws(() => assertTask({ ...task, odoo_url: 'javascript:alert(1)' }));
 });

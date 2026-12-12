@@ -6,6 +6,7 @@ import { Modal } from '../../shared/ui/Modal';
 import { InputField, SelectField } from '../../shared/ui/FormField';
 import { SegmentedControl } from '../../shared/ui/SegmentedControl';
 import { formatTime, localDateTimeToIso } from '../../domain/time';
+import { formatTaskName } from '../../domain/taskAlias';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { useTracker } from './useTracker';
 import { startableTasks } from './startableTasks';
@@ -153,7 +154,7 @@ function StartTimerForm({
           {tasks.map((task) => (
             <option key={task.id} value={task.id}>
               {data!.projects.find((project) => project.id === task.proyecto_id)?.nombre} ·{' '}
-              {task.titulo}
+              {formatTaskName(task)}
               {task.origen === 'local' ? tx(' · Local') : ''}
             </option>
           ))}

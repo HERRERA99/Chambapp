@@ -2,6 +2,7 @@ import type { Project, Task } from '../../../domain/models';
 import { formatDuration } from '../../../domain/time';
 import { taskStatusLabels } from '../taskLabels';
 import { isArchivedTask } from '../taskQueue';
+import { TaskAliasTag } from './TaskAliasTag';
 import '../archived-cards.css';
 import { tx } from '../../../i18n/tx';
 
@@ -30,7 +31,10 @@ export function ArchivedTaskCards({
               onClick={() => onOpen(task)}
             >
               <span className="archived-card__head">
-                <strong>{task.titulo}</strong>
+                <span className="archived-card__titles">
+                  <TaskAliasTag alias={task.alias} block />
+                  <strong>{task.titulo}</strong>
+                </span>
                 {task.odoo_id ? (
                   <span className="archived-card__odoo mono" title={task.odoo_id}>
                     {task.odoo_id}

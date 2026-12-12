@@ -1,4 +1,5 @@
 import type { Project, Task } from '../../../domain/models';
+import { formatTaskName } from '../../../domain/taskAlias';
 import { formatDuration } from '../../../domain/time';
 import { Button } from '../../../shared/ui/Button';
 import { SelectField } from '../../../shared/ui/FormField';
@@ -6,6 +7,7 @@ import { SearchSuggest } from '../../../shared/ui/SearchSuggest';
 import { taskStatusLabels } from '../taskLabels';
 import { isArchivedTask } from '../taskQueue';
 import { OriginBadge } from '../../local/OriginBadge';
+import { TaskAliasTag } from './TaskAliasTag';
 import '../task-queue.css';
 import { tx } from '../../../i18n/tx';
 
@@ -66,7 +68,7 @@ export function TaskQueue({
   const shown = inProgress.length + pending.length + hidden.length;
   const suggestions = allMatches.map((task) => ({
     id: task.id,
-    title: task.titulo,
+    title: formatTaskName(task),
     detail: [
       projectById.get(task.proyecto_id)?.nombre ?? 'Proyecto',
       isArchivedTask(task, projects) ? 'Archivada' : taskStatusLabels[task.estado],
@@ -89,6 +91,7 @@ export function TaskQueue({
         >
           <span className={`task-queue__dot task-queue__dot--${task.estado}`} aria-hidden="true" />
           <span className="task-queue__main">
+            <TaskAliasTag alias={task.alias} block />
             <strong title={task.titulo}>{task.titulo}</strong>
             <span className="dim">
               {projectById.get(task.proyecto_id)?.nombre ?? tx('Proyecto')}
@@ -121,7 +124,7 @@ export function TaskQueue({
           label={tx('Buscar tarea')}
           value={query}
           onChange={onQuery}
-          placeholder={tx('Título, proyecto o ID de Odoo…')}
+          placeholder={tx('Título, alias, proyecto o ID de Odoo…')}
           hint={tx('Incluye tareas finalizadas y archivadas.')}
           suggestions={suggestions}
           emptyText={tx('Ninguna tarea coincide.')}

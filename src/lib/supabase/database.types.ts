@@ -547,6 +547,7 @@ export type Database = {
           codigo_cuenta_analitica?: string | null;
           proyecto_id: string;
           titulo: string;
+          alias?: string | null;
           usuario_id: string;
           version: number;
           notas_temporales?: Json;
@@ -566,6 +567,7 @@ export type Database = {
           codigo_cuenta_analitica?: string | null;
           proyecto_id: string;
           titulo: string;
+          alias?: string | null;
           usuario_id: string;
           version?: number;
         };
@@ -584,6 +586,7 @@ export type Database = {
           codigo_cuenta_analitica?: string | null;
           proyecto_id?: string;
           titulo?: string;
+          alias?: string | null;
           usuario_id?: string;
           version?: number;
         };

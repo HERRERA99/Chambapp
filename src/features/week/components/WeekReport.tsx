@@ -6,6 +6,7 @@ import { OdooLink } from '../../tasks/components/OdooLink';
 import type { CalendarDay, WeekBlock } from '../week.model';
 import { tx } from '../../../i18n/tx';
 import { TaskAnalyticAccount } from '../../tasks/components/TaskAnalyticAccount';
+import { TaskAliasTag } from '../../tasks/components/TaskAliasTag';
 
 export function WeekReport({
   days,
@@ -57,6 +58,7 @@ export function WeekReport({
               <td>
                 {project?.nombre}
                 <br />
+                <TaskAliasTag alias={task?.alias} />
                 {task?.titulo}
                 <br />
                 <TaskAnalyticAccount task={task} />

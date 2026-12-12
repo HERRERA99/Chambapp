@@ -465,3 +465,58 @@ test('another account cannot run commands on this snapshot', () => {
   w.snapshot = emptySnapshot('00000000-0000-4000-8000-000000000999');
   rejects(w, 'crear_proyecto', { nombre: 'A' }, 'SESION_REQUERIDA');
 });
+
+test('tasks support personal aliases: create, preserve on edit, update, clear and validate', () => {
+  const { w, project } = setup();
+  const created = run(w, 'crear_tarea', {
+    proyecto_id: project.id,
+    titulo: '[T443212] Revisión OAuth2',
+    alias: 'lo del login',
+  });
+  assert.equal(created.alias, 'lo del login');
+
+  // Unrelated edit preserves alias.
+  const renamed = run(w, 'editar_tarea', {
+    id: created.id,
+    version: created.version,
+    titulo: '[T443212] Revisión OAuth2 v2',
+  });
+  assert.equal(renamed.alias, 'lo del login');
+
+  // Changing Odoo link preserves personal alias.
+  const relinked = run(w, 'editar_tarea', {
+    id: created.id,
+    version: renamed.version,
+    odoo_id: 'T999',
+  });
+  assert.equal(relinked.alias, 'lo del login');
+
+  // Update and clear alias.
+  const updated = run(w, 'editar_tarea', {
+    id: created.id,
+    version: relinked.version,
+    alias: 'login corporativo',
+  });
+  assert.equal(updated.alias, 'login corporativo');
+
+  const cleared = run(w, 'editar_tarea', {
+    id: created.id,
+    version: updated.version,
+    alias: null,
+  });
+  assert.equal(cleared.alias, null);
+
+  // Reject blank or overlong aliases.
+  rejects(
+    w,
+    'editar_tarea',
+    { id: created.id, version: cleared.version, alias: '   ' },
+    'tareas_alias_formato',
+  );
+  rejects(
+    w,
+    'crear_tarea',
+    { proyecto_id: project.id, titulo: 'X', alias: 'a'.repeat(121) },
+    'tareas_alias_formato',
+  );
+});

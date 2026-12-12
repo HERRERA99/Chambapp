@@ -58,6 +58,29 @@ test('search finds hidden tasks too (title, Odoo ID, project) and respects the p
   assert.deepEqual(ids(archivedProject.hidden), ['archproj']);
 });
 
+test('search finds active and hidden tasks by their personal alias without accents', () => {
+  const aliasedTasks = [
+    task('a1', 'en_curso', '15', {
+      titulo: '[T443212] Revisión OAuth2',
+      alias: 'lo del login rápido',
+    }),
+    task('a2', 'completada', '20', {
+      titulo: 'Incidencia 99',
+      alias: 'facturación vieja',
+    }),
+  ];
+  assert.deepEqual(
+    ids(
+      taskQueue({ tasks: aliasedTasks, projects, query: 'LOGIN RAPIDO', projectId: null }).active,
+    ),
+    ['a1'],
+  );
+  assert.deepEqual(
+    ids(taskQueue({ tasks: aliasedTasks, projects, query: 'facturacion', projectId: null }).hidden),
+    ['a2'],
+  );
+});
+
 test('paginates with clamped page numbers', () => {
   const list = Array.from({ length: 32 }, (_, index) => index);
   assert.deepEqual(paginate(list, 1, 15), {

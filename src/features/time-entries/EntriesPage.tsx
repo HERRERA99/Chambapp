@@ -20,6 +20,7 @@ import { EntriesTable } from './components/EntriesTable';
 import { SplitEntryModal } from './components/SplitEntryModal';
 import { useExtension } from '../extension/useExtension';
 import { entryTotals } from './entryTotals';
+import { normalizeNoteSearch } from '../notes/notes.model';
 import { tx } from '../../i18n/tx';
 
 type StatusFilter = 'all' | 'live' | 'finished';
@@ -74,9 +75,9 @@ export default function EntriesPage() {
         (odooStatus === 'all' || (odooStatus === 'imputed') === entry.imputado_en_odoo) &&
         (!from || entry.fecha >= from) &&
         (!to || entry.fecha <= to) &&
-        `${projectById.get(entry.proyecto_id)?.nombre ?? ''} ${taskById.get(entry.tarea_id)?.titulo ?? ''} ${taskById.get(entry.tarea_id)?.odoo_id ?? ''} ${entry.descripcion ?? ''}`
-          .toLocaleLowerCase('es')
-          .includes(query.toLocaleLowerCase('es')),
+        normalizeNoteSearch(
+          `${projectById.get(entry.proyecto_id)?.nombre ?? ''} ${taskById.get(entry.tarea_id)?.titulo ?? ''} ${taskById.get(entry.tarea_id)?.alias ?? ''} ${taskById.get(entry.tarea_id)?.odoo_id ?? ''} ${entry.descripcion ?? ''}`,
+        ).includes(normalizeNoteSearch(query)),
     )
     .sort((a, b) => b.inicio_en.localeCompare(a.inicio_en));
   const totals = entryTotals(visible);
@@ -284,7 +285,7 @@ export default function EntriesPage() {
         <div className="form-grid">
           <InputField
             label={tx('Buscar en partes')}
-            placeholder={tx('Buscar tarea, ID de Odoo, proyecto o nota…')}
+            placeholder={tx('Buscar tarea, alias, ID de Odoo, proyecto o nota…')}
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);

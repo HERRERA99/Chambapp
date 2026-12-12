@@ -3,6 +3,7 @@
 // edited and whether it overlaps another entry. Pure: no React, no network.
 import { DateTime } from 'luxon';
 import type { Attendance, Project, Task, TimeEntry } from './models.ts';
+import { formatTaskName } from './taskAlias.ts';
 
 export type DayInterval = {
   id: string;
@@ -48,7 +49,7 @@ export type DayContext = {
 type Data = {
   entries: readonly TimeEntry[];
   fichajes: readonly Attendance[];
-  tasks: readonly Pick<Task, 'id' | 'titulo' | 'proyecto_id'>[];
+  tasks: readonly Pick<Task, 'id' | 'titulo' | 'alias' | 'proyecto_id'>[];
   projects: readonly Pick<Project, 'id' | 'nombre'>[];
 };
 
@@ -137,7 +138,7 @@ export function dayContext(
       return {
         ...base,
         taskId: row.tarea_id,
-        task: task?.titulo ?? 'Tarea no disponible',
+        task: formatTaskName(task, 'Tarea no disponible'),
         project: (task && projects.get(task.proyecto_id)?.nombre) ?? '',
         description: row.descripcion ?? null,
         overlapsDraft,

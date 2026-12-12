@@ -423,7 +423,7 @@ export function useTimesheetOdoo(
           key={describe.key}
           open
           title={tx('Descripción del parte en Odoo')}
-          detail={`${describe.group.title} · ${describe.request.fecha} · ${describe.request.horasFormato}`}
+          detail={`${describe.group.alias ? `${describe.group.alias} · ` : ''}${describe.group.title} · ${describe.request.fecha} · ${describe.request.horasFormato}`}
           choices={describe.choices}
           fallback={describe.request.descripcion}
           onClose={() => setDescribe(null)}

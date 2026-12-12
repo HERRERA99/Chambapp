@@ -290,6 +290,7 @@ export async function moveProjectToCloud(userId: string, projectId: string) {
         id: row.id,
         proyecto_id: row.proyecto_id,
         titulo: row.titulo,
+        ...(row.alias ? { alias: row.alias } : {}),
         descripcion: row.descripcion,
         estado: row.estado,
         estimacion_minutos: row.estimacion_minutos,
