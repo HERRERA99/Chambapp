@@ -8,10 +8,22 @@ import type { WeekOdooSendRow } from '../timesheet.model';
 import { tx } from '../../../i18n/tx';
 import { currentLocale } from '../../../i18n';
 import { TaskAnalyticAccount } from '../../tasks/components/TaskAnalyticAccount';
+import { OdooSendProgress } from './OdooSendProgress';
+import type { OdooSendProgressItem } from './OdooSendProgress';
+import type { OdooSendSummary } from '../odooSendProgress';
 
 export type WeekOdooSendSelection = {
   row: WeekOdooSendRow;
   descripcion: string;
+};
+
+/** Live state of the send once confirmed: the dialog then shows it instead of the review. */
+export type WeekOdooSendProgress = {
+  items: OdooSendProgressItem[];
+  summary: OdooSendSummary;
+  handingOver: boolean;
+  onRetry: (key: string) => void;
+  onRetryAll: () => void;
 };
 
 function shortDay(date: string) {
@@ -28,18 +40,20 @@ function descriptionProblem(text: string): string | null {
 
 /**
  * Reviews every pending group of the visible week before handing the selected
- * lines one by one to the browser extension.
+ * lines one by one to the browser extension, then follows each line live.
  */
 export function WeekOdooSendDialog({
   open,
   weekLabel,
   rows,
+  progress = null,
   onClose,
   onConfirm,
 }: {
   open: boolean;
   weekLabel: string;
   rows: readonly WeekOdooSendRow[];
+  progress?: WeekOdooSendProgress | null;
   onClose: () => void;
   onConfirm: (items: WeekOdooSendSelection[]) => Promise<void>;
 }) {
@@ -99,6 +113,31 @@ export function WeekOdooSendDialog({
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (progress) {
+    const finished = progress.summary.finished && !progress.handingOver;
+    return (
+      <Modal
+        open={open}
+        onClose={() => {
+          if (!progress.handingOver) onClose();
+        }}
+        title={finished ? tx('Envío a Odoo terminado') : tx('Enviando a Odoo')}
+        description={weekLabel}
+        size="wide"
+        className="week-odoo-dialog"
+      >
+        <OdooSendProgress
+          items={progress.items}
+          summary={progress.summary}
+          handingOver={progress.handingOver}
+          onRetry={progress.onRetry}
+          onRetryAll={progress.onRetryAll}
+          onClose={onClose}
+        />
+      </Modal>
+    );
   }
 
   return (
