@@ -5,7 +5,8 @@ export type PendingOperation = {
   action: 'iniciar' | 'detener';
   payload: Record<string, Json | undefined>;
   after: 'start' | 'stop' | 'pause';
-  taskId: string;
+  /** Null for a timer without task (assigned later). */
+  taskId: string | null;
 };
 
 export const trackerStorageKey = (userId: string) => `chambapp:tracker:v1:${userId}`;
@@ -20,11 +21,11 @@ export function isPendingOperation(value: unknown): value is PendingOperation {
     Array.isArray(op.payload) ||
     typeof op.payload.operacion_id !== 'string' ||
     !uuid.test(op.payload.operacion_id) ||
-    typeof op.taskId !== 'string' ||
-    !uuid.test(op.taskId)
+    (op.taskId !== null && (typeof op.taskId !== 'string' || !uuid.test(op.taskId)))
   )
     return false;
-  if (op.action === 'iniciar') return op.after === 'start' && op.payload.tarea_id === op.taskId;
+  if (op.action === 'iniciar')
+    return op.after === 'start' && (op.payload.tarea_id ?? null) === op.taskId;
   return (
     op.action === 'detener' &&
     (op.after === 'stop' || op.after === 'pause') &&
@@ -72,5 +73,29 @@ export function savePaused(userId: string, taskId: string | null) {
     else localStorage.removeItem(`${trackerStorageKey(userId)}:paused`);
   } catch {
     /* This optional resume shortcut doesn't affect the stored time. */
+  }
+}
+
+/**
+ * Task to go back to after an interruption («Me interrumpen»). Kept apart from the
+ * pending operation: it only offers «Volver a …» and never changes stored time.
+ */
+export const interruptedStorageKey = (userId: string) => `${trackerStorageKey(userId)}:interrupted`;
+
+export function readInterrupted(userId: string | null) {
+  try {
+    const taskId = userId ? localStorage.getItem(interruptedStorageKey(userId)) : null;
+    return taskId && uuid.test(taskId) ? taskId : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveInterrupted(userId: string, taskId: string | null) {
+  try {
+    if (taskId) localStorage.setItem(interruptedStorageKey(userId), taskId);
+    else localStorage.removeItem(interruptedStorageKey(userId));
+  } catch {
+    /* Without storage the shortcut is lost on reload; the entries are already saved. */
   }
 }

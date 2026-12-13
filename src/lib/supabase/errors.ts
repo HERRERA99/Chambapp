@@ -27,6 +27,10 @@ const messages: Record<string, string> = {
   PARTE_YA_IMPUTADO:
     'Alguno de los partes ya está imputado. Actualiza los datos y vuelve a seleccionar.',
   PARTE_EN_CURSO: 'Detén el parte en curso antes de imputarlo.',
+  PARTE_SIN_TAREA:
+    'Un parte sin tarea no se puede imputar en Odoo. Asígnale una tarea antes de marcarlo o enviarlo.',
+  partes_sin_tarea_descripcion:
+    'Describe en qué has trabajado: un parte sin tarea necesita descripción.',
   PARTES_DE_DISTINTO_GRUPO:
     'Solo se pueden imputar juntos partes de la misma tarea y el mismo día.',
   PARTE_NO_DISPONIBLE: 'El parte ya no está disponible. Actualiza los datos.',
@@ -59,6 +63,7 @@ const messages: Record<string, string> = {
   tareas_odoo_id_formato: 'El ID de Odoo debe ser T seguido de números, por ejemplo T443212.',
   tareas_odoo_url_formato:
     'El enlace de Odoo debe ser una dirección válida con http:// o https://.',
+  tareas_alias_formato: 'El alias de la tarea no puede estar vacío ni superar los 120 caracteres.',
   PARTES_SOLAPADOS:
     'Este intervalo se solapa con otro parte. Revisa la hora exacta de inicio y fin.',
   DATOS_LOCALES_BLOQUEADOS:

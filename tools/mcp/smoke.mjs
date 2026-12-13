@@ -138,6 +138,23 @@ await call('editar_parte', { parte_id: ids[0], descripcion: 'editado' });
 await call('eliminar_parte', { parte_id: ids[0] });
 ok('editar_parte y eliminar_parte');
 
+// An entry without task: registered first, assigned later, never marked in Odoo before.
+await call('crear_parte', { fecha: yesterday, inicio: '17:00', fin: '17:30' }, { fails: true });
+const loose = await call('crear_parte', {
+  fecha: yesterday,
+  inicio: '17:00',
+  fin: '17:30',
+  descripcion: `Sin tarea ${stamp}`,
+});
+assert.equal(loose.sin_tarea, true);
+const looseParts = (await call('buscar_partes', { sin_tarea: true, fecha: yesterday })).partes;
+assert.equal(looseParts.length, 1);
+await call('marcar_imputado_odoo', { parte_ids: [looseParts[0].id] }, { fails: true });
+const assigned = await call('asignar_tarea', { tarea: task.id, parte_ids: [looseParts[0].id] });
+assert.equal(assigned.asignados, 1);
+assert.equal((await call('buscar_partes', { sin_tarea: true, fecha: yesterday })).partes.length, 0);
+ok('partes sin tarea: crear_parte, buscar_partes y asignar_tarea');
+
 // Timer.
 const running = await call('iniciar_cronometro', { tarea: other.titulo });
 assert.equal(running.iniciado, true);
@@ -177,11 +194,14 @@ ok('editar_tarea y editar_proyecto');
 const squared = await call('cuadrar_dia', { fecha: yesterday });
 assert.equal(squared.fecha, yesterday);
 assert.ok(Array.isArray(squared.huecos));
+const reviewed = await call('revisar_semana', { fecha: yesterday });
+assert.equal(typeof reviewed.lista_para_cerrar, 'boolean');
+assert.ok(Array.isArray(reviewed.avisos));
 const sending = await call('preparar_envio_semana', { fecha: yesterday });
 assert.ok(Array.isArray(sending.dias) && Array.isArray(sending.tareas_sin_tarea_odoo));
 const standup = await call('resumen_para_standup');
 assert.equal(typeof standup.texto, 'string');
-ok('cuadrar_dia, preparar_envio_semana y resumen_para_standup');
+ok('cuadrar_dia, revisar_semana, preparar_envio_semana y resumen_para_standup');
 
 // Clean up.
 for (const item of dayView.descansos) await call('eliminar_descanso', { descanso_id: item.id });

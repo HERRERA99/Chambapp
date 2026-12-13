@@ -1,11 +1,12 @@
 import type { TimeEntry, WorkspaceData } from '../../../domain/models';
 import { formatClock, roundDuration } from '../../../domain/time';
+import { formatTaskName } from '../../../domain/taskAlias';
 import { Modal } from '../../../shared/ui/Modal';
 import { Button } from '../../../shared/ui/Button';
 import { InputField, SelectField } from '../../../shared/ui/FormField';
 import { Notice } from '../../../shared/ui/Panel';
 import { useWorkspace } from '../../workspace/useWorkspace';
-import { useEntryEditor } from './useEntryEditor';
+import { NO_TASK, useEntryEditor } from './useEntryEditor';
 import { OdooLink } from '../../tasks/components/OdooLink';
 import { localDateTimeToIso } from '../../../domain/time';
 import { DayContextPanel, DayContextToggle } from '../../day-context/DayContextPanel';
@@ -109,9 +110,7 @@ function EntryEditor({
             required
             disabled={editor.pending}
           >
-            <option value="" disabled>
-              {tx('Selecciona un proyecto')}
-            </option>
+            <option value={NO_TASK}>{tx('Sin tarea (la asignas después)')}</option>
             {projects.map((project) => (
               <option key={project.id} value={project.id}>
                 {project.nombre}
@@ -120,28 +119,40 @@ function EntryEditor({
               </option>
             ))}
           </SelectField>
-          <SelectField
-            label={tx('Tarea')}
-            value={editor.selectedTask}
-            onChange={(event) => editor.setSelectedTask(event.target.value)}
-            required
-            disabled={editor.pending}
-          >
-            <option value="" disabled>
-              {tx('Selecciona una tarea')}
-            </option>
-            {editor.availableTasks
-              .filter((task) => task.proyecto_id === editor.projectId)
-              .map((task) => (
-                <option key={task.id} value={task.id}>
-                  {task.titulo}
-                  {task.odoo_id ? ` · ${task.odoo_id}` : ''}
-                  {task.archivado_en ? tx(' (archivada)') : ''}
-                  {task.origen === 'local' ? tx(' · Local') : ''}
+          {editor.withoutTask ? (
+            <p className="field__hint">
+              {tx(
+                'Se guarda sin tarea y no se enviará a Odoo hasta que le asignes una. Describe en qué has trabajado.',
+              )}
+            </p>
+          ) : (
+            <>
+              <SelectField
+                label={tx('Tarea')}
+                value={editor.selectedTask}
+                onChange={(event) => editor.setSelectedTask(event.target.value)}
+                required
+                disabled={editor.pending}
+              >
+                <option value="" disabled>
+                  {tx('Selecciona una tarea')}
                 </option>
-              ))}
-          </SelectField>
-          <OdooLink task={editor.availableTasks.find((task) => task.id === editor.selectedTask)} />
+                {editor.availableTasks
+                  .filter((task) => task.proyecto_id === editor.projectId)
+                  .map((task) => (
+                    <option key={task.id} value={task.id}>
+                      {formatTaskName(task)}
+                      {task.odoo_id ? ` · ${task.odoo_id}` : ''}
+                      {task.archivado_en ? tx(' (archivada)') : ''}
+                      {task.origen === 'local' ? tx(' · Local') : ''}
+                    </option>
+                  ))}
+              </SelectField>
+              <OdooLink
+                task={editor.availableTasks.find((task) => task.id === editor.selectedTask)}
+              />
+            </>
+          )}
           <div className="form-grid">
             <InputField
               label={tx('Fecha de inicio')}
@@ -183,22 +194,25 @@ function EntryEditor({
             value={editor.description}
             onChange={(event) => editor.setDescription(event.target.value)}
             placeholder={tx('¿En qué has trabajado?')}
+            required={editor.withoutTask}
             disabled={editor.pending}
           />
-          <div className="field">
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                checked={editor.imputedInOdoo}
-                onChange={(event) => editor.setImputedInOdoo(event.target.checked)}
-                disabled={editor.pending}
-              />
-              {tx('Ya imputado en Odoo')}
-            </label>
-            <span className="field__hint">
-              {tx('Marca este parte cuando hayas registrado sus horas en Odoo.')}
-            </span>
-          </div>
+          {editor.withoutTask ? null : (
+            <div className="field">
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={editor.imputedInOdoo}
+                  onChange={(event) => editor.setImputedInOdoo(event.target.checked)}
+                  disabled={editor.pending}
+                />
+                {tx('Ya imputado en Odoo')}
+              </label>
+              <span className="field__hint">
+                {tx('Marca este parte cuando hayas registrado sus horas en Odoo.')}
+              </span>
+            </div>
+          )}
           <Notice
             title={
               editor.interval
@@ -270,7 +284,7 @@ function EntryEditor({
               {editor.error}
             </p>
           ) : null}
-          {!editor.availableTasks.length ? (
+          {!editor.availableTasks.length && !editor.withoutTask ? (
             <p className="muted">
               {tx('Crea un proyecto y una tarea activos para registrar horas.')}
             </p>
@@ -284,7 +298,7 @@ function EntryEditor({
               variant="primary"
               disabled={
                 editor.pending ||
-                !editor.selectedTask ||
+                (!editor.withoutTask && !editor.selectedTask) ||
                 (!!editor.targetZone && !editor.acceptZone)
               }
             >

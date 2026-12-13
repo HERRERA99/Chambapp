@@ -366,7 +366,7 @@ export type Database = {
           intervalo_redondeo_minutos: number;
           jornada_id: string;
           modo_redondeo: string;
-          tarea_id: string;
+          tarea_id: string | null;
           usuario_id: string;
           version: number;
         };
@@ -383,7 +383,7 @@ export type Database = {
           intervalo_redondeo_minutos: number;
           jornada_id: string;
           modo_redondeo?: string;
-          tarea_id: string;
+          tarea_id?: string | null;
           usuario_id: string;
           version?: number;
         };
@@ -400,7 +400,7 @@ export type Database = {
           intervalo_redondeo_minutos?: number;
           jornada_id?: string;
           modo_redondeo?: string;
-          tarea_id?: string;
+          tarea_id?: string | null;
           usuario_id?: string;
           version?: number;
         };
@@ -543,8 +543,11 @@ export type Database = {
           id: string;
           odoo_id: string | null;
           odoo_url: string | null;
+          cuenta_analitica?: string | null;
+          codigo_cuenta_analitica?: string | null;
           proyecto_id: string;
           titulo: string;
+          alias?: string | null;
           usuario_id: string;
           version: number;
           notas_temporales?: Json;
@@ -562,8 +565,11 @@ export type Database = {
           id?: string;
           odoo_id?: string | null;
           odoo_url?: string | null;
+          cuenta_analitica?: string | null;
+          codigo_cuenta_analitica?: string | null;
           proyecto_id: string;
           titulo: string;
+          alias?: string | null;
           usuario_id: string;
           version?: number;
         };
@@ -578,8 +584,11 @@ export type Database = {
           id?: string;
           odoo_id?: string | null;
           odoo_url?: string | null;
+          cuenta_analitica?: string | null;
+          codigo_cuenta_analitica?: string | null;
           proyecto_id?: string;
           titulo?: string;
+          alias?: string | null;
           usuario_id?: string;
           version?: number;
         };

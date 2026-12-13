@@ -11,7 +11,8 @@ import type {
 } from '../../domain/models';
 import { validDateRange } from '../../domain/calendar.ts';
 import type { Database } from './database.types';
-import { isOdooId, isOdooUrl } from '../../domain/odoo.ts';
+import { isOdooId, isOdooUrl, validAnalyticAccount } from '../../domain/odoo.ts';
+import { isValidTaskAlias } from '../../domain/taskAlias.ts';
 import { isTaskNoteList } from '../../domain/taskNotes.ts';
 import { isAssigneeList, isOwner } from '../../domain/taskOwner.ts';
 
@@ -111,9 +112,13 @@ export function assertTask(row: Tables['tareas']['Row']): asserts row is Task {
   }
   if (
     (row.odoo_id !== null && !isOdooId(row.odoo_id)) ||
+    !validAnalyticAccount(row.cuenta_analitica, row.codigo_cuenta_analitica) ||
     (row.odoo_url !== null && !isOdooUrl(row.odoo_url))
   ) {
     throw new Error('La tarea contiene datos de Odoo no válidos.');
+  }
+  if (!isValidTaskAlias(row.alias)) {
+    throw new Error('La tarea contiene un alias no válido.');
   }
   if (row.notas_temporales != null && !isTaskNoteList(row.notas_temporales))
     throw new Error('La tarea contiene notas temporales no válidas.');

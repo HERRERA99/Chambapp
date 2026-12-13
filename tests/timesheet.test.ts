@@ -11,6 +11,8 @@ import {
   groupRounding,
   planWeekOdooSend,
   reconcileSelection,
+  WITHOUT_TASK,
+  WITHOUT_TASK_REASON,
 } from '../src/features/timesheet/timesheet.model.ts';
 
 const monday = '2026-10-19';
@@ -66,6 +68,21 @@ test('formats ranges in the entry zone, with real calendar-day offsets', () => {
       }),
     ),
     '18:00–22:00',
+  );
+});
+
+test('timesheet groups use the task account even for existing entries in the same project', () => {
+  const account = { cuenta_analitica: 'Interna', codigo_cuenta_analitica: 'INT' };
+  const week = buildTimesheetWeek({
+    monday,
+    tasks: [task('a', { proyecto_id: 'p', ...account }), task('b', { proyecto_id: 'p' })],
+    entries: [entry('x', {}), entry('y', { tarea_id: 'b' })],
+  });
+  const groups = week.days[0]!.groups;
+  assert.deepEqual(groups.find((group) => group.taskId === 'a')?.analyticAccount, account);
+  assert.equal(
+    groups.find((group) => group.taskId === 'b')?.analyticAccount.cuenta_analitica,
+    null,
   );
 });
 
@@ -655,4 +672,81 @@ test('planWeekOdooSend orders by day then group, skips non-pending groups, and s
   assert.equal(partial.request?.horasFormato, '00:30');
   assert.deepEqual(partial.choices, ['Pendiente A']);
   assert.equal(partial.needsDescription, false);
+});
+
+test('entries without task form their own group and are skipped by the Odoo send, with the reason', () => {
+  const owner = '00000000-0000-4000-8000-000000000001';
+  const tasks = [
+    task('a', { version: 1, odoo_url: 'https://empresa.odoo.com/odoo/project/1/tasks/1' }),
+  ];
+  const week = buildTimesheetWeek({
+    monday,
+    tasks,
+    entries: [
+      at('a1', 0, 30, { descripcion: 'Con tarea' }),
+      at('l1', 60, 20, { tarea_id: null, proyecto_id: null, descripcion: 'Reunión' }),
+      at('l2', 90, 10, { tarea_id: null, proyecto_id: null, descripcion: 'Correo' }),
+    ],
+  });
+  const groups = week.days[0]!.groups;
+  const loose = groups.find((group) => group.taskId === null)!;
+  assert.equal(loose.title, WITHOUT_TASK);
+  assert.deepEqual(
+    loose.entries.map((item) => item.id),
+    ['l1', 'l2'],
+  );
+  assert.equal(loose.status, 'pending');
+  // They still count in the day: 30 + 30 (20 + 10 rounded once) minutes.
+  assert.equal(week.days[0]!.loggedSeconds, minutes(60));
+  assert.deepEqual(
+    buildOdooRequest({
+      group: loose,
+      entries: loose.pending,
+      task: undefined,
+      userId: owner,
+      requestId: 'x',
+    }),
+    { problem: WITHOUT_TASK_REASON },
+  );
+
+  let seq = 0;
+  const rows = planWeekOdooSend({
+    days: week.days,
+    tasks,
+    userId: owner,
+    locked: lockedIds([]),
+    nextId: () => `00000000-0000-4000-8000-${String(++seq).padStart(12, '0')}`,
+  });
+  const byTask = new Map(rows.map((row) => [row.group.taskId, row]));
+  assert.equal(byTask.get('a')!.exclusionReason, null);
+  assert.equal(byTask.get(null)!.request, null);
+  assert.equal(byTask.get(null)!.exclusionReason, WITHOUT_TASK_REASON);
+});
+
+test('personal task alias is exposed on timesheet groups but never sent to Odoo', () => {
+  const owner = '00000000-0000-4000-8000-000000000001';
+  const aliased = task('a', {
+    titulo: '[T443212] Revisión OAuth2',
+    alias: 'lo del login',
+    odoo_url: 'https://empresa.odoo.com/odoo/project/1/tasks/9',
+  });
+  const e = entry('e1', {
+    tarea_id: 'a',
+    duracion_real_segundos: 30 * 60,
+    descripcion: null,
+  });
+  const week = buildTimesheetWeek({ monday, tasks: [aliased], entries: [e] });
+  const group = week.days[0]!.groups[0]!;
+  assert.equal(group.alias, 'lo del login');
+  assert.equal(group.title, '[T443212] Revisión OAuth2');
+
+  const built = buildOdooRequest({
+    group,
+    entries: [e],
+    task: aliased,
+    userId: owner,
+    requestId: '00000000-0000-4000-8000-000000000002',
+  });
+  assert.ok('request' in built);
+  assert.equal(built.request.descripcion, '[T443212] Revisión OAuth2');
 });

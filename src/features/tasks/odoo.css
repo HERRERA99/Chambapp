@@ -1,3 +1,12 @@
+.task-analytic-account {
+  display: block;
+  flex-basis: 100%;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 .odoo-reference {
   display: inline-flex;
   align-items: center;

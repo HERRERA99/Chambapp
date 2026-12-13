@@ -33,6 +33,8 @@ Se activa con **Ajustes → Datos → En este navegador** (o en la configuració
 
 `executeCommand` (en `workspace.repository.ts`) envía los comandos de proyectos, tareas y partes al enrutador; el resto va a Supabase como siempre. `loadWorkspace` combina los datos de la nube con los locales y marca cada registro con `origen`.
 
+Un parte sin tarea no tiene proyecto que seguir: se crea donde se crean los proyectos nuevos («En la nube» o «En este navegador»), o en el almacén del parte del que procede al dividirlo. Solo puede recibir tareas de su mismo almacén (`MOVER_ENTRE_ALMACENES` en otro caso), no se mueve al mover un proyecto y entra en las copias de seguridad; al importar se exige su descripción y que no esté imputado.
+
 Los partes locales no crean jornadas en la nube: guardan su `fecha` y zona, y usan el id de la jornada de la nube de ese día si ya existe, o un id local estable.
 
 ## Supabase (migración `20261107000000_local_storage_links.sql`)
@@ -41,6 +43,8 @@ Los partes locales no crean jornadas en la nube: guardan su `fecha` y zona, y us
 - `chambapp_traspasos`: `importar_proyecto` (local → nube, mismos ids, idempotente por `traspaso_id`) y `purgar_proyecto` (borrado físico al pasar a local).
 
 ## Extensión
+
+Cada tarea guarda la última cuenta conocida del proyecto de Odoo en `cuenta_analitica` y `codigo_cuenta_analitica`, y puede tener un `alias` personal (hasta 120 caracteres, nunca enviado a Odoo). Estos campos son opcionales en las copias anteriores y se conservan al mover proyectos entre el navegador y la nube. Los partes consultan la cuenta de su tarea, también los de fechas pasadas. Un mismo proyecto de Chambapp puede reunir tareas de distintos proyectos de Odoo. La operación `cuenta-tarea-odoo` actualiza solo estos datos en una tarea local y comprueba su versión.
 
 La extensión no puede leer el IndexedDB de la app: para importar una tarea de Odoo a un proyecto local, o enviar y marcar partes locales, pregunta a una pestaña abierta de Chambapp de la misma cuenta con los datos desbloqueados (`local-request` / `local-reply`). Sin esa pestaña avisa y no toca Odoo; si Odoo ya guardó la línea, el envío queda «enviado sin marcar» con el botón «Marcar» de siempre.
 

@@ -3,6 +3,7 @@
 // edited and whether it overlaps another entry. Pure: no React, no network.
 import { DateTime } from 'luxon';
 import type { Attendance, Project, Task, TimeEntry } from './models.ts';
+import { formatTaskName } from './taskAlias.ts';
 
 export type DayInterval = {
   id: string;
@@ -17,7 +18,8 @@ export type DayInterval = {
 };
 
 export type DayEntry = DayInterval & {
-  taskId: string;
+  /** Null for an entry without task. */
+  taskId: string | null;
   task: string;
   project: string;
   description: string | null;
@@ -48,7 +50,7 @@ export type DayContext = {
 type Data = {
   entries: readonly TimeEntry[];
   fichajes: readonly Attendance[];
-  tasks: readonly Pick<Task, 'id' | 'titulo' | 'proyecto_id'>[];
+  tasks: readonly Pick<Task, 'id' | 'titulo' | 'alias' | 'proyecto_id'>[];
   projects: readonly Pick<Project, 'id' | 'nombre'>[];
 };
 
@@ -126,7 +128,7 @@ export function dayContext(
     .filter((row) => !row.eliminado_en && row.id !== options.excludeEntryId)
     .map((row): DayEntry => {
       const base = interval(row);
-      const task = tasks.get(row.tarea_id);
+      const task = row.tarea_id === null ? undefined : tasks.get(row.tarea_id);
       const start = millis(row.inicio_en);
       const end = row.fin_en ? millis(row.fin_en) : Math.max(start, now);
       // An open draft (a timer to start) overlaps anything still running after it starts.
@@ -137,7 +139,7 @@ export function dayContext(
       return {
         ...base,
         taskId: row.tarea_id,
-        task: task?.titulo ?? 'Tarea no disponible',
+        task: row.tarea_id === null ? 'Sin tarea' : formatTaskName(task, 'Tarea no disponible'),
         project: (task && projects.get(task.proyecto_id)?.nombre) ?? '',
         description: row.descripcion ?? null,
         overlapsDraft,

@@ -67,8 +67,8 @@ export function buildWeek(
     const dayBlocks = blocks.get(entry.fecha) ?? [];
     dayBlocks.push({
       entry,
-      task: tasks.get(entry.tarea_id),
-      project: projects.get(entry.proyecto_id),
+      task: entry.tarea_id === null ? undefined : tasks.get(entry.tarea_id),
+      project: entry.proyecto_id === null ? undefined : projects.get(entry.proyecto_id),
     });
     blocks.set(entry.fecha, dayBlocks);
   }

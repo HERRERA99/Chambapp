@@ -8,10 +8,16 @@ export type TrackerState = {
   pending: boolean;
   error: string | null;
   pausedTaskId: string | null;
-  start: (taskId: string, startAt?: string) => Promise<void>;
+  /** Task interrupted by «Me interrumpen», resumed by «Volver a …». */
+  interruptedTaskId: string | null;
+  /** Without task (null) the timer needs a description; the task is assigned later. */
+  start: (taskId: string | null, startAt?: string, description?: string) => Promise<void>;
   stop: () => Promise<void>;
   pause: () => Promise<void>;
   resume: () => Promise<void>;
+  /** Closes the current task as an entry and starts the timer on `taskId`. */
+  interrupt: (taskId: string, description: string | null) => Promise<void>;
+  returnFromInterruption: () => Promise<void>;
   retryPending: () => Promise<void>;
 };
 

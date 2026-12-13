@@ -48,11 +48,16 @@ export type Task = OwnedRecord & {
   origen?: DataOrigin;
   proyecto_id: string;
   titulo: string;
+  /** Personal, local alias shown next to the real title; never sent to Odoo. */
+  alias?: string | null;
   descripcion: string | null;
   estado: 'pendiente' | 'en_curso' | 'completada';
   estimacion_minutos: number | null;
   odoo_id: string | null;
   odoo_url: string | null;
+  /** Latest account of the Odoo project, independent of the local grouping. */
+  cuenta_analitica?: string | null;
+  codigo_cuenta_analitica?: string | null;
   archivado_en: string | null;
   eliminado_en: string | null;
   /** Temporary plain-text notes; absent in rows written before they existed. */
@@ -110,7 +115,8 @@ export type CredentialRow = OwnedRecord & {
 };
 
 export type TimeRecord = OwnedRecord & {
-  tarea_id: string;
+  /** Null for an entry registered before its Odoo task exists («sin tarea»). */
+  tarea_id: string | null;
   jornada_id: string;
   inicio_en: string;
   fin_en: string | null;
@@ -125,7 +131,8 @@ export type TimeRecord = OwnedRecord & {
 
 export type TimeEntry = TimeRecord & {
   origen?: DataOrigin;
-  proyecto_id: string;
+  /** Project of the entry's task; null for an entry without task. */
+  proyecto_id: string | null;
   odoo_id: string | null;
   odoo_url: string | null;
   fecha: string;

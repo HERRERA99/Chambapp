@@ -6,8 +6,10 @@ import { Modal } from '../../shared/ui/Modal';
 import { InputField, SelectField } from '../../shared/ui/FormField';
 import { SegmentedControl } from '../../shared/ui/SegmentedControl';
 import { formatTime, localDateTimeToIso } from '../../domain/time';
+import { formatTaskName } from '../../domain/taskAlias';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { useTracker } from './useTracker';
+import { startableTasks } from './startableTasks';
 
 import { DayContextPanel, DayContextToggle } from '../day-context/DayContextPanel';
 import { dayContextSummary } from '../day-context/dayContextSummary';
@@ -71,17 +73,10 @@ function StartTimerForm({
       .plus({ milliseconds: Date.now() - data!.receivedAt })
       .setZone(zone),
   );
-  const tasks = data!.tasks.filter(
-    (task) =>
-      !task.eliminado_en &&
-      !task.archivado_en &&
-      task.estado !== 'completada' &&
-      data!.projects.some(
-        (project) =>
-          project.id === task.proyecto_id && !project.archivado_en && !project.eliminado_en,
-      ),
-  );
+  const tasks = startableTasks(data!);
+  // '' starts the timer without task (it needs a description; the task is assigned later).
   const [selected, setSelected] = useState(taskId ?? tasks[0]?.id ?? '');
+  const [description, setDescription] = useState('');
   const [date, setDate] = useState(now.toISODate()!);
   const [time, setTime] = useState(now.toFormat('HH:mm:ss'));
   const [lastEnd, setLastEnd] = useState<string | null>(null);
@@ -108,9 +103,20 @@ function StartTimerForm({
     if (busy) return;
     setError('');
     try {
-      if (!selectedTask) throw new Error(tx('Selecciona una tarea activa para iniciar el parte.'));
-      if (when === 'now') await tracker.start(selected);
-      else await tracker.start(selected, lastEnd ?? localDateTimeToIso(date, time, zone));
+      if (selected && !selectedTask)
+        throw new Error(tx('Selecciona una tarea activa para iniciar el parte.'));
+      if (!selected && !description.trim())
+        throw new Error(
+          tx('Describe en qué has trabajado: un parte sin tarea necesita descripción.'),
+        );
+      const taskOrNone = selected || null;
+      if (when === 'now') await tracker.start(taskOrNone, undefined, description);
+      else
+        await tracker.start(
+          taskOrNone,
+          lastEnd ?? localDateTimeToIso(date, time, zone),
+          description,
+        );
       onClose();
     } catch (cause) {
       setError(translateError(cause));
@@ -155,22 +161,28 @@ function StartTimerForm({
           label={tx('Tarea')}
           value={selected}
           disabled={busy || !!taskId}
-          required
           onChange={(event) => setSelected(event.target.value)}
         >
+          {taskId ? null : <option value="">{tx('Sin tarea (la asignas después)')}</option>}
           {tasks.map((task) => (
             <option key={task.id} value={task.id}>
               {data!.projects.find((project) => project.id === task.proyecto_id)?.nombre} ·{' '}
-              {task.titulo}
+              {formatTaskName(task)}
               {task.origen === 'local' ? tx(' · Local') : ''}
             </option>
           ))}
         </SelectField>
-        {!tasks.length ? (
-          <p className="warning" role="status">
-            {tx('No hay tareas activas. Crea o reabre una tarea para iniciar el cronómetro.')}
-          </p>
-        ) : null}
+        {selected ? null : (
+          <InputField
+            label={tx('Descripción')}
+            value={description}
+            required
+            disabled={busy}
+            placeholder={tx('¿En qué has trabajado?')}
+            hint={tx('Sin tarea no se enviará a Odoo hasta que le asignes una.')}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+        )}
         <SegmentedControl<When>
           label={tx('Cuándo empieza')}
           value={when}
@@ -241,7 +253,11 @@ function StartTimerForm({
           <Button disabled={busy} onClick={onClose}>
             {tx('Cancelar')}
           </Button>
-          <Button type="submit" variant="primary" disabled={busy || !selectedTask}>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={busy || (selected ? !selectedTask : !description.trim())}
+          >
             {busy ? tx('Guardando…') : when === 'now' ? tx('Iniciar ahora') : tx('Iniciar parte')}
           </Button>
         </div>

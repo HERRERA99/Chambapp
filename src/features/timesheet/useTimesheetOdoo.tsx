@@ -23,8 +23,24 @@ import type {
 } from './timesheet.model';
 import { OdooDescriptionDialog } from './components/OdooDescriptionDialog';
 import { WeekOdooSendDialog } from './components/WeekOdooSendDialog';
-import type { WeekOdooSendSelection } from './components/WeekOdooSendDialog';
-import { tx } from '../../i18n/tx';
+import type { WeekOdooSendProgress, WeekOdooSendSelection } from './components/WeekOdooSendDialog';
+import { odooSendItemView, odooSendSummary, retryTargets } from './odooSendProgress';
+import type { OdooSendTrack } from './odooSendProgress';
+import { msg, tx } from '../../i18n/tx';
+
+const NOTHING_LEFT = msg('Este grupo ya no tiene partes pendientes de enviar.');
+
+/** A confirmed bulk send, followed live in the dialog until it is closed. */
+type WeekSendRun = {
+  /** Group keys in the order they were sent. */
+  order: string[];
+  selections: Record<string, WeekOdooSendSelection>;
+  tracks: Record<string, OdooSendTrack>;
+  /** The lines are still being handed to the extension. */
+  handingOver: boolean;
+  /** Keys whose retry is being handed over. */
+  retrying: string[];
+};
 
 export function useTimesheetOdoo(
   data: WorkspaceData | null,
@@ -52,6 +68,7 @@ export function useTimesheetOdoo(
   const [weekSendRows, setWeekSendRows] = useState<WeekOdooSendRow[] | null>(null);
   const [sendingWeek, setSendingWeek] = useState(false);
   const [weekBatchIds, setWeekBatchIds] = useState<string[]>([]);
+  const [weekRun, setWeekRun] = useState<WeekSendRun | null>(null);
   const locked = lockedIds(extension.queue);
   const weekPlan = planWeekOdooSend({
     days,
@@ -71,6 +88,14 @@ export function useTimesheetOdoo(
     return status === 'pending' || status === 'processing';
   }).length;
   const batchDone = weekBatchIds.length - batchInFlight;
+  /** Entries already imputed: their lines count as sent and are never retried. */
+  const imputedIds = new Set(
+    weekRun
+      ? (data?.entries ?? [])
+          .filter((entry) => entry.imputado_en_odoo || entry.imputacion_odoo_id)
+          .map((entry) => entry.id)
+      : [],
+  );
   const weekSendDisabledReason = !extension.available
     ? tx('Instala la extensión de Chambapp para enviar a Odoo.')
     : !extension.connected
@@ -208,74 +233,175 @@ export function useTimesheetOdoo(
       notify(tx('Marcando como imputados los partes de {{0}}…', { 0: group.title }));
   }
 
+  /** Changes one line of the bulk send (ignored once the dialog was closed). */
+  function patchTrack(key: string, patch: Partial<OdooSendTrack>) {
+    setWeekRun((current) => {
+      const track = current?.tracks[key];
+      if (!current || !track) return current;
+      return { ...current, tracks: { ...current.tracks, [key]: { ...track, ...patch } } };
+    });
+  }
+
+  /**
+   * Builds one line and hands it to the extension, recording what happened on its
+   * track. `group` is the freshest version of the group (a retry rebuilds from it).
+   */
+  async function handOver(selection: WeekOdooSendSelection, group: TimesheetGroup) {
+    if (!user) return null;
+    const key = selection.row.group.key;
+    const built = buildOdooRequest({
+      group,
+      entries: group.pending,
+      task: data?.tasks.find((task) => task.id === group.taskId),
+      userId: user.id,
+      requestId: crypto.randomUUID(),
+      descripcion: selection.descripcion,
+      confirmLong: selection.row.isLong,
+    });
+    if ('problem' in built) {
+      patchTrack(key, { rejection: built.problem });
+      return null;
+    }
+    // The request id is kept even if the extension does not answer: it may have queued it.
+    patchTrack(key, {
+      requestId: built.request.requestId,
+      entryIds: built.request.partes.map((part) => part.id),
+      rejection: null,
+    });
+    const result = await extension.send(built.request);
+    if (!result.ok) {
+      patchTrack(key, {
+        rejection: result.error || tx('{{0}}: no se pudo enviar a Odoo.', { 0: group.title }),
+      });
+      return null;
+    }
+    return built.request.requestId;
+  }
+
+  function followBatch(queuedIds: string[]) {
+    if (queuedIds.length === 0) return;
+    setWeekBatchIds((prev) => {
+      const stillInFlight = prev.filter((id) => {
+        const status = batchQueueById.get(id)?.status;
+        return status === 'pending' || status === 'processing';
+      });
+      return [...stillInFlight, ...queuedIds];
+    });
+  }
+
   async function sendWeek(items: WeekOdooSendSelection[]) {
     if (!user || !items.length) return;
     setActionError('');
     setSendingWeek(true);
+    const tracks: Record<string, OdooSendTrack> = {};
+    const selections: Record<string, WeekOdooSendSelection> = {};
+    for (const item of items) {
+      const key = item.row.group.key;
+      selections[key] = item;
+      tracks[key] = {
+        key,
+        entryIds: item.row.group.pending.map((entry) => entry.id),
+        requestId: null,
+        rejection: null,
+      };
+    }
+    setWeekRun({
+      order: items.map((item) => item.row.group.key),
+      selections,
+      tracks,
+      handingOver: true,
+      retrying: [],
+    });
     const queuedIds: string[] = [];
-    const errors: string[] = [];
     try {
       for (const item of items) {
-        const built = buildOdooRequest({
-          group: item.row.group,
-          entries: item.row.group.pending,
-          task: data?.tasks.find((task) => task.id === item.row.group.taskId),
-          userId: user.id,
-          requestId: crypto.randomUUID(),
-          descripcion: item.descripcion,
-          confirmLong: item.row.isLong,
-        });
-        if ('problem' in built) {
-          errors.push(`${item.row.group.title}: ${built.problem}`);
-          continue;
-        }
-        const result = await extension.send(built.request);
-        if (result.ok) {
-          queuedIds.push(built.request.requestId);
-        } else {
-          errors.push(
-            result.error || tx('{{0}}: no se pudo enviar a Odoo.', { 0: item.row.group.title }),
-          );
-        }
+        const id = await handOver(item, item.row.group);
+        if (id) queuedIds.push(id);
       }
     } finally {
       setSendingWeek(false);
+      setWeekRun((current) => (current ? { ...current, handingOver: false } : current));
     }
-    if (queuedIds.length > 0) {
-      setWeekBatchIds((prev) => {
-        const stillInFlight = prev.filter((id) => {
-          const status = batchQueueById.get(id)?.status;
-          return status === 'pending' || status === 'processing';
-        });
-        return [...stillInFlight, ...queuedIds];
-      });
-    }
-    setWeekSendRows(null);
-    if (errors.length === 0) {
-      notify(
-        queuedIds.length === 1
-          ? tx('1 línea en cola para Odoo')
-          : tx('{{0}} líneas en cola para Odoo', { 0: queuedIds.length }),
-      );
-    } else if (queuedIds.length > 0) {
-      notify(
-        errors.length === 1
-          ? tx('{{0}} en cola, 1 rechazada: {{1}}', { 0: queuedIds.length, 1: errors[0] })
-          : tx('{{0}} en cola, {{1}} rechazadas: {{2}}', {
-              0: queuedIds.length,
-              1: errors.length,
-              2: errors.join(' · '),
-            }),
-      );
-    } else {
-      const message =
-        errors.length === 1
-          ? tx('No se pudo enviar a Odoo: {{0}}', { 0: errors[0] })
-          : tx('{{0}} líneas rechazadas: {{1}}', { 0: errors.length, 1: errors.join(' · ') });
-      setActionError(message);
-      notify(message);
-    }
+    followBatch(queuedIds);
   }
+
+  /**
+   * Retries the failed lines among `keys` (every failed line when omitted). Which
+   * ones qualify is decided by `retryTargets`, never by the caller: a line already
+   * in Odoo, in flight or pending review is never handed over again.
+   */
+  async function retryWeek(keys?: string[]) {
+    if (!weekRun || weekRun.handingOver || !user) return;
+    const targets = retryTargets(
+      Object.values(weekRun.tracks),
+      extension.queue,
+      imputedIds,
+      keys,
+    ).filter((target) => !weekRun.retrying.includes(target.key));
+    if (!targets.length) return;
+    const retryingKeys = targets.map((target) => target.key);
+    setWeekRun((current) =>
+      current ? { ...current, retrying: [...current.retrying, ...retryingKeys] } : current,
+    );
+    const queuedIds: string[] = [];
+    try {
+      for (const target of targets) {
+        if (target.retry.kind === 'queue') {
+          const result = await extension.act(target.retry.requestId, 'retry');
+          if (result.ok) queuedIds.push(target.retry.requestId);
+          else notify(result.error);
+          continue;
+        }
+        const selection = weekRun.selections[target.key];
+        if (!selection) continue;
+        // Rebuild from the current week: entries edited since then go with their new version.
+        const fresh = weekPlan.find((row) => row.group.key === target.key);
+        if (!fresh || fresh.exclusionReason !== null || fresh.request === null) {
+          patchTrack(target.key, {
+            rejection: fresh?.exclusionReason ?? NOTHING_LEFT,
+          });
+          continue;
+        }
+        const id = await handOver(selection, fresh.group);
+        if (id) queuedIds.push(id);
+      }
+    } finally {
+      setWeekRun((current) =>
+        current
+          ? {
+              ...current,
+              retrying: current.retrying.filter((key) => !retryingKeys.includes(key)),
+            }
+          : current,
+      );
+    }
+    followBatch(queuedIds);
+  }
+
+  const progressItems =
+    weekRun && weekSendRows
+      ? weekRun.order.flatMap((key) => {
+          const track = weekRun.tracks[key];
+          const selection = weekRun.selections[key];
+          if (!track || !selection) return [];
+          return [
+            {
+              row: selection.row,
+              view: odooSendItemView(track, extension.queue, imputedIds),
+              retrying: weekRun.retrying.includes(key),
+            },
+          ];
+        })
+      : [];
+  const weekProgress: WeekOdooSendProgress | null = weekRun
+    ? {
+        items: progressItems,
+        summary: odooSendSummary(progressItems.map((item) => item.view)),
+        handingOver: weekRun.handingOver,
+        onRetry: (key) => void retryWeek([key]),
+        onRetryAll: () => void retryWeek(),
+      }
+    : null;
 
   const dialogs = (
     <>
@@ -284,7 +410,11 @@ export function useTimesheetOdoo(
           open
           weekLabel={weekLabel}
           rows={weekSendRows}
-          onClose={() => setWeekSendRows(null)}
+          progress={weekProgress}
+          onClose={() => {
+            setWeekSendRows(null);
+            setWeekRun(null);
+          }}
           onConfirm={sendWeek}
         />
       ) : null}
@@ -293,7 +423,7 @@ export function useTimesheetOdoo(
           key={describe.key}
           open
           title={tx('Descripción del parte en Odoo')}
-          detail={`${describe.group.title} · ${describe.request.fecha} · ${describe.request.horasFormato}`}
+          detail={`${describe.group.alias ? `${describe.group.alias} · ` : ''}${describe.group.title} · ${describe.request.fecha} · ${describe.request.horasFormato}`}
           choices={describe.choices}
           fallback={describe.request.descripcion}
           onClose={() => setDescribe(null)}

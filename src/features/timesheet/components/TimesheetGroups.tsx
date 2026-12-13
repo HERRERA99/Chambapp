@@ -15,7 +15,11 @@ import {
   maxImputationEntries,
   reconcileSelection,
 } from '../timesheet.model';
+import { WITHOUT_TASK_REASON } from '../timesheet.model';
 import type { TimesheetDay, TimesheetGroup } from '../timesheet.model';
+import { AssignTaskDialog } from '../../time-entries/components/AssignTaskDialog';
+import { TaskAnalyticAccount } from '../../tasks/components/TaskAnalyticAccount';
+import { TaskAliasTag } from '../../tasks/components/TaskAliasTag';
 import { msg, tx } from '../../../i18n/tx';
 
 type Actions = {
@@ -119,6 +123,8 @@ function GroupCard({
   );
   const locked = extension.lockReason({ entryIds: [...entryIds] }) !== null;
   const [acting, setActing] = useState<string | null>(null);
+  const [assigning, setAssigning] = useState(false);
+  const withoutTask = group.taskId === null;
   async function act(requestId: string, action: QueueAction) {
     if (acting) return;
     setActing(requestId);
@@ -212,12 +218,16 @@ function GroupCard({
         onClick={toggleExpanded}
       >
         <span className="timesheet__item-head">
-          <span className="timesheet__item-title">{tx(group.title)}</span>
+          <span className="timesheet__item-title">
+            <TaskAliasTag alias={group.alias} />
+            {tx(group.title)}
+          </span>
           {group.odooId ? (
             <span className="timesheet__odoo-id mono" title={group.odooId}>
               {group.odooId}
             </span>
           ) : null}
+          <TaskAnalyticAccount task={group.analyticAccount} />
         </span>
         <span className="timesheet-group__count dim">{plural(count, 'parte', 'partes')}</span>
         <span className="timesheet-group__times">
@@ -271,7 +281,7 @@ function GroupCard({
                       <input
                         type="checkbox"
                         checked={!running && selected.has(entry.id)}
-                        disabled={running || busy || markLocked}
+                        disabled={running || busy || markLocked || withoutTask}
                         aria-label={tx('Seleccionar {{0}}, {{1}}', { 0: group.title, 1: range })}
                         onChange={(event) => toggle(entry, event.target.checked)}
                       />
@@ -376,7 +386,24 @@ function GroupCard({
               ) : null}
             </div>
           ))}
-          {group.pending.length ? (
+          {withoutTask ? (
+            <div className="timesheet-group__footer">
+              <p className="timesheet-group__selection">{tx(WITHOUT_TASK_REASON)}</p>
+              <div className="timesheet-group__actions">
+                <Button
+                  variant="secondary"
+                  icon="tasks"
+                  disabled={busy}
+                  onClick={() => setAssigning(true)}
+                >
+                  {tx('Asignar tarea')}
+                </Button>
+              </div>
+              {assigning ? (
+                <AssignTaskDialog entries={group.entries} onClose={() => setAssigning(false)} />
+              ) : null}
+            </div>
+          ) : group.pending.length ? (
             <div className="timesheet-group__footer">
               <p className="timesheet-group__selection" aria-live="polite">
                 {selection.length ? (

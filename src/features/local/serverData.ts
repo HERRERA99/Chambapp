@@ -110,6 +110,7 @@ export async function replaceWithBackup(userId: string, data: ServerData) {
     if (scope) {
       localStorage.removeItem(trackerStorageKey(scope));
       localStorage.removeItem(`${trackerStorageKey(scope)}:paused`);
+      localStorage.removeItem(`${trackerStorageKey(scope)}:interrupted`);
       localStorage.removeItem(attendanceStorageKey(scope));
       sessionStorage.removeItem(`chambapp:notes-draft:${scope}`);
     }

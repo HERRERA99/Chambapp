@@ -211,3 +211,35 @@ test('closed local data is a temporary error: pending timer intents are kept', a
   assert.ok(error instanceof DataError && error.code === 'DATOS_LOCALES_BLOQUEADOS');
   assert.equal(error.retryable, true);
 });
+
+test('entries without task go to the chosen store and only take tasks of that store', async () => {
+  const h = harness('sin-datos', 'local');
+  const project = (await h.route('crear_proyecto', { nombre: 'Local' })) as { id: string };
+  const task = (await h.route('crear_tarea', { proyecto_id: project.id, titulo: 'T' })) as {
+    id: string;
+  };
+  const span = { inicio_en: '2026-11-06T08:00:00Z', fin_en: '2026-11-06T08:30:00Z' };
+  const loose = (await h.route('crear_parte', { ...span, descripcion: 'Sin tarea' })) as {
+    id: string;
+    version: number;
+  };
+  assert.equal(h.snapshot().partes[0]!.tarea_id, null, 'local mode keeps it in the browser');
+  await h.route('crear_parte', {
+    inicio_en: '2026-11-06T09:00:00Z',
+    fin_en: '2026-11-06T09:30:00Z',
+    descripcion: 'A la nube',
+    destino: 'nube',
+  });
+  assert.equal(h.calls.at(-1)!.action, 'crear_parte');
+  assert.equal(h.calls.at(-1)!.payload.destino, undefined, 'destino never reaches Supabase');
+  h.setMode('nube');
+  await h.route('iniciar', { operacion_id: newId(), descripcion: 'Cronómetro' });
+  assert.equal(h.calls.at(-1)!.action, 'iniciar');
+
+  await assert.rejects(
+    h.route('editar_parte', { id: loose.id, version: loose.version, tarea_id: cloudTask }),
+    failsWith('MOVER_ENTRE_ALMACENES'),
+  );
+  await h.route('editar_parte', { id: loose.id, version: loose.version, tarea_id: task.id });
+  assert.equal(h.snapshot().partes[0]!.tarea_id, task.id);
+});

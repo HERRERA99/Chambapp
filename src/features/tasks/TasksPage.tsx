@@ -15,6 +15,7 @@ import { TaskQueue } from './components/TaskQueue';
 import { TaskPagination } from './components/TaskPagination';
 import { ArchivedTaskCards } from './components/ArchivedTaskCards';
 import { TaskNotes } from './components/TaskNotes';
+import { OdooSyncButtons, OdooSyncFeedback } from './components/OdooSyncActions';
 import { TaskBoard } from './components/TaskBoard';
 import { SegmentedControl } from '../../shared/ui/SegmentedControl';
 import { InputField, SelectField } from '../../shared/ui/FormField';
@@ -155,6 +156,7 @@ export default function TasksPage() {
         title={tx('Tareas')}
         actions={
           <>
+            <OdooSyncButtons />
             <SegmentedControl
               label={tx('Vista de tareas')}
               value={view}
@@ -178,6 +180,7 @@ export default function TasksPage() {
           </>
         }
       />
+      <OdooSyncFeedback />
       {error ? (
         <Notice title={tx('No se pudieron cargar las tareas')}>
           <p role="alert">{tx(error.message)}</p>

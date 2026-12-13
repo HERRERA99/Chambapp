@@ -18,7 +18,10 @@ export type Interval = { start: number; end: number };
 export type PlannedEntry = {
   id: string;
   version: number;
-  tarea_id: string;
+  /** Null for an entry without task (see entryTask.ts). */
+  tarea_id: string | null;
+  /** Store of the entry: new pieces of an entry without task are written there too. */
+  origen?: 'nube' | 'local';
   inicio_en: string;
   /** null while the timer is running. */
   fin_en: string | null;
@@ -131,6 +134,8 @@ function reshape(entry: PlannedEntry, pieces: Interval[]) {
         fin_en: iso(piece.end),
         descripcion: entry.descripcion,
         imputado_en_odoo: false,
+        // Without a task to follow, the router needs the store of the original entry.
+        ...(entry.tarea_id === null && entry.origen ? { destino: entry.origen } : {}),
       },
     });
   return { shrink, grow };

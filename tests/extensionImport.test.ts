@@ -83,6 +83,41 @@ const input = (extra: Partial<ImportInput> = {}): ImportInput => ({
   ...extra,
 });
 
+test('automatic imports deduplicate again after choosing a project and before creating a task', async () => {
+  const repository = fakeRepository();
+  const importTask = createImporter(repository);
+  const result = await importTask(
+    input({
+      choice: 'automatic',
+      beforeWrite: async () => {
+        await repository.createTask(
+          {
+            proyecto_id: 'p1',
+            titulo: 'Created meanwhile',
+            odoo_id: 'T9',
+            odoo_url: null,
+            estimacion_minutos: null,
+            descripcion: null,
+          },
+          'user-a',
+        );
+      },
+    }),
+  );
+  assert.equal(result.kind, 'existing');
+  assert.equal(repository.tasks.length, 1);
+});
+
+test('both manual and assigned imports carry the Odoo project account to the task', async () => {
+  const analyticAccount = { cuenta_analitica: 'Interna', codigo_cuenta_analitica: 'INT' };
+  for (const choice of [input().choice, 'automatic'] as const) {
+    const repository = fakeRepository();
+    const result = await createImporter(repository)(input({ choice, analyticAccount }));
+    assert.equal(result.kind, 'created');
+    assert.deepEqual(result.task, { ...result.task, ...analyticAccount });
+  }
+});
+
 test('two simultaneous imports of the same Odoo task create it once', async () => {
   const repository = fakeRepository();
   const importTask = createImporter(repository);

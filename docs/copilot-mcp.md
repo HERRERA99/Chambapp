@@ -8,7 +8,7 @@ Chambapp incluye un servidor MCP para que GitHub Copilot en modo agente, u otro 
 ## Conectarlo a VS Code (Chambapp local)
 
 1. Ten Chambapp local en marcha y actualizada: `docker compose pull` y luego `docker compose up -d`. Necesitas el `docker-compose.yml` actual, que incluye el servicio `mcp`.
-2. Abre Chambapp, ve a **Ajustes → Copilot** y pulsa **Añadir a VS Code**. VS Code te pide confirmación y añade el servidor `chambapp`.
+2. Abre Chambapp, ve a **Ajustes → Copilot** y pulsa **Añadir a VS Code**. VS Code abre la ficha del servidor `chambapp`: pulsa **Install**. Hasta que no lo pulses no se guarda nada; **Install in Workspace** lo guardaría solo en el `.vscode/mcp.json` del proyecto que tengas abierto.
 3. En el chat de Copilot, elige el modo **Agente** y comprueba en el icono de herramientas que **chambapp** está activado.
 
 Si prefieres hacerlo a mano, ejecuta el comando **MCP: Open User Configuration** y añade esto (con tu puerto, si lo cambiaste):
@@ -54,10 +54,9 @@ En la nube, estos clientes no saben pedir el token como VS Code, así que va esc
 
 ### Si programas dentro de contenedores (Dev Containers)
 
-Dentro de un contenedor, `127.0.0.1` es el propio contenedor, no tu PC, y VS Code puede ejecutar el servidor MCP (y Copilot) dentro del contenedor de la ventana. Para que funcione en **cualquier** proyecto sin tocar su `devcontainer.json`, añade una segunda entrada que use `host.docker.internal`, el nombre con el que todos los contenedores de Docker Desktop (y Podman, como `host.containers.internal`) llegan a tu PC:
+**VS Code en un dev container:** los servidores de tu perfil de usuario (los que añade el botón y **MCP: Open User Configuration**) VS Code los ejecuta en tu PC aunque la ventana esté dentro del contenedor, así que la dirección buena es la normal, `127.0.0.1`. Por eso en **Ajustes → Copilot** el botón **Añadir a VS Code** añade siempre `chambapp` con `127.0.0.1`, también si eliges «Dentro de un contenedor»: confirmas en VS Code y listo. Desde tu PC, `host.docker.internal` no llega a Chambapp (el puerto solo está publicado en `127.0.0.1`), y por eso una entrada que solo tuviera esa dirección se quedaba sin conectar.
 
-- En **Ajustes → Copilot**, pulsa **Añadir para contenedores**, o
-- pega esto en **MCP: Open User Configuration** (las dos entradas):
+Lo que sí se ejecuta dentro del contenedor (la configuración remota, **MCP: Open Remote User Configuration**, el `.vscode/mcp.json` del proyecto, `customizations.vscode.mcp` del `devcontainer.json` o Copilot CLI dentro del contenedor) tiene que usar `host.docker.internal`, el nombre con el que todos los contenedores de Docker Desktop (y Podman, como `host.containers.internal`) llegan a tu PC. Si configuras a mano, el asistente te da las dos entradas para que valga en cualquier sitio:
 
 ```json
 {
@@ -68,7 +67,7 @@ Dentro de un contenedor, `127.0.0.1` es el propio contenedor, no tu PC, y VS Cod
 }
 ```
 
-En cada ventana funciona una de las dos (en tu PC la primera, en un contenedor la segunda); la otra puede salir con error y se ignora. Para Copilot CLI dentro de un contenedor, usa `http://host.docker.internal:47800/mcp`.
+Funciona la que corresponde a donde se ejecute el servidor (en tu PC la primera, dentro del contenedor la segunda); la otra puede salir con error y se ignora. Para Copilot CLI dentro de un contenedor, usa `http://host.docker.internal:47800/mcp`.
 
 nginx acepta los nombres `host.docker.internal`, `gateway.docker.internal`, `host.containers.internal`, `host.lima.internal` y `172.17.0.1` **solo en `/mcp`**: la app y su API siguen respondiendo únicamente en `127.0.0.1` y `localhost`. Docker Desktop no expone el puerto a tu red local: sigue publicado solo en `127.0.0.1`.
 
@@ -79,7 +78,7 @@ En una cuenta de Copilot de empresa, el administrador tiene que tener activada l
 ## Chambapp en la nube
 
 1. Ve a **Ajustes → Copilot**, escribe un nombre (por ejemplo «VS Code del portátil») y pulsa **Crear token**. Cópialo: solo se muestra esa vez.
-2. Pulsa **Añadir a VS Code**. VS Code añade el servidor `chambapp` y, la primera vez que lo use, te pide el token. Lo guarda en su almacén de secretos, no en `mcp.json`.
+2. Pulsa **Añadir a VS Code** y, en la ficha del servidor `chambapp` que abre VS Code, pulsa **Install**. VS Code lo guarda en tu perfil y, la primera vez que lo use, te pide el token. Lo guarda en su almacén de secretos, no en `mcp.json`.
 3. En el chat de Copilot, elige el modo **Agente** y activa las herramientas de **chambapp**.
 
 A mano (**MCP: Open User Configuration**):
@@ -130,19 +129,26 @@ Lo que Copilot lee con estas herramientas entra en su conversación. Esa convers
 
 ## Herramientas
 
-| Grupo                | Herramientas                                                                                                                                                                                   |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ayudas               | `cuadrar_dia` (huecos fichados sin parte, con la tarea probable), `preparar_envio_semana` (qué falta antes de enviar a Odoo), `resumen_para_standup` (texto para la daily)                     |
-| Consultar            | `estado_actual`, `resumen_dia`, `resumen_semana`, `listar_proyectos`, `listar_tareas`, `ver_tarea`, `listar_partes`, `listar_fichajes`, `listar_descansos`, `listar_calendario`, `ver_ajustes` |
-| Cronómetro           | `iniciar_cronometro` (también con una hora pasada; una tarea pendiente pasa a en curso), `detener_cronometro` (recorta los descansos por los que pasó)                                         |
-| Partes               | `crear_parte`, `editar_parte`, `eliminar_parte`, `marcar_imputado_odoo`, `deshacer_imputacion_odoo`                                                                                            |
-| Fichajes             | `fichar_entrada`, `fichar_salida`, `crear_fichaje`, `editar_fichaje`, `eliminar_fichaje`                                                                                                       |
-| Descansos            | `crear_descanso`, `editar_descanso`, `eliminar_descanso`                                                                                                                                       |
-| Proyectos y tareas   | `crear_proyecto`, `editar_proyecto`, `eliminar_proyecto`, `crear_tarea`, `editar_tarea`, `eliminar_tarea`, `nota_temporal`                                                                     |
-| Calendario y jornada | `guardar_ausencia`, `eliminar_ausencia`, `editar_jornada`, `configurar_jornada_semanal`, `editar_perfil`                                                                                       |
+| Grupo                | Herramientas                                                                                                                                                                                                                                                                                                                                                                    |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ayudas               | `cuadrar_dia` (huecos fichados sin parte, con la tarea probable), `revisar_semana` («cierra mi semana»: revisión sin modificar datos de partes que no encajan con su tarea, fechas/duraciones raras, solapes, partes sin tarea y días laborables por debajo del 90 %), `preparar_envio_semana` (qué falta antes de enviar a Odoo), `resumen_para_standup` (texto para la daily) |
+| Buscar               | `buscar_tareas` (por id, título, alias personal, descripción parcial, id o URL de Odoo, proyecto, notas o fecha), `buscar_partes` (por mensaje, tarea o su alias, Odoo, proyecto, fecha, estado o duración, en todo el historial)                                                                                                                                               |
+| Consultar            | `estado_actual`, `resumen_dia`, `resumen_semana`, `listar_proyectos`, `listar_tareas`, `ver_tarea`, `listar_partes`, `listar_fichajes`, `listar_descansos`, `listar_calendario`, `ver_ajustes`                                                                                                                                                                                  |
+| Cronómetro           | `iniciar_cronometro` (también con una hora pasada; una tarea pendiente pasa a en curso), `detener_cronometro` (recorta los descansos por los que pasó)                                                                                                                                                                                                                          |
+| Partes               | `crear_parte`, `editar_parte`, `eliminar_parte`, `asignar_tarea` (da tarea a uno o varios partes sin tarea), `marcar_imputado_odoo`, `deshacer_imputacion_odoo`                                                                                                                                                                                                                 |
+| Fichajes             | `fichar_entrada`, `fichar_salida`, `crear_fichaje`, `editar_fichaje`, `eliminar_fichaje`                                                                                                                                                                                                                                                                                        |
+| Descansos            | `crear_descanso`, `editar_descanso`, `eliminar_descanso`                                                                                                                                                                                                                                                                                                                        |
+| Proyectos y tareas   | `crear_proyecto`, `editar_proyecto`, `eliminar_proyecto`, `crear_tarea`, `editar_tarea`, `eliminar_tarea`, `nota_temporal`                                                                                                                                                                                                                                                      |
+| Calendario y jornada | `guardar_ausencia`, `eliminar_ausencia`, `editar_jornada`, `configurar_jornada_semanal`, `editar_perfil`                                                                                                                                                                                                                                                                        |
+
+Las tareas y los partes incluyen `cuenta_analitica` y `codigo_cuenta_analitica`, también en las búsquedas y los resúmenes por tarea. Reflejan la última cuenta del proyecto de Odoo que la extensión pudo consultar, incluida la interna. Cada dato desconocido se devuelve como `null`.
+
+Cada tarea devuelve también su `alias` personal (`null` si no tiene; los partes y resúmenes de día/semana lo incluyen como `tarea_alias`). Es local para el usuario y nunca se envía a Odoo. Se puede fijar al crear (`crear_tarea`) o fijar/quitar al editar (`editar_tarea` con `alias` o `alias: ""` / `null`).
 
 - Las horas se interpretan en la zona horaria de tu perfil: `"09:15"` (hoy, o el día indicado en `fecha`), `"2026-12-04 09:15"` o ISO 8601.
-- Las tareas y los proyectos se indican por id o por nombre. Si el nombre es ambiguo, la herramienta devuelve las coincidencias y pide el id.
+- Las tareas y los proyectos se indican por id o por nombre; las tareas, también por su alias personal, su id de Odoo (`T12345`) o su URL de Odoo. Si el nombre o alias es ambiguo, la herramienta devuelve las coincidencias y pide el id.
+- Las búsquedas ignoran tildes y mayúsculas, aceptan palabras en cualquier orden y fechas como `2026-12-03` o `3/12/2026` dentro del texto.
+- **Partes sin tarea**: si la tarea de Odoo aún no existe, `crear_parte` e `iniciar_cronometro` aceptan omitir `tarea` siempre que haya `descripcion`. Esos partes cuentan en el día, pero no se marcan ni se envían a Odoo. `buscar_partes` con `sin_tarea: true` los lista, `preparar_envio_semana` los devuelve en `partes_sin_tarea` y `asignar_tarea` les pone la tarea, que debe estar activa y en el mismo almacén (nube o navegador). Desde el MCP solo se ven los partes de la nube.
 - **Solapes**: si un parte o un descanso recorta, divide o elimina otros partes, la herramienta no guarda nada y devuelve qué cambiaría. Copilot debe enseñártelo y repetir la llamada con `confirmar: true`. El cronómetro en marcha cede: sigue después del tramo nuevo o se detiene donde empieza. Nunca se tocan partes imputados en Odoo. Un parte puede terminar en el futuro, no empezar en él.
 - **Responsable**: `listar_tareas` devuelve `responsable` (null si la tarea es del usuario) y `asignados` de Odoo, y filtra con `de: "mias" | "otros"`; `crear_tarea` y `editar_tarea` los aceptan. `editar_tarea` funciona aunque la tarea tenga el cronómetro en marcha, y `editar_parte` puede mover el inicio de un cronómetro en marcha.
 - VS Code pide permiso antes de ejecutar cada herramienta, salvo las que apruebes para siempre. Las que borran van marcadas como destructivas.
@@ -156,20 +162,22 @@ Ejemplos de lo que puedes pedir:
 - «¿Qué días de esta semana no cuadran y por qué?»
 - «Cuadra el día de ayer: propónme partes para los huecos.»
 - «Prepárame el resumen para la daily.»
+- «Cierra mi semana: revísame si hay partes raros, fechas erróneas o días por debajo del 90 %.»
 - «¿Qué me falta para poder enviar la semana a Odoo?»
 - «Crea la tarea "Migrar informes" en el proyecto Acme con 6 h de estimación.»
 
 ## Para desarrollo
 
-| Archivo                 | Qué es                                                                                                       |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `tools/mcp/tools.ts`    | Las herramientas (una función `createServer()`).                                                             |
-| `tools/mcp/api.ts`      | Cliente de la API: PostgREST directo dentro de Docker (`CHAMBAPP_API_URL`) o `127.0.0.1:<puerto>/rest/v1`.   |
-| `tools/mcp/http.ts`     | Servidor Streamable HTTP del contenedor. `node tools/mcp/build.mjs` lo empaqueta en `dist-mcp/http.mjs`.     |
-| `tools/mcp/cloud.ts`    | Servidor de la nube: token → usuario, JWT de 5 min y PostgREST de Supabase. Lo sirve `api/mcp.js` (Vercel).  |
-| `tools/mcp/insights.ts` | Cálculos de las ayudas (huecos del día, tiempo por tarea, último día trabajado).                             |
-| `tools/mcp/server.ts`   | El mismo servidor por stdio, ejecutado desde un clon (`npm run mcp`); es el que registra `.vscode/mcp.json`. |
-| `docker/mcp/Dockerfile` | La imagen `chambapp-local-mcp`, que se publica con las demás en cada subida a `main`.                        |
+| Archivo                   | Qué es                                                                                                                                         |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tools/mcp/tools.ts`      | Las herramientas (una función `createServer()`).                                                                                               |
+| `tools/mcp/api.ts`        | Cliente de la API: PostgREST directo dentro de Docker (`CHAMBAPP_API_URL`) o `127.0.0.1:<puerto>/rest/v1`.                                     |
+| `tools/mcp/http.ts`       | Servidor Streamable HTTP del contenedor. `node tools/mcp/build.mjs` lo empaqueta en `dist-mcp/http.mjs`.                                       |
+| `tools/mcp/cloud.ts`      | Servidor de la nube: token → usuario, JWT de 5 min y PostgREST de Supabase. Lo sirve `api/mcp.js` (Vercel).                                    |
+| `tools/mcp/insights.ts`   | Cálculos de las ayudas (huecos del día, tiempo por tarea, último día trabajado) y reexportación de la revisión semanal.                        |
+| `tools/mcp/weekReview.ts` | Lógica de `revisar_semana` («cierra mi semana»): heurísticas de encaje tarea/parte, anomalías de fechas/duraciones/solapes y días bajo umbral. |
+| `tools/mcp/server.ts`     | El mismo servidor por stdio, ejecutado desde un clon (`npm run mcp`); es el que registra `.vscode/mcp.json`.                                   |
+| `docker/mcp/Dockerfile`   | La imagen `chambapp-local-mcp`, que se publica con las demás en cada subida a `main`.                                                          |
 
 El servidor stdio necesita Node 24 o superior y `npm ci`. Se configura en VS Code con `"type": "stdio"`, `"command": "node"` y `"args": ["--experimental-strip-types", "--no-warnings", "<clon>/tools/mcp/server.ts"]`, y usa `CHAMBAPP_PORT` o `CHAMBAPP_URL` si el puerto no es el 47800.
 
@@ -203,6 +211,7 @@ Antes de publicar cambios en las herramientas, en VS Code con Copilot en modo **
 3. «Ayer de 15:00 a 16:30 estuve en <tarea>» → si solapa, te enseña los cambios antes de guardar.
 4. «Cuadra el día de ayer» → `cuadrar_dia` propone huecos y, si aceptas, crea los partes.
 5. «Prepárame la daily» → `resumen_para_standup` devuelve el texto.
-6. «¿Qué me falta para enviar la semana?» → `preparar_envio_semana`.
-7. «Borra ese parte» → VS Code pide confirmación (herramienta destructiva).
-8. En la nube, revoca el token en Ajustes y repite 1 → Copilot recibe «Falta un token de Chambapp válido».
+6. «Cierra mi semana» → `revisar_semana` devuelve el informe (sin modificar datos ni bloquear la semana).
+7. «¿Qué me falta para enviar la semana?» → `preparar_envio_semana`.
+8. «Borra ese parte» → VS Code pide confirmación (herramienta destructiva).
+9. En la nube, revoca el token en Ajustes y repite 1 → Copilot recibe «Falta un token de Chambapp válido».

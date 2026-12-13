@@ -1,5 +1,6 @@
 import { OdooEntryStatus } from '../time-entries/components/OdooEntryStatus';
 import { StartTimerButton } from './StartTimerButton';
+import { InterruptTimerButton } from './InterruptTimerButton';
 import { useState } from 'react';
 import { Badge } from '../../shared/ui/Panel';
 import { Button, IconButton } from '../../shared/ui/Button';
@@ -7,6 +8,8 @@ import { useFeedback } from '../../shared/feedback/FeedbackContext';
 import { useTracker } from './useTracker';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { formatClock } from '../../domain/time';
+import { formatTaskName } from '../../domain/taskAlias';
+import { TaskAliasTag } from '../tasks/components/TaskAliasTag';
 import { tx } from '../../i18n/tx';
 
 import { translateError } from '../../i18n/errors';
@@ -18,6 +21,14 @@ function LiveTimer({ compact }: { compact: boolean }) {
   const task = data?.tasks.find(
     (item) => item.id === (tracker.active?.tarea_id ?? tracker.pausedTaskId),
   );
+  // Task interrupted by «Me interrumpen», while it is not the one running or paused.
+  const returnTask = tracker.interruptedTaskId
+    ? data?.tasks.find((item) => item.id === tracker.interruptedTaskId && !item.eliminado_en)
+    : undefined;
+  const offerReturn =
+    !!returnTask &&
+    !tracker.pending &&
+    returnTask.id !== (tracker.active?.tarea_id ?? tracker.pausedTaskId);
   async function action(work: () => Promise<void>) {
     try {
       await work();
@@ -25,9 +36,30 @@ function LiveTimer({ compact }: { compact: boolean }) {
       notify(translateError(cause));
     }
   }
+  const returnButton =
+    offerReturn && returnTask ? (
+      compact ? (
+        <IconButton
+          icon="undo"
+          label={tx('Volver a «{{0}}»', { 0: returnTask.titulo })}
+          disabled={tracker.busy}
+          onClick={() => void action(tracker.returnFromInterruption)}
+        />
+      ) : (
+        <Button
+          icon="undo"
+          disabled={tracker.busy}
+          title={returnTask.titulo}
+          onClick={() => void action(tracker.returnFromInterruption)}
+        >
+          {tx('Volver a «{{0}}»', { 0: returnTask.titulo })}
+        </Button>
+      )
+    ) : null;
   if (!tracker.active && !tracker.pausedTaskId && !tracker.pending)
     return (
       <div className="actions">
+        {returnButton}
         <StartTimerButton
           label={tx('Iniciar cronómetro')}
           defaultWhen="now"
@@ -44,10 +76,19 @@ function LiveTimer({ compact }: { compact: boolean }) {
           {tracker.pending
             ? tx('Confirmación pendiente')
             : tracker.active
-              ? tx('Registro activo')
+              ? offerReturn
+                ? tx('Interrupción')
+                : tx('Registro activo')
               : tx('Pausado')}
         </span>
-        <strong>{task?.titulo ?? tx('Tarea')}</strong>
+        <strong title={formatTaskName(task, tx('Tarea'))}>
+          <TaskAliasTag alias={task?.alias} />
+          {task?.titulo ??
+            (tracker.active && tracker.active.tarea_id === null ? tx('Sin tarea') : tx('Tarea'))}
+        </strong>
+        {tracker.active && tracker.active.tarea_id === null && tracker.active.descripcion ? (
+          <span className="muted">{tracker.active.descripcion}</span>
+        ) : null}
         {tracker.active ? <OdooEntryStatus entry={tracker.active} /> : null}
       </div>
       <div className="timer-display__clock">
@@ -65,7 +106,13 @@ function LiveTimer({ compact }: { compact: boolean }) {
           </Button>
         ) : tracker.active ? (
           <>
-            {compact ? (
+            {/* Without task there is nothing to pause nor to come back to: only stop. */}
+            {offerReturn ? (
+              returnButton
+            ) : tracker.active.tarea_id === null ? null : (
+              <InterruptTimerButton compact={compact} />
+            )}
+            {tracker.active.tarea_id === null ? null : compact ? (
               <IconButton
                 icon="pause"
                 label={tx('Pausar cronómetro')}
@@ -92,6 +139,7 @@ function LiveTimer({ compact }: { compact: boolean }) {
           </>
         ) : (
           <>
+            {returnButton}
             <StartTimerButton taskId={tracker.pausedTaskId ?? undefined} />
             <Button
               icon="play"

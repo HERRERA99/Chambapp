@@ -21,6 +21,8 @@ import { OdooLink } from './OdooLink';
 import { taskStatusLabels } from '../taskLabels';
 import { tx } from '../../../i18n/tx';
 import { TaskDescription } from './TaskDescription';
+import { TaskAnalyticAccount } from './TaskAnalyticAccount';
+import { TaskAliasEditor } from './TaskAliasEditor';
 import { knownPeople } from '../../../domain/taskOwner';
 
 export function TaskDetail({
@@ -123,7 +125,9 @@ export function TaskDetail({
           )}
         </div>
         <h2 className="task-detail__title">{task.titulo}</h2>
+        <TaskAliasEditor task={task} disabled={pending || !!sending} lockReason={sending} />
         <p className="muted">{project?.nombre ?? tx('Proyecto no disponible')}</p>
+        <TaskAnalyticAccount task={task} />
         <OdooLink task={task} />
         {task.asignados?.length ? (
           <p className="task-detail__assignees muted">

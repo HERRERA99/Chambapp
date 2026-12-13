@@ -1,5 +1,7 @@
 import {
   EXTENSION_SOURCE,
+  ODOO_SYNC_CAPABILITY,
+  RECIPES_CAPABILITY,
   REMINDERS_CAPABILITY,
   isAppMessage,
 } from '../../../src/features/extension/protocol';
@@ -47,6 +49,21 @@ import {
   resolveOrphans,
 } from './odooQueue';
 import { forgetTab, importDetected, setDetected, tabContext } from './odooTasks';
+import { recoverSyncWindow, synchronizeOdoo } from './odooSync';
+import {
+  forgetSyncRecipe,
+  forgetSyncTeaching,
+  saveSyncRecipe,
+  startSyncRecorder,
+  syncRecipeFlags,
+} from './odooSyncRecipes';
+import {
+  exportPortableRecipes,
+  importPortableRecipes,
+  previewPortableRecipes,
+  recipesInventory,
+  taskSitePermissions,
+} from './recipes';
 import {
   onPermissionAdded,
   pickerPending,
@@ -145,6 +162,7 @@ async function applyBackend() {
 async function state(): Promise<ExtensionState> {
   const { userId, email } = await syncAccount();
   const settings = await getSettings();
+  const taskSites = await getTaskSites();
   return {
     version: chrome.runtime.getManifest().version,
     localProblem: await localProblem(),
@@ -152,7 +170,10 @@ async function state(): Promise<ExtensionState> {
     vault: userId ? await vaultStatus(userId).catch(() => 'locked' as const) : 'signed-out',
     settings,
     odooPermission: await hasOdooPermission(settings.odooOrigin),
-    taskSites: await getTaskSites(),
+    taskSites,
+    taskSitePermissions: await taskSitePermissions(taskSites),
+    recipesInventory: await recipesInventory(),
+    odooSyncRecipes: await syncRecipeFlags(),
   };
 }
 
@@ -167,7 +188,7 @@ async function hello(): Promise<ExtensionMessage> {
     version: chrome.runtime.getManifest().version,
     userId: session?.user.id ?? null,
     odooOrigin: (await hasOdooPermission(odooOrigin)) ? odooOrigin : null,
-    capabilities: [REMINDERS_CAPABILITY],
+    capabilities: [REMINDERS_CAPABILITY, ODOO_SYNC_CAPABILITY, RECIPES_CAPABILITY],
     notifications: await notificationsAllowed(),
   };
 }
@@ -225,6 +246,128 @@ async function handleApp(
   }
   if (message.type === 'reminder-action') {
     await reminderActionFromApp(message.scope, message.reminderId, message.action);
+    return null;
+  }
+  if (message.type === 'recipes-summary') {
+    try {
+      return {
+        source: EXTENSION_SOURCE,
+        type: 'recipes-summary-result',
+        requestId: message.requestId,
+        ok: true,
+        error: '',
+        inventory: await recipesInventory(),
+      };
+    } catch (cause) {
+      return {
+        source: EXTENSION_SOURCE,
+        type: 'recipes-summary-result',
+        requestId: message.requestId,
+        ok: false,
+        error: messageOf(cause),
+      };
+    }
+  }
+  if (message.type === 'recipes-export') {
+    try {
+      const exported = await exportPortableRecipes();
+      return {
+        source: EXTENSION_SOURCE,
+        type: 'recipes-export-result',
+        requestId: message.requestId,
+        ok: true,
+        error: '',
+        json: exported.json,
+        filename: exported.filename,
+        inventory: exported.inventory,
+      };
+    } catch (cause) {
+      return {
+        source: EXTENSION_SOURCE,
+        type: 'recipes-export-result',
+        requestId: message.requestId,
+        ok: false,
+        error: messageOf(cause),
+      };
+    }
+  }
+  if (message.type === 'recipes-preview') {
+    try {
+      const result = await previewPortableRecipes(message.rawJson);
+      return result.ok
+        ? {
+            source: EXTENSION_SOURCE,
+            type: 'recipes-preview-result',
+            requestId: message.requestId,
+            ok: true,
+            error: '',
+            preview: result.preview,
+          }
+        : {
+            source: EXTENSION_SOURCE,
+            type: 'recipes-preview-result',
+            requestId: message.requestId,
+            ok: false,
+            error: result.error,
+            errorCode: result.errorCode,
+            ...(result.errorDetail ? { errorDetail: result.errorDetail } : {}),
+          };
+    } catch (cause) {
+      return {
+        source: EXTENSION_SOURCE,
+        type: 'recipes-preview-result',
+        requestId: message.requestId,
+        ok: false,
+        error: messageOf(cause),
+      };
+    }
+  }
+  if (message.type === 'recipes-import') {
+    try {
+      const applied = await importPortableRecipes(message.rawJson, message.resolutions);
+      return applied.ok
+        ? {
+            source: EXTENSION_SOURCE,
+            type: 'recipes-import-result',
+            requestId: message.requestId,
+            ok: true,
+            error: '',
+            result: applied.result,
+            inventory: applied.inventory,
+          }
+        : {
+            source: EXTENSION_SOURCE,
+            type: 'recipes-import-result',
+            requestId: message.requestId,
+            ok: false,
+            error: applied.error,
+            errorCode: applied.errorCode,
+            ...(applied.errorDetail ? { errorDetail: applied.errorDetail } : {}),
+          };
+    } catch (cause) {
+      return {
+        source: EXTENSION_SOURCE,
+        type: 'recipes-import-result',
+        requestId: message.requestId,
+        ok: false,
+        error: messageOf(cause),
+      };
+    }
+  }
+  if (message.type === 'odoo-sync') {
+    const requestId = message.requestId;
+    void synchronizeOdoo(message, tabId, origin, (progress) =>
+      toApp({ source: EXTENSION_SOURCE, type: 'odoo-sync-progress', requestId, progress }, tabId),
+    )
+      .then(async (result) => {
+        await toApp(
+          { source: EXTENSION_SOURCE, type: 'odoo-sync-result', requestId, result },
+          tabId,
+        );
+        if (result.imported.length || result.closed.length)
+          await toApp({ source: EXTENSION_SOURCE, type: 'workspace-changed' });
+      })
+      .catch(() => undefined);
     return null;
   }
   if (message.type === 'send-odoo') {
@@ -357,9 +500,26 @@ async function handlePage(request: PopupRequest): Promise<unknown> {
     case 'recipe-remove':
       await removeRecipe(String(request.origin));
       return state();
+    case 'odoo-sync-recorder-start':
+      await startSyncRecorder(request.tabId, request.kind);
+      return null;
+    case 'odoo-sync-recipe-remove':
+      return forgetSyncRecipe(request.kind);
     case 'task-site-remove':
       await removeTaskSite(String(request.origin));
       return state();
+    case 'detector-sync':
+      await syncDetector();
+      return state();
+    case 'recipes-export':
+      return exportPortableRecipes();
+    case 'recipes-preview':
+      return previewPortableRecipes(String(request.rawJson));
+    case 'recipes-import': {
+      const applied = await importPortableRecipes(String(request.rawJson), request.resolutions);
+      if (!applied.ok) return applied;
+      return { ...applied, state: await state() };
+    }
     case 'import-task': {
       const result = await importDetected(request);
       if (result.kind === 'created')
@@ -414,6 +574,8 @@ chrome.runtime.onMessage.addListener((raw, sender, respond) => {
     task?: unknown;
     result?: unknown;
     recipe?: unknown;
+    kind?: unknown;
+    token?: unknown;
   };
   if (envelope?.channel === 'page') {
     if (!isExtensionPage(sender) || !envelope.request) return false;
@@ -461,6 +623,15 @@ chrome.runtime.onMessage.addListener((raw, sender, respond) => {
     );
     return true;
   }
+  if (envelope?.channel === 'odoo-sync-recipe-save') {
+    if (sender.id !== chrome.runtime.id || sender.tab?.id === undefined || sender.frameId !== 0)
+      return false;
+    saveSyncRecipe(sender.tab.id, sender.url, envelope.kind, envelope.token, envelope.recipe).then(
+      () => respond({ ok: true, data: null } satisfies PopupResponse),
+      (cause) => respond({ ok: false, error: message(cause) } satisfies PopupResponse),
+    );
+    return true;
+  }
   if (envelope?.channel === 'picker-save') {
     // Only the picker, in the top frame of the tab it was opened in.
     if (sender.id !== chrome.runtime.id || sender.tab?.id === undefined || sender.frameId !== 0)
@@ -484,6 +655,7 @@ chrome.permissions.onAdded.addListener(() => void onPermissionAdded().catch(() =
 
 chrome.tabs.onRemoved.addListener((tabId) => {
   void forgetTab(tabId);
+  void forgetSyncTeaching(tabId);
   void onTabClosed(tabId);
 });
 
@@ -495,6 +667,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 });
 
 async function startup() {
+  await recoverSyncWindow().catch(() => undefined);
   await chrome.storage.session
     .setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
     .catch(() => undefined);

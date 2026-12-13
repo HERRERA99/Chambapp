@@ -1,8 +1,50 @@
 import { createContext, useContext } from 'react';
-import type { OdooRequest, QueueAction, QueueSummaryItem, ReminderAction } from './protocol';
+import type {
+  OdooRequest,
+  OdooSyncAction,
+  PortableRecipesErrorCode,
+  QueueAction,
+  QueueSummaryItem,
+  RecipeConflictResolution,
+  RecipesApplyResult,
+  RecipesInventory,
+  RecipesPreview,
+  ReminderAction,
+} from './protocol';
+import type { OdooSyncState } from './useOdooSync';
 import type { LedgerState, Reminder, ReminderScope } from '../../domain/reminders';
 import type { HeraRequestsSnapshot } from './heraRequests';
 import { tx, msg } from '../../i18n/tx.ts';
+
+export type ExtensionRecipesApi = {
+  supported: boolean;
+  summary: () => Promise<{ ok: boolean; error: string; inventory?: RecipesInventory }>;
+  exportRecipes: () => Promise<{
+    ok: boolean;
+    error: string;
+    json?: string;
+    filename?: string;
+    inventory?: RecipesInventory;
+  }>;
+  previewImport: (rawJson: string) => Promise<{
+    ok: boolean;
+    error: string;
+    errorCode?: PortableRecipesErrorCode;
+    errorDetail?: string;
+    preview?: RecipesPreview;
+  }>;
+  applyImport: (
+    rawJson: string,
+    resolutions: Record<string, RecipeConflictResolution>,
+  ) => Promise<{
+    ok: boolean;
+    error: string;
+    errorCode?: PortableRecipesErrorCode;
+    errorDetail?: string;
+    result?: RecipesApplyResult;
+    inventory?: RecipesInventory;
+  }>;
+};
 
 export type ExtensionStatus = {
   /** The Chambapp extension answered in this tab. */
@@ -21,6 +63,12 @@ export type ExtensionStatus = {
   openTutorial: (options?: { download?: boolean }) => void;
   queue: QueueSummaryItem[];
   heraRequests: HeraRequestsSnapshot | null;
+  odooSync: {
+    supported: boolean;
+    state: OdooSyncState | null;
+    start: (action: OdooSyncAction) => void;
+  };
+  recipes: ExtensionRecipesApi;
   send: (request: OdooRequest) => Promise<{ ok: boolean; error: string }>;
   act: (requestId: string, action: QueueAction) => Promise<{ ok: boolean; error: string }>;
   /** The connected extension shows the reminders as system notifications. */
@@ -50,6 +98,26 @@ const offline: ExtensionStatus = {
   openTutorial: () => {},
   queue: [],
   heraRequests: null,
+  odooSync: { supported: false, state: null, start: () => {} },
+  recipes: {
+    supported: false,
+    summary: async () => ({
+      ok: false,
+      error: tx('La extensión de Chambapp no está disponible.'),
+    }),
+    exportRecipes: async () => ({
+      ok: false,
+      error: tx('La extensión de Chambapp no está disponible.'),
+    }),
+    previewImport: async () => ({
+      ok: false,
+      error: tx('La extensión de Chambapp no está disponible.'),
+    }),
+    applyImport: async () => ({
+      ok: false,
+      error: tx('La extensión de Chambapp no está disponible.'),
+    }),
+  },
   send: async () => ({ ok: false, error: tx('La extensión de Chambapp no está disponible.') }),
   act: async () => ({ ok: false, error: tx('La extensión de Chambapp no está disponible.') }),
   reminders: false,

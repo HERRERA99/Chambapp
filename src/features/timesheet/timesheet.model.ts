@@ -1,7 +1,9 @@
 import { DateTime } from 'luxon';
 import type { Task, TimeEntry } from '../../domain/models';
 import { roundDuration, weekDates } from '../../domain/time.ts';
-import { isOdooUrl } from '../../domain/odoo.ts';
+import { isOdooUrl, taskAnalyticAccount } from '../../domain/odoo.ts';
+import type { AnalyticAccount } from '../../domain/odoo.ts';
+import { taskAliasOf } from '../../domain/taskAlias.ts';
 import {
   formatHoursMinutes,
   LONG_ODOO_MINUTES,
@@ -11,10 +13,17 @@ import {
   sameOrigin,
 } from '../extension/protocol.ts';
 import type { OdooRequest } from '../extension/protocol.ts';
+import { msg } from '../../i18n/tx.ts';
+
+/** Title of the group of entries without task of a day. */
+export const WITHOUT_TASK = msg('Sin tarea');
+/** Why entries without task are never sent to (nor marked in) Odoo. */
+export const WITHOUT_TASK_REASON = msg('Parte sin tarea: asígnale una tarea para enviarlo a Odoo.');
 
 type TimesheetItem = {
   entry: TimeEntry;
   title: string;
+  alias: string | null;
 };
 
 /** Entries logged together: their summed real time is rounded once. */
@@ -32,9 +41,12 @@ export type TimesheetGroupStatus = 'pending' | 'partial' | 'imputed';
 export type TimesheetGroup = {
   key: string;
   date: string;
-  taskId: string;
+  /** Null for the entries without task of that day: they cannot be logged in Odoo. */
+  taskId: string | null;
   title: string;
+  alias: string | null;
   odooId: string | null;
+  analyticAccount: AnalyticAccount;
   odooUrl: string | null;
   /** Every entry of the group, by start time. */
   entries: TimeEntry[];
@@ -109,12 +121,18 @@ export function formatRange(entry: Pick<TimeEntry, 'inicio_en' | 'fin_en' | 'zon
   return `${start.toFormat('HH:mm')}–${end.toFormat('HH:mm')}${days > 0 ? ` (+${days})` : ''}`;
 }
 
-function taskTitle(task: Task | undefined) {
+function taskTitle(taskId: string | null, taskById: Map<string, Task>) {
+  if (taskId === null) return WITHOUT_TASK;
+  const task = taskById.get(taskId);
   return task && !task.eliminado_en ? task.titulo : 'Tarea no disponible';
 }
 
+function taskAlias(task: Task | undefined) {
+  return task && !task.eliminado_en ? taskAliasOf(task) : null;
+}
+
 function buildGroups(entries: readonly TimeEntry[], taskById: Map<string, Task>, date: string) {
-  const byTask = new Map<string, TimeEntry[]>();
+  const byTask = new Map<string | null, TimeEntry[]>();
   for (const entry of entries) {
     const list = byTask.get(entry.tarea_id) ?? [];
     list.push(entry);
@@ -138,13 +156,15 @@ function buildGroups(entries: readonly TimeEntry[], taskById: Map<string, Task>,
     const running = list.filter((entry) => !entry.fin_en);
     const pendingLoggedSeconds = groupRounding(pending).loggedSeconds;
     const open = pending.length > 0 || running.length > 0;
-    const task = taskById.get(taskId);
+    const task = taskId === null ? undefined : taskById.get(taskId);
     const firstEntry = list[0]!;
     return {
-      key: `${date}:${taskId}`,
+      key: `${date}:${taskId ?? 'sin-tarea'}`,
       date,
       taskId,
-      title: taskTitle(task),
+      title: taskTitle(taskId, taskById),
+      alias: taskAlias(task),
+      analyticAccount: taskAnalyticAccount(task),
       odooId: firstEntry.odoo_id ?? task?.odoo_id ?? null,
       odooUrl: [task?.odoo_url, firstEntry.odoo_url].find(isOdooUrl) ?? null,
       entries: list,
@@ -174,10 +194,14 @@ export function buildTimesheetWeek({
     const dayEntries = entries
       .filter((entry) => !entry.eliminado_en && entry.fecha === date)
       .sort((a, b) => a.inicio_en.localeCompare(b.inicio_en) || a.id.localeCompare(b.id));
-    const items = dayEntries.map((entry): TimesheetItem => ({
-      entry,
-      title: taskTitle(taskById.get(entry.tarea_id)),
-    }));
+    const items = dayEntries.map((entry): TimesheetItem => {
+      const task = entry.tarea_id === null ? undefined : taskById.get(entry.tarea_id);
+      return {
+        entry,
+        title: taskTitle(entry.tarea_id, taskById),
+        alias: taskAlias(task),
+      };
+    });
     const groups = buildGroups(dayEntries, taskById, date);
     return {
       date,
@@ -263,6 +287,7 @@ export function buildOdooRequest({
   /** Description picked by the user; without it the entries' descriptions are joined. */
   descripcion?: string;
 }): { request: OdooRequest } | { problem: string } {
+  if (group.taskId === null) return { problem: WITHOUT_TASK_REASON };
   if (!task || task.id !== group.taskId) return { problem: 'La tarea ya no está disponible.' };
   const odooUrl = [task.odoo_url, group.odooUrl].find(isOdooUrl);
   if (!odooUrl) return { problem: 'La tarea no tiene un enlace de Odoo válido.' };
@@ -338,6 +363,18 @@ export function planWeekOdooSend({
       if (!group.pending.length) continue;
       const choices = odooDescriptionChoices(group.pending);
       const needsDescription = choices.length !== 1;
+      // Entries without task are skipped and the dialog says why.
+      if (group.taskId === null) {
+        rows.push({
+          group,
+          request: null,
+          choices,
+          needsDescription,
+          isLong: false,
+          exclusionReason: WITHOUT_TASK_REASON,
+        });
+        continue;
+      }
       const task = taskById.get(group.taskId);
       const odooUrl = [task?.odoo_url, group.odooUrl].find(isOdooUrl) ?? null;
       if (!task || task.id !== group.taskId) {

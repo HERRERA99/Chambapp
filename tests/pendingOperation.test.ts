@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import test, { beforeEach } from 'node:test';
 import {
   clearPending,
+  interruptedStorageKey,
   isPendingOperation,
+  readInterrupted,
   readPending,
   readPaused,
+  saveInterrupted,
   savePending,
   savePaused,
   trackerStorageKey,
@@ -161,4 +164,36 @@ test('locks are released after a failed request and different users are independ
     () => withTrackerLock('user-b', async () => undefined, manager),
     manager,
   );
+});
+
+test('a pending start without task survives a reload and must not name a task', () => {
+  const loose = {
+    action: 'iniciar' as const,
+    payload: { operacion_id: operationId, descripcion: 'Sin tarea' },
+    after: 'start' as const,
+    taskId: null,
+  };
+  savePending('user-a', loose);
+  assert.deepEqual(readPending('user-a'), loose);
+  assert.equal(
+    isPendingOperation({ ...loose, payload: { ...loose.payload, tarea_id: taskId } }),
+    false,
+  );
+});
+
+test('the interrupted task survives a reload, per scope, and ignores invalid values', () => {
+  saveInterrupted('user-a', taskId);
+  assert.equal(readInterrupted('user-a'), taskId);
+  assert.equal(localStorage.getItem(interruptedStorageKey('user-a')), taskId);
+  assert.equal(interruptedStorageKey('user-a'), `${trackerStorageKey('user-a')}:interrupted`);
+  assert.equal(readInterrupted('user-b'), null);
+  assert.equal(readInterrupted(null), null);
+  // Independent from the paused task and the pending operation.
+  assert.equal(readPaused('user-a'), null);
+  assert.equal(readPending('user-a'), null);
+  localStorage.setItem(interruptedStorageKey('user-a'), 'not-a-task');
+  assert.equal(readInterrupted('user-a'), null);
+  saveInterrupted('user-a', taskId);
+  saveInterrupted('user-a', null);
+  assert.equal(readInterrupted('user-a'), null);
 });

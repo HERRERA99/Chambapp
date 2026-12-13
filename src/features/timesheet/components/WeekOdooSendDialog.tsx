@@ -7,10 +7,24 @@ import { formatHoursMinutes, MAX_ODOO_DESCRIPTION, odooMinutes } from '../../ext
 import type { WeekOdooSendRow } from '../timesheet.model';
 import { tx } from '../../../i18n/tx';
 import { currentLocale } from '../../../i18n';
+import { TaskAnalyticAccount } from '../../tasks/components/TaskAnalyticAccount';
+import { OdooSendProgress } from './OdooSendProgress';
+import type { OdooSendProgressItem } from './OdooSendProgress';
+import type { OdooSendSummary } from '../odooSendProgress';
+import { TaskAliasTag } from '../../tasks/components/TaskAliasTag';
 
 export type WeekOdooSendSelection = {
   row: WeekOdooSendRow;
   descripcion: string;
+};
+
+/** Live state of the send once confirmed: the dialog then shows it instead of the review. */
+export type WeekOdooSendProgress = {
+  items: OdooSendProgressItem[];
+  summary: OdooSendSummary;
+  handingOver: boolean;
+  onRetry: (key: string) => void;
+  onRetryAll: () => void;
 };
 
 function shortDay(date: string) {
@@ -27,18 +41,20 @@ function descriptionProblem(text: string): string | null {
 
 /**
  * Reviews every pending group of the visible week before handing the selected
- * lines one by one to the browser extension.
+ * lines one by one to the browser extension, then follows each line live.
  */
 export function WeekOdooSendDialog({
   open,
   weekLabel,
   rows,
+  progress = null,
   onClose,
   onConfirm,
 }: {
   open: boolean;
   weekLabel: string;
   rows: readonly WeekOdooSendRow[];
+  progress?: WeekOdooSendProgress | null;
   onClose: () => void;
   onConfirm: (items: WeekOdooSendSelection[]) => Promise<void>;
 }) {
@@ -100,6 +116,31 @@ export function WeekOdooSendDialog({
     }
   }
 
+  if (progress) {
+    const finished = progress.summary.finished && !progress.handingOver;
+    return (
+      <Modal
+        open={open}
+        onClose={() => {
+          if (!progress.handingOver) onClose();
+        }}
+        title={finished ? tx('Envío a Odoo terminado') : tx('Enviando a Odoo')}
+        description={weekLabel}
+        size="wide"
+        className="week-odoo-dialog"
+      >
+        <OdooSendProgress
+          items={progress.items}
+          summary={progress.summary}
+          handingOver={progress.handingOver}
+          onRetry={progress.onRetry}
+          onRetryAll={progress.onRetryAll}
+          onClose={onClose}
+        />
+      </Modal>
+    );
+  }
+
   return (
     <Modal
       open={open}
@@ -158,6 +199,7 @@ export function WeekOdooSendDialog({
                   <td className="week-odoo-dialog__col-day">{shortDay(row.group.date)}</td>
                   <td className="week-odoo-dialog__col-task">
                     <span className="week-odoo-dialog__task">
+                      <TaskAliasTag alias={row.group.alias} />
                       <span>{tx(row.group.title)}</span>
                       {row.group.odooId ? (
                         <span className="timesheet__odoo-id mono" title={row.group.odooId}>
@@ -165,6 +207,7 @@ export function WeekOdooSendDialog({
                         </span>
                       ) : null}
                     </span>
+                    <TaskAnalyticAccount task={row.group.analyticAccount} />
                   </td>
                   <td className="week-odoo-dialog__col-hours">
                     <span className="week-odoo-dialog__hours">
@@ -236,6 +279,7 @@ export function WeekOdooSendDialog({
                 <td className="week-odoo-dialog__col-day">{shortDay(row.group.date)}</td>
                 <td className="week-odoo-dialog__col-task">
                   <span className="week-odoo-dialog__task">
+                    <TaskAliasTag alias={row.group.alias} />
                     <span>{tx(row.group.title)}</span>
                     {row.group.odooId ? (
                       <span className="timesheet__odoo-id mono" title={row.group.odooId}>
@@ -243,6 +287,7 @@ export function WeekOdooSendDialog({
                       </span>
                     ) : null}
                   </span>
+                  <TaskAnalyticAccount task={row.group.analyticAccount} />
                 </td>
                 <td className="week-odoo-dialog__col-hours">
                   <span className="mono dim">
@@ -250,7 +295,9 @@ export function WeekOdooSendDialog({
                   </span>
                 </td>
                 <td className="week-odoo-dialog__col-desc">
-                  <span className="week-odoo-dialog__reason">{row.exclusionReason}</span>
+                  <span className="week-odoo-dialog__reason">
+                    {row.exclusionReason ? tx(row.exclusionReason) : null}
+                  </span>
                 </td>
               </tr>
             ))}

@@ -47,7 +47,7 @@ export function exportWeekCsv(monday: string, entries: readonly WeekBlock[]) {
         entry.fecha,
         project?.nombre ?? '',
         project?.cliente ?? null,
-        task?.titulo ?? '',
+        entry.tarea_id === null ? tx('Sin tarea') : (task?.titulo ?? ''),
         task?.odoo_id ?? null,
         task?.odoo_url ?? null,
         entry.inicio_en,

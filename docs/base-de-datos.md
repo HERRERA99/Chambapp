@@ -8,6 +8,8 @@ La migración `supabase/migrations/20261001181821_initial_chambapp.sql` implemen
 
 `20261104150000_odoo_imputations.sql` añade `imputaciones_odoo`: cada fila agrupa uno o varios partes de la misma tarea y jornada que se imputan juntos y será una línea de horas en Odoo. Los partes con la marca previa (incluidos los eliminados) reciben una imputación propia cada uno, de modo que los totales históricos no cambian. Desde esta migración `imputado_en_odoo` se deriva de `partes_horas.imputacion_odoo_id`.
 
+`20261212190000_time_entries_without_task.sql` permite partes sin tarea: `partes_horas.tarea_id` admite `null` si hay descripción (`partes_sin_tarea_descripcion`) y el parte no está imputado (`partes_horas_imputado_con_tarea`). Los datos existentes no cambian. `crear_parte` e `iniciar` aceptan omitir `tarea_id`, y `editar_parte` asigna la tarea más tarde. `imputar_partes`, la marca `imputado_en_odoo` y quitar la tarea a un parte imputado devuelven `PARTE_SIN_TAREA`. `partes_detalle` usa `left join` con `tareas`: estos partes salen con `proyecto_id`, `odoo_id` y `odoo_url` a `null` y suman en `resumen_jornadas` y `resumen_semanas`, no en `resumen_tareas` ni `resumen_proyectos`. El traspaso de proyectos no los incluye.
+
 La cadena de migraciones se puede aplicar a un proyecto nuevo. La segunda migración actualiza una instalación que ya tiene la inicial, conserva sus registros, permisos y tipos de las vistas. Los modelos anteriores se conservan como documentación; no son migraciones que deban aplicarse por separado.
 
 ## Tablas y lectura
@@ -40,6 +42,10 @@ Vistas disponibles con `security_invoker = true`, respetando RLS:
 Los totales persistidos de las vistas no incluyen tiempo provisional de cronómetros abiertos. El frontend lo calcula usando el inicio confirmado y la referencia de hora del servidor. Las vistas `resumen_*` mantienen el significado de horas de tareas; la presencia se obtiene de `fichajes_detalle` y se compara por separado.
 
 ## Referencias de Odoo y presencia
+
+La migración `20261212120000_odoo_analytic_account.sql` añade a `tareas` el nombre `cuenta_analitica` (hasta 300 caracteres) y el código opcional `codigo_cuenta_analitica` (hasta 100). Ambos empiezan en `null`. Las acciones `crear_tarea` y `editar_tarea` reciben la cuenta como un par de campos. Al editar, omitir el nombre conserva la cuenta salvo si cambia el ID o el enlace de Odoo. Enviar el nombre a `null` sin código borra la cuenta. El traspaso de proyectos conserva ambos campos.
+
+La migración `20261212180000_task_alias.sql` añade a `tareas` el campo opcional `alias` (texto no vacío de hasta 120 caracteres, o `null`; empieza en `null`) con la restricción `tareas_alias_formato`. Es un alias personal y local para identificar la tarea en Chambapp y nunca se envía a Odoo. Las acciones `crear_tarea` y `editar_tarea` lo admiten (omitirlo en `editar_tarea` lo conserva; enviar `null` lo quita) y `chambapp_traspasos` lo conserva al mover proyectos.
 
 `odoo_id` y `odoo_url` son independientes y opcionales. El ID admite `T` mayúscula seguido de uno o más dígitos, hasta 64 caracteres. El frontend normaliza el ID y guarda la URL canónica del navegador; la base admite HTTP(S), DNS ASCII/punycode, IPv4 e IPv6 válidas y puertos entre 0 y 65535, hasta 2048 caracteres. Se rechazan credenciales, espacios, controles y barras inversas. Las rutas, parámetros y fragmentos propios de Odoo se conservan. Guardar estos datos prepara la navegación; no sincroniza ni envía información a Odoo.
 
@@ -85,8 +91,8 @@ No se envía `usuario_id`: se obtiene de la sesión. Si se incluye un propietari
 | `editar_perfil`                        | `version`; opcionales `nombre`, `zona_horaria`, `intervalo_redondeo_minutos`, `onboarding_completado` booleano, `preferencias` objeto JSON.      |
 | `crear_proyecto`                       | `nombre`; opcionales `descripcion`, `cliente`, `presupuesto_minutos` entero no negativo.                                                         |
 | `editar_proyecto`                      | `id`, `version`; opcionales `nombre`, `descripcion`, `cliente`, `presupuesto_minutos`, `archivado` booleano.                                     |
-| `crear_tarea`                          | `proyecto_id`, `titulo`; opcionales `descripcion`, `estado`, `estimacion_minutos`, `odoo_id`, `odoo_url`.                                        |
-| `editar_tarea`                         | `id`, `version`; opcionales `titulo`, `descripcion`, `estado`, `estimacion_minutos`, `proyecto_id`, `archivado`, `odoo_id`, `odoo_url`.          |
+| `crear_tarea`                          | `proyecto_id`, `titulo`; opcionales `alias`, `descripcion`, `estado`, `estimacion_minutos`, `odoo_id`, `odoo_url`.                               |
+| `editar_tarea`                         | `id`, `version`; opcionales `titulo`, `alias`, `descripcion`, `estado`, `estimacion_minutos`, `proyecto_id`, `archivado`, `odoo_id`, `odoo_url`. |
 | `crear_configuracion_semanal`          | `minutos_semanales`, `vigente_desde` (lunes), `dias` (lista de números 1–7); opcional `reparto` con minutos por día.                             |
 | `generar_semana`                       | `lunes`, como fecha `YYYY-MM-DD`.                                                                                                                |
 | `editar_jornada`                       | `id`, `version`; opcionales `minutos_objetivo`, `notas`.                                                                                         |

@@ -1,7 +1,27 @@
 // High-level, read-only views for the assistant: they propose, never write.
 //   - gapsOfDay: attended time (clock-in records) with no entry and no break.
 //   - standupDays: the last worked day before `date` and `date` itself, by task.
+//   - reviewWeek: weekly close check ("cierra mi semana"), in weekReview.ts.
 import type { TimeEntry, WorkspaceData } from '../../src/domain/models.ts';
+export {
+  BACKFILL_GRACE_DAYS,
+  FUTURE_TOLERANCE_SECONDS,
+  MAX_NORMAL_ENTRY_SECONDS,
+  MIN_NORMAL_ENTRY_SECONDS,
+  reviewWeek,
+  topicTokens,
+} from './weekReview.ts';
+export type {
+  DateAnomaly,
+  DateAnomalyReason,
+  DurationKind,
+  EntryOverlap,
+  OpenAttendanceNotice,
+  TaskMismatch,
+  TaskMismatchReason,
+  UnderImputedDay,
+  WeekReview,
+} from './weekReview.ts';
 
 export type Interval = { start: number; end: number };
 
@@ -65,7 +85,8 @@ export function gapsOfDay(data: WorkspaceData, date: string, now: number) {
 }
 
 export type TaskDay = {
-  taskId: string;
+  /** Null groups the entries without task of that day. */
+  taskId: string | null;
   seconds: number;
   descriptions: string[];
   running: boolean;
@@ -73,7 +94,7 @@ export type TaskDay = {
 
 /** Time and descriptions per task on `date` (a running entry counts up to `now`). */
 export function tasksOfDay(data: WorkspaceData, date: string, now: number): TaskDay[] {
-  const byTask = new Map<string, TaskDay>();
+  const byTask = new Map<string | null, TaskDay>();
   for (const entry of liveEntries(data).filter((row) => row.fecha === date)) {
     const interval = toInterval(entry.inicio_en, entry.fin_en, now);
     const current = byTask.get(entry.tarea_id) ?? {

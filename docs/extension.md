@@ -18,6 +18,26 @@ Sin `VITE_SUPABASE_URL`/`VITE_SUPABASE_PUBLISHABLE_KEY`, `npm run ext:pack:local
 
 Firefox: `npm run ext:pack` descarga la copia firmada por Mozilla de la versión actual de la release [`extension-firmadas`](https://github.com/HERRERA99/Chambapp/releases/tag/extension-firmadas) y comprueba su SHA-256 con `extension/signed-xpi.json` (la guarda en `extension/.signed-cache/`). Si no existe, en desarrollo y en los pull requests sirve un paquete sin firmar con un aviso; en producción (Vercel) y en la publicación (`CHAMBAPP_REQUIRE_SIGNED=1`) el build **falla**. Firma la nueva versión con `npm run ext:sign:firefox`.
 
+### Volver a una versión anterior
+
+Si una versión nueva falla (por ejemplo, el viernes al enviar los partes de la semana), se puede volver a una anterior sin perder nada. Cada versión publicada tiene su release inmutable [`extension-vX.Y.Z`](https://github.com/HERRERA99/Chambapp/releases?q=extension-v&expanded=true) con `chambapp-extension-X.Y.Z.zip` (Chrome/Edge, desde la 0.9.0) y `chambapp-firefox-X.Y.Z.xpi` (firmado por Mozilla). En la app, **Ajustes → Extensión → Versiones anteriores** las lista con su fecha y su descarga; consulta GitHub solo al abrir esa sección y, si la red no deja llegar a GitHub, muestra el enlace a la lista de releases.
+
+- **Chrome/Edge**: descarga el `.zip` de la versión, vacía la carpeta donde tienes la extensión (por ejemplo `Documentos/chambapp-extension`), descomprime ahí el zip y pulsa **Recargar** en la tarjeta de Chambapp de `chrome://extensions` (o `edge://extensions`). Como el manifiesto lleva una clave fija, el ID no cambia y la extensión conserva sus datos aunque cargues otra carpeta.
+- **Firefox**: descarga el `.xpi` de la versión y ábrelo en Firefox, o `about:addons` → rueda dentada → **Instalar complemento desde archivo**. Firefox acepta instalar una versión más antigua del mismo complemento y conserva sus datos.
+- Después recarga las pestañas de Chambapp y de Odoo. Para volver a la última, actualiza como siempre.
+
+**No pulses «Quitar»** (ni desinstales): eso sí borra `chrome.storage.local`, con la cola de partes pendientes, los ajustes, las apps de tareas y las recetas de imputación.
+
+Qué pasa con los datos guardados al volver atrás (comprobado de la 0.9.0 a la 0.14.0):
+
+- **Cola de partes** (`chambapp_odoo_queue_v1`): misma clave y mismos estados en todas las versiones, y cada versión modifica los elementos sin quitarles campos, así que los partes pendientes, con error o «Revisa Odoo» siguen ahí. Un envío que estaba en curso al cambiar de versión queda como error (no llegó a escribir) o «Revisa Odoo» (pudo escribir), igual que tras cerrar el navegador.
+- **Ajustes** (`chambapp_settings_v1`): una versión vieja ignora los ajustes que no conoce.
+- **Apps de tareas y recetas** (`chambapp_task_sites_v1`, desde la 0.11.0): una versión anterior a la 0.11.0 no las usa pero tampoco las toca. Hasta la 0.14.0, al **guardar** una app de tareas o una receta, la versión vieja reescribe la lista con lo que entiende: se pierden la huella de los elementos de las recetas (0.14.0; la receta sigue funcionando por su selector) y las recetas que no sabe leer. Si no guardas nada mientras usas la versión vieja, no se pierde nada.
+- Desde la versión siguiente a la 0.14.0, la extensión conserva al guardar lo que una versión más nueva dejó y ella no entiende (ajustes, apps de tareas y recetas desconocidas), así que volver a ella y luego actualizar de nuevo no pierde datos (`taskSitesToStore` en `extension/src/shared/taskSites.ts`).
+- La app web siempre es la última y detecta lo que sabe hacer la extensión por sus `capabilities`: con una extensión antigua solo dejan de estar las funciones nuevas.
+
+La publicación (`.github/workflows/release.yml`) nunca sobrescribe ni borra los ficheros de una release `extension-vX.Y.Z`; si una ejecución se cortó a medias, la siguiente sube solo el fichero que falte y la saca de borrador. Para blindarlas también frente a borrados manuales, conviene activar en el repositorio las releases inmutables (Settings → General → Releases) o una regla que proteja los tags `extension-v*`. Las releases 0.1.0 a 0.8.0 solo conservan el `.xpi`.
+
 ## Firefox
 
 `npm run ext:build` genera también `extension/dist-firefox`. Es el mismo código con un manifest propio:
@@ -99,6 +119,28 @@ El acceso con correo y contraseña no necesita nada más. La extensión tiene su
 
 Icono → menú → **Ajustes** → «Dirección de Odoo» (por ejemplo `https://empresa.odoo.com`) → **Guardar y conceder permiso**. La extensión solo pide permiso para ese origen. Elige también el **formato de fecha** con el que tu Odoo muestra los partes (por defecto `dd/mm/aaaa`): se usa para escribir la fecha y comprobar la línea guardada. Para que Parte semanal pueda enviar, el enlace de Odoo de la tarea debe ser de ese mismo origen.
 
+#### Sincronizar tareas asignadas
+
+1. Abre en Odoo la lista de tareas desde la que sueles empezar. Antes de aplicar el filtro, abre el icono de Chambapp → **Tareas** → **Enseñar a sincronizar mis tareas asignadas**.
+2. Con el recuadro abierto, pulsa los filtros o favoritos que aplicas para ver tus tareas. Puedes enseñar hasta diez clics. Si tu favorito es **predeterminado** en Odoo, pasa directamente a **Elegir enlace de tarea**.
+3. Pulsa **Elegir enlace de tarea** y haz clic en el enlace que abre una ficha desde una tarjeta. Si la lista tiene varias páginas, pulsa **Elegir paginación** y señala **Siguiente** o **Cargar más**. Pulsa **Guardar**.
+4. En la pantalla **Tareas** de Chambapp, pulsa **Sincronizar tareas asignadas**. La extensión revisa hasta 50 páginas y para si la lista se repite o si el botón de paginación desaparece o se deshabilita.
+
+Chambapp evita duplicar tareas que ya reconoce por ID o enlace. Importa el título, ID, enlace, horas planificadas y descripción de las nuevas, y las asigna a un proyecto activo del mismo nombre (ignorando tildes y mayúsculas). Si hace falta, crea el proyecto con el nombre que muestra Odoo. Cuando la ficha no muestra proyecto, usa o crea **Odoo**.
+
+Al añadir una tarea desde el icono o sincronizar las asignadas, la extensión usa tu sesión de Odoo para consultar el proyecto de cada tarea y su cuenta analítica (`analytic_account_id` o `account_id`). Solo guarda el nombre y, si está disponible, el código. Incluye las cuentas internas. La sincronización actualiza también la cuenta de las tareas ya vinculadas de la lista, sin modificar su título ni sus partes. Si Odoo indica que ya no hay cuenta, se borra. Si no se puede leer, se mantiene el último dato conocido. Puedes verlo en la ficha de tarea, en los partes y en Semana.
+
+#### Cerrar tareas cerradas en Odoo
+
+En **Tareas** de Chambapp, pulsa **Cerrar tareas cerradas en Odoo** para revisar las fichas del Odoo configurado y marcar como completadas las tareas cerradas allí. Solo se revisan tareas con enlace de Odoo o ID de Odoo, que sigan pendientes o en curso y estén sin archivar.
+
+- En Odoo 17 y posteriores, la extensión lee el widget de estado (`.o_field_project_task_state_selection` o `[name="state"]`) y la etapa actual (`.o_statusbar_status .o_arrow_button_current`). Los textos de cierre por defecto son **hecho**, **hecha**, **cerrado**, **cerrada**, **done**, **cancelado**, **cancelada** y **canceled**.
+- Para usar otros textos o un elemento de estado distinto, abre una ficha cerrada en Odoo → icono de Chambapp → **Tareas** → **Enseñar cómo se ve una tarea cerrada**. Señala el estado actual y guarda los textos que significan cierre, uno por línea. Se propone el texto del estado elegido. La comparación ignora tildes, mayúsculas y diferencias de espacios.
+
+Las dos acciones usan tu sesión en la web de Odoo y abren una ventana maximizada y en primer plano (Odoo no termina de cargar en segundo plano y, en una ventana pequeña, cambia a su diseño de móvil), que la extensión cierra al terminar. No la cierres ni la minimices mientras trabaja. Puedes ver el progreso y el resumen con las tareas importadas o completadas y los errores por tarea. Si tienes datos locales del navegador bloqueados, desblóquealos para que Chambapp pueda incluirlos en la revisión. Si se está enviando un parte, espera a que termine.
+
+Las recetas se guardan por origen de Odoo en `chrome.storage.local`. Cada elemento elegido conserva el selector, su huella HTML y la ruta completa desde `<html>`, con todas las clases estables de cada nivel. La extensión compara esa ruta nivel a nivel para identificar los enlaces de todas las tarjetas, independientemente de su posición. Puedes volver a enseñar cada receta o borrarla con su botón **Olvidar…** en la pestaña **Tareas** del icono.
+
 ### Otras apps de tareas (Jira, Odoo o cualquier web)
 
 La extensión puede importar tareas de cualquier web, no solo de Odoo. Abre una tarea en esa web, pulsa el icono de Chambapp → pestaña **Tareas** → **Enseñar a Chambapp a leer esta página**. El navegador pide permiso solo para esa web y aparece un recuadro guiado: en cada paso haces clic en un dato de la tarea (nombre, proyecto, código, horas planificadas y descripción), ves lo que leerá Chambapp y pulsas **Sí, es esto** (o **Coger más** / **Coger menos** para ajustar lo resaltado, o **No aparece en esta página**). Al final pones nombre a la app y **Guardar**. Desde entonces, en las tareas de esa web el icono muestra `+`.
@@ -124,6 +166,13 @@ Con **Deshacer** se quita el último paso. Al final, **Guardar la receta**. Para
 - `content/impute-runner.ts` repite los pasos en una ventana de la extensión. Reúne los candidatos de cada paso (los del selector, los que tienen su texto o etiqueta y los de la misma etiqueta HTML) y puntúa cada uno contra la huella: gana el que más se parece, y con un diálogo abierto solo cuentan los de ese diálogo. Así dos botones que se llaman igual no se confunden. Espera a que la página deje de cambiar y a que desaparezcan los indicadores de carga (los de Odoo, `aria-busy`, spinners) tras cada paso, y vuelve a escribir los valores que la app haya reiniciado. Antes de Guardar espera a que la app esté ociosa (hasta 2 min) y repite el clic si la app lo ignoró, solo cuando sigue ociosa con el formulario abierto (hasta 5 clics en 3 min). En Odoo, si tras cerrar el diálogo la tarea queda con cambios sin guardar, pulsa también su «Guardar». Pide la misma confirmación al worker antes de pulsar Guardar, y da por guardado el parte cuando el formulario se cierra o se vacía. Un mensaje de error de la app (`role="alert"`, campo `aria-invalid`) hace fallar el envío con ese mensaje.
 - **Verificación**: antes de rellenar se cuenta cuántas veces aparece la descripción en la página, incluido el texto oculto en pestañas no visibles. Tras guardar se recarga la tarea y se vuelve a contar. Si hay exactamente una más, el parte queda como imputado. Si la línea no se ve en la página de la tarea (por ejemplo, porque la app solo la muestra en otra pantalla), el envío queda en «Revisa Odoo» («Revisa la línea» en la extensión), para que lo compruebes en la app antes de decidir.
 
+### Recetas portables (exportar e importar)
+
+Las configuraciones que ha aprendido la extensión —lectura de tareas (`TaskSite`), pasos de imputación con huella HTML (`ImputeRecipe`) y recetas de sincronización de Odoo (`AssignedRecipe` y `ClosedRecipe`)— se pueden exportar a un archivo JSON (`formato: "chambapp-extension-recipes"`, `version: 1`) e importar en otro navegador o instalación, desde **Ajustes de la extensión → Recetas portables** y también desde la web en **Ajustes → Extensión → Recetas portables**.
+
+- **Sin secretos ni datos personales**: `extension/src/shared/portableRecipes.ts` construye el JSON con una lista blanca explícita de campos estructurales (y limpia cualquier parámetro sensible de `listUrl`). Nunca lee ni exporta sesiones, cookies, tokens, credenciales, contraseñas, cola de envíos ni datos personales.
+- **Validación y conflictos**: al importar se valida el tamaño, JSON, formato, versión y esquema estricto. Se muestra una vista previa por receta (`Nueva`, `Igual` o `Conflicto`) que permite elegir **Conservar la actual** (opción por defecto) o **Reemplazar por la del archivo** en cada conflicto sin tocar recetas de otros sitios ni borrar lo existente. Si falta el permiso de host para algún origen importado, las opciones de la extensión lo piden al aplicar (o permiten concederlo después desde **Tus apps de tareas**).
+
 ## Cómo probarla
 
 ### Pruebas automáticas
@@ -132,7 +181,7 @@ Con **Deshacer** se quita el último paso. Al final, **Guardar la receta**. Para
 npm run typecheck && npm run lint && npm test && npm run ext:build
 ```
 
-Los tests `tests/extension*.test.ts` cubren el protocolo app↔extensión, la cola (deduplicación, estados, recuperación tras interrupciones, revalidación), la detección de tareas de Odoo, la coincidencia de webs para rellenar, la importación sin duplicados y el redondeo del tiempo enviado.
+Los tests `tests/extension*.test.ts` cubren el protocolo app↔extensión, la cola (deduplicación, estados, recuperación tras interrupciones, revalidación), la detección de tareas de Odoo, las recetas de sincronización, la coincidencia de webs para rellenar, la importación sin duplicados y el redondeo del tiempo enviado.
 
 ### Prueba en navegador con un Odoo falso
 
@@ -163,6 +212,7 @@ MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 node tools/ext-smoke/run-firefox.mjs
 2. **Importar tarea.** Configura tu Odoo, abre una tarea: el icono muestra `+`. Abre el popup → pestaña Odoo → revisa nombre y proyecto → **Añadir a Chambapp**. La tarea aparece en Chambapp (recarga si no la ves). Volver a abrir el popup en esa tarea muestra «Ya está en Chambapp».
 3. **Enviar a Odoo.** Con `npm run dev` (http://127.0.0.1:5173) o en producción, ve a **Parte semanal**, despliega una tarea con enlace de Odoo y pulsa **Enviar seleccionados** o **Enviar todos**. Se abre una ventana de Odoo en primer plano: Odoo no termina de cargar en una ventana de fondo, así que la extensión la mantiene delante mientras dura el envío (como mucho 5 min, si Odoo va lento): un clic en «Guardar» en una ventana de fondo no hace nada. Cuando termina puedes volver a lo que estabas haciendo. Al terminar se cierra y los partes quedan como imputados. En la tarea de Odoo verás una sola línea nueva con la fecha, la descripción y el tiempo redondeado. Mientras se envía, esos partes no se pueden editar ni marcar.
    - Si Odoo muestra un error o el resultado no se puede comprobar, el grupo muestra **Revisa Odoo** con «No se creó: reintentar» / «Sí se creó: marcar». Nunca se reenvía solo.
+   - Desde **Semana → Enviar a Odoo**, al confirmar, la misma ventana sigue cada línea en directo (pendiente, enviándose, enviado o fallido con el motivo) y al terminar resume enviados y fallidos. «Reintentar» (de una línea o de todos los fallidos) solo vuelve a enviar fallos claros: lo que ya está en Odoo, sigue en curso o hay que revisar no se reenvía nunca (`src/features/timesheet/odooSendProgress.ts`). Puedes cerrarla antes de que acabe: el envío sigue en segundo plano.
    - Si los partes tienen descripciones distintas, o ninguno tiene descripción, se abre un diálogo para elegir una o escribirla (también se puede modificar la elegida). Odoo recibe una sola descripción.
    - Más de 5 horas pide confirmación.
 4. **Contraseñas.** Pestaña Contraseñas → clave maestra de Chambapp → **Desbloquear**. En una web de login con entrada guardada aparece en «Esta web»: pulsa la flecha para rellenar. Prueba también copiar, mostrar, crear una entrada nueva (se ve después en Chambapp → Contraseñas) y el bloqueo automático (Ajustes). Al cerrar el navegador se vuelve a pedir la clave.

@@ -211,3 +211,132 @@ test('lockedIds covers entries and tasks of active requests only', () => {
   );
   assert.equal(sameOrigin('https://empresa.odoo.com/x', null), false);
 });
+
+test('portable recipes bridge messages are validated strictly', () => {
+  assert.equal(
+    isAppMessage({ source: 'chambapp-app', type: 'recipes-summary', requestId: id(1) }),
+    true,
+  );
+  assert.equal(
+    isAppMessage({ source: 'chambapp-app', type: 'recipes-export', requestId: id(1) }),
+    true,
+  );
+  assert.equal(
+    isAppMessage({
+      source: 'chambapp-app',
+      type: 'recipes-preview',
+      requestId: id(1),
+      rawJson: '{}',
+    }),
+    true,
+  );
+  assert.equal(
+    isAppMessage({
+      source: 'chambapp-app',
+      type: 'recipes-import',
+      requestId: id(1),
+      rawJson: '{}',
+      resolutions: { 'site-fields:https://empresa.odoo.com': 'replace' },
+    }),
+    true,
+  );
+  assert.equal(
+    isAppMessage({
+      source: 'chambapp-app',
+      type: 'recipes-import',
+      requestId: id(1),
+      rawJson: '{}',
+      resolutions: { 'site-fields:https://empresa.odoo.com': 'delete' },
+    }),
+    false,
+  );
+
+  const inventory = { taskSites: 1, imputations: 1, odooAssigned: 0, odooClosed: 1, total: 3 };
+  assert.equal(
+    isExtensionMessage({
+      source: 'chambapp-extension',
+      type: 'recipes-summary-result',
+      requestId: id(1),
+      ok: true,
+      error: '',
+      inventory,
+    }),
+    true,
+  );
+  assert.equal(
+    isExtensionMessage({
+      source: 'chambapp-extension',
+      type: 'recipes-export-result',
+      requestId: id(1),
+      ok: true,
+      error: '',
+      json: '{"formato":"chambapp-extension-recipes"}',
+      filename: 'chambapp-recetas-2026-12-12.json',
+      inventory,
+    }),
+    true,
+  );
+  assert.equal(
+    isExtensionMessage({
+      source: 'chambapp-extension',
+      type: 'recipes-preview-result',
+      requestId: id(1),
+      ok: true,
+      error: '',
+      preview: {
+        exportedAt: '2026-12-12T10:00:00.000Z',
+        items: [
+          {
+            id: 'site-imputation:https://empresa.odoo.com',
+            kind: 'site-imputation',
+            origin: 'https://empresa.odoo.com',
+            name: 'Odoo',
+            status: 'conflict',
+            incoming: { count: 5, extra: true },
+            existing: { count: 4, extra: false },
+          },
+        ],
+        newCount: 0,
+        conflictCount: 1,
+        unchangedCount: 0,
+        missingPermissionOrigins: ['https://empresa.odoo.com'],
+      },
+    }),
+    true,
+  );
+  assert.equal(
+    isExtensionMessage({
+      source: 'chambapp-extension',
+      type: 'recipes-preview-result',
+      requestId: id(1),
+      ok: false,
+      error: 'Versión incompatible.',
+      errorCode: 'NEWER_VERSION',
+      errorDetail: '2',
+    }),
+    true,
+  );
+  assert.equal(
+    isExtensionMessage({
+      source: 'chambapp-extension',
+      type: 'recipes-import-result',
+      requestId: id(1),
+      ok: true,
+      error: '',
+      result: { added: 1, replaced: 1, kept: 0, unchanged: 0, missingPermissionOrigins: [] },
+      inventory,
+    }),
+    true,
+  );
+  assert.equal(
+    isExtensionMessage({
+      source: 'chambapp-extension',
+      type: 'recipes-preview-result',
+      requestId: id(1),
+      ok: false,
+      error: 'Bad',
+      errorCode: 'UNKNOWN_CODE',
+    }),
+    false,
+  );
+});

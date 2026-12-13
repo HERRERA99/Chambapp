@@ -126,6 +126,26 @@ test('tasks: Odoo fields, states and parent rules', () => {
   rejects(w, 'crear_tarea', { proyecto_id: other, titulo: 'T' }, 'PROYECTO_NO_DISPONIBLE');
 });
 
+test('task account survives ordinary edits and is cleared on relinking', () => {
+  const { w, project } = setup();
+  const task = run(w, 'crear_tarea', {
+    proyecto_id: project.id,
+    titulo: 'Interna',
+    odoo_id: 'T7',
+    cuenta_analitica: 'Interna',
+    codigo_cuenta_analitica: 'INT',
+  });
+  const renamed = run(w, 'editar_tarea', { id: task.id, version: 1, titulo: 'Nuevo nombre' });
+  assert.equal(renamed.cuenta_analitica, 'Interna');
+  assert.equal(renamed.codigo_cuenta_analitica, 'INT');
+  const updated = run(w, 'editar_tarea', { id: task.id, version: 2, cuenta_analitica: 'Nueva' });
+  assert.equal(updated.cuenta_analitica, 'Nueva');
+  assert.equal(updated.codigo_cuenta_analitica, null);
+  const moved = run(w, 'editar_tarea', { id: task.id, version: 3, odoo_id: 'T8' });
+  assert.equal(moved.cuenta_analitica, null);
+  rejects(w, 'editar_tarea', { id: task.id, version: 4, cuenta_analitica: ' ' }, 'DATOS_INVALIDOS');
+});
+
 test('entries: create, derived view, rounding and future/overlap rules', () => {
   const { w, task, project } = setup();
   const entry = run(w, 'crear_parte', {
@@ -333,6 +353,65 @@ test('archiving a parent with a running timer is refused', () => {
   );
 });
 
+test('entries without task: description required, view, timer, assignment and no imputation', () => {
+  const { w, task, project } = setup();
+  const span = { inicio_en: '2026-11-06T08:00:00Z', fin_en: '2026-11-06T08:20:00Z' };
+  rejects(w, 'crear_parte', span, 'partes_sin_tarea_descripcion');
+  rejects(w, 'crear_parte', { ...span, descripcion: '  ' }, 'partes_sin_tarea_descripcion');
+  const loose = run(w, 'crear_parte', { ...span, descripcion: 'Reunión de arranque' });
+  assert.equal(loose.tarea_id, null);
+  const [view] = entriesView(w.snapshot);
+  assert.deepEqual(
+    [view!.tarea_id, view!.proyecto_id, view!.odoo_id, view!.duracion_imputada_segundos],
+    [null, null, null, 1800],
+  );
+  rejects(
+    w,
+    'editar_parte',
+    { id: loose.id, version: 1, descripcion: null },
+    'partes_sin_tarea_descripcion',
+  );
+  rejects(w, 'imputar_partes', { partes: [{ id: loose.id, version: 1 }] }, 'PARTE_SIN_TAREA');
+  rejects(
+    w,
+    'editar_parte',
+    { id: loose.id, version: 1, imputado_en_odoo: true },
+    'PARTE_SIN_TAREA',
+  );
+  rejects(
+    w,
+    'crear_parte',
+    {
+      inicio_en: '2026-11-06T09:00:00Z',
+      fin_en: '2026-11-06T09:10:00Z',
+      descripcion: 'x',
+      imputado_en_odoo: true,
+    },
+    'PARTE_SIN_TAREA',
+  );
+  // An unknown task here is a task of the other store: never moved across stores.
+  rejects(w, 'editar_parte', { id: loose.id, version: 1, tarea_id: newId() }, 'MOVER_ENTRE');
+
+  const assigned = run(w, 'editar_parte', { id: loose.id, version: 1, tarea_id: task.id });
+  assert.equal(assigned.tarea_id, task.id);
+  assert.equal(entriesView(w.snapshot)[0]!.proyecto_id, project.id);
+  const imputed = run(w, 'imputar_partes', { partes: [{ id: loose.id, version: 2 }] });
+  rejects(
+    w,
+    'editar_parte',
+    { id: loose.id, version: imputed.partes[0].version, tarea_id: null },
+    'PARTE_SIN_TAREA',
+  );
+
+  const started = run(w, 'iniciar', { operacion_id: newId(), descripcion: 'Sin tarea aún' });
+  assert.equal(started.ok, true);
+  assert.equal(started.parte.tarea_id, null);
+  w.now = new Date('2026-11-06T12:05:00Z');
+  const stopped = run(w, 'detener', { operacion_id: newId(), parte_id: started.parte.id });
+  assert.equal(stopped.parte.tarea_id, null);
+  rejects(w, 'iniciar', { operacion_id: newId() }, 'partes_sin_tarea_descripcion');
+});
+
 test('imputations: group rules, undo, legacy flag and moves', () => {
   const { w, task, project } = setup();
   const a = run(w, 'crear_parte', {
@@ -445,6 +524,61 @@ test('another account cannot run commands on this snapshot', () => {
   const w = world();
   w.snapshot = emptySnapshot('00000000-0000-4000-8000-000000000999');
   rejects(w, 'crear_proyecto', { nombre: 'A' }, 'SESION_REQUERIDA');
+});
+
+test('tasks support personal aliases: create, preserve on edit, update, clear and validate', () => {
+  const { w, project } = setup();
+  const created = run(w, 'crear_tarea', {
+    proyecto_id: project.id,
+    titulo: '[T443212] Revisión OAuth2',
+    alias: 'lo del login',
+  });
+  assert.equal(created.alias, 'lo del login');
+
+  // Unrelated edit preserves alias.
+  const renamed = run(w, 'editar_tarea', {
+    id: created.id,
+    version: created.version,
+    titulo: '[T443212] Revisión OAuth2 v2',
+  });
+  assert.equal(renamed.alias, 'lo del login');
+
+  // Changing Odoo link preserves personal alias.
+  const relinked = run(w, 'editar_tarea', {
+    id: created.id,
+    version: renamed.version,
+    odoo_id: 'T999',
+  });
+  assert.equal(relinked.alias, 'lo del login');
+
+  // Update and clear alias.
+  const updated = run(w, 'editar_tarea', {
+    id: created.id,
+    version: relinked.version,
+    alias: 'login corporativo',
+  });
+  assert.equal(updated.alias, 'login corporativo');
+
+  const cleared = run(w, 'editar_tarea', {
+    id: created.id,
+    version: updated.version,
+    alias: null,
+  });
+  assert.equal(cleared.alias, null);
+
+  // Reject blank or overlong aliases.
+  rejects(
+    w,
+    'editar_tarea',
+    { id: created.id, version: cleared.version, alias: '   ' },
+    'tareas_alias_formato',
+  );
+  rejects(
+    w,
+    'crear_tarea',
+    { proyecto_id: project.id, titulo: 'X', alias: 'a'.repeat(121) },
+    'tareas_alias_formato',
+  );
 });
 
 test('tasks: owner and Odoo assignees, cleaned like the database', () => {

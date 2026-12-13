@@ -41,7 +41,7 @@ export function taskQueue({ tasks, projects, query, projectId, owner = 'todas' }
         (!projectId || task.proyecto_id === projectId) &&
         matchesOwner(task, owner) &&
         normalizeNoteSearch(
-          `${task.titulo} ${task.odoo_id ?? ''} ${task.descripcion ?? ''} ${projectById.get(task.proyecto_id)?.nombre ?? ''} ${task.responsable ?? ''} ${(task.asignados ?? []).join(' ')}`,
+          `${task.titulo} ${task.alias ?? ''} ${task.odoo_id ?? ''} ${task.descripcion ?? ''} ${projectById.get(task.proyecto_id)?.nombre ?? ''} ${task.responsable ?? ''} ${(task.asignados ?? []).join(' ')}`,
         ).includes(needle),
     )
     .sort(newestFirst);

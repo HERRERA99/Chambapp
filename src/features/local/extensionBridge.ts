@@ -1,6 +1,7 @@
 // Answers the browser extension about the data kept in this browser (Plan 11): the
 // extension cannot read this tab's IndexedDB, so it asks the open Chambapp tab.
 import type { LocalOperation } from '../extension/protocol';
+import { taskAnalyticAccount } from '../../domain/odoo';
 import { entriesView } from '../../lib/local/engine';
 import { localSnapshot, localState } from '../../lib/local/runtime';
 import { DataError } from '../../lib/supabase/errors';
@@ -15,6 +16,8 @@ export async function answerLocal(op: LocalOperation, userId: string): Promise<u
   const state = localState();
   const current = localSnapshot();
   const open = state === 'abierto' || state === 'sin-datos';
+  if (op.kind === 'listar' && op.odooSync && state === 'sin-clave')
+    return { proyectos: [], tareas: [] };
   if (!open) throw closed();
   switch (op.kind) {
     case 'listar':
@@ -93,6 +96,24 @@ export async function answerLocal(op: LocalOperation, userId: string): Promise<u
       if (!op.partes.every((part) => local.has(part.id)))
         throw new DataError(translateError('PARTE_NO_DISPONIBLE'));
       return executeCommand('imputar_partes', { partes: op.partes }, undefined, userId);
+    }
+    case 'cuenta-tarea-odoo':
+    case 'completar-tarea-odoo': {
+      const task = current?.tareas.find((row) => row.id === op.taskId);
+      if (!task || task.eliminado_en || (task.archivado_en && op.kind === 'completar-tarea-odoo'))
+        throw new DataError(translateError('TAREA_NO_DISPONIBLE'));
+      return executeCommand(
+        'editar_tarea',
+        {
+          id: op.taskId,
+          version: op.version,
+          ...(op.kind === 'completar-tarea-odoo'
+            ? { estado: 'completada' }
+            : taskAnalyticAccount(op)),
+        },
+        undefined,
+        userId,
+      );
     }
   }
 }

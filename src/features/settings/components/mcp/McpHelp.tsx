@@ -48,6 +48,20 @@ type Problem = { title: string; answer: string[]; only?: McpEdition };
 
 const PROBLEMS: Problem[] = [
   {
+    title: msg('Pulsé «Añadir a VS Code» y no se queda añadido'),
+    answer: [
+      msg(
+        'El botón solo abre en VS Code la ficha del servidor «chambapp». Hay que pulsar Install en esa ficha: hasta entonces VS Code no guarda nada.',
+      ),
+      msg(
+        '«Install in Workspace» lo guarda en el .vscode/mcp.json del proyecto que tengas abierto, y solo funciona en ese proyecto. Para tenerlo en todos, usa Install.',
+      ),
+      msg(
+        'Para comprobarlo, ejecuta «MCP: Open User Configuration»: tiene que salir la entrada «chambapp».',
+      ),
+    ],
+  },
+  {
     title: msg('«chambapp» no aparece en las herramientas de Copilot'),
     answer: [
       msg(

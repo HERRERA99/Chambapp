@@ -1,4 +1,5 @@
 import type { Project, Task } from '../../../src/domain/models';
+import type { AnalyticAccount } from '../../../src/domain/odoo';
 import { assertTask } from '../../../src/lib/supabase/rowValidation';
 import type { EntryRow, ProjectRow, TaskRow } from '../shared/queue';
 import { command, fail, requireSession } from './supabase';
@@ -78,7 +79,7 @@ export async function createProject(nombre: string, expectedUserId?: string): Pr
 }
 
 export async function createTask(
-  task: {
+  task: Partial<AnalyticAccount> & {
     proyecto_id: string;
     titulo: string;
     odoo_id: string | null;
@@ -102,6 +103,13 @@ export async function createTask(
   );
   assertTask(created as never);
   return created;
+}
+
+export async function completeTask(id: string, version: number, account: string) {
+  const task = await command<Task>('editar_tarea', { id, version, estado: 'completada' }, account);
+  if (task.id !== id || task.estado !== 'completada')
+    throw new Error('Chambapp no confirmó el cierre de la tarea.');
+  return task;
 }
 
 /** Entries of a request, read again right before writing anything to Odoo. */

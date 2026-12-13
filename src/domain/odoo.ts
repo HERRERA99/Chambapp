@@ -2,6 +2,25 @@ const odooIdPattern = /^T[0-9]+$/;
 const httpUrlPattern = /^https?:\/\//i;
 const unsafeUrlCharacters = /[\s\\]/;
 
+export type AnalyticAccount = {
+  cuenta_analitica: string | null;
+  codigo_cuenta_analitica: string | null;
+};
+
+/** Both fields can be absent in older snapshots. A code alone is not an account. */
+export function validAnalyticAccount(name: unknown, code: unknown): boolean {
+  const valid = (value: unknown, max: number) =>
+    typeof value === 'string' && !!value.trim() && [...value].length <= max;
+  return name == null ? code == null : valid(name, 300) && (code == null || valid(code, 100));
+}
+
+export function taskAnalyticAccount(task?: Partial<AnalyticAccount> | null): AnalyticAccount {
+  return {
+    cuenta_analitica: task?.cuenta_analitica ?? null,
+    codigo_cuenta_analitica: task?.codigo_cuenta_analitica ?? null,
+  };
+}
+
 export function isOdooId(value: unknown): value is string {
   return typeof value === 'string' && value.length <= 64 && odooIdPattern.test(value);
 }
