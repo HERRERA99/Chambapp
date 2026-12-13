@@ -371,7 +371,7 @@ function ConfigureStep({
                   )
                 : container
                   ? tx(
-                      'Añade la entrada para contenedores. Si aún no tienes la normal, añádela también: en cada ventana funcionará una de las dos.',
+                      'VS Code se abrirá y te pedirá confirmación. Aunque la ventana esté en un contenedor, VS Code ejecuta este servidor en tu equipo, así que vale la dirección normal. No hace falta nada más.',
                     )
                   : tx(
                       'VS Code abrirá la ficha del servidor «chambapp»: pulsa Install (no «Install in Workspace», que solo lo añade al proyecto abierto). Hasta que no lo pulses no se guarda nada.',
@@ -380,7 +380,7 @@ function ConfigureStep({
           </div>
           <a className="button button--primary" href={setup.installLink}>
             <Icon name="external" size={16} />
-            {container ? tx('Añadir para contenedores') : tx('Añadir a VS Code')}
+            {tx('Añadir a VS Code')}
           </a>
         </div>
       ) : null}
