@@ -15,7 +15,15 @@ import { NavigationRedirect } from '../../src/app/NavigationRedirect';
 import { paths } from '../../src/app/paths';
 import EntriesPage from '../../src/features/time-entries/EntriesPage';
 import DashboardPage from '../../src/features/dashboard/DashboardPage';
-import { data as current, operations, uid, now, bumpProfileElsewhere } from './repository';
+import {
+  data as current,
+  executeCommand,
+  operations,
+  uid,
+  now,
+  bumpProfileElsewhere,
+} from './repository';
+import { promoteOnStart } from '../../src/features/tasks/taskStatus';
 import '@fontsource/geist/latin-400.css';
 import '@fontsource/geist/latin-500.css';
 import '@fontsource/geist/latin-600.css';
@@ -211,6 +219,9 @@ function Smoke() {
         inicio_en: startAt ?? now,
         fin_en: null,
       });
+      // Same rule as TrackerProvider: a pending task goes «En curso».
+      const promotion = promoteOnStart(current.tasks.find((task) => task.id === taskId));
+      if (promotion) await executeCommand('editar_tarea', promotion);
     },
     stop: async () => {
       record('tracker.stop', {});

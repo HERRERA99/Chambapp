@@ -188,6 +188,10 @@ export function searchTasks(data: WorkspaceData, criteria: TaskSearch, zone: str
           ['id', task.id.toLowerCase()],
           ['proyecto', normalize(`${project?.nombre ?? ''} ${project?.cliente ?? ''}`)],
           ['notas', normalize((task.notas_temporales ?? []).map((note) => note.texto).join(' '))],
+          [
+            'responsable',
+            normalize(`${task.responsable ?? ''} ${(task.asignados ?? []).join(' ')}`),
+          ],
         ];
         const everything = fields.map(([, text]) => text).join(' \n ');
         if (!containsAll(everything, query.words)) continue;

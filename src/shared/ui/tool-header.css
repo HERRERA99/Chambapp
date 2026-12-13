@@ -1,0 +1,45 @@
+/* Compact header of the tools (Herramientas), in the spirit of the task board. */
+.tool-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.tool-header__title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.tool-header__icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent-soft);
+  box-shadow: 0 0 24px -8px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.tool-header h1 {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.tool-header p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.tool-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.tool-header__actions .segmented {
+  margin: 0;
+}

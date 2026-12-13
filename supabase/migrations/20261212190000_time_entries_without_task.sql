@@ -63,7 +63,8 @@ begin
          (padre.archivado_en is not null or padre.proyecto_archivado is not null)) then
         raise exception 'TAREA_NO_DISPONIBLE'; end if;
     end if;
-    if new.inicio_en > clock_timestamp() or new.fin_en > clock_timestamp() then
+    -- A manual entry may end later (a meeting already under way); never start later.
+    if new.inicio_en > clock_timestamp() then
       raise exception 'INTERVALO_REAL_FUTURO'; end if;
     if tg_op = 'UPDATE' and old.fin_en is not null and new.fin_en is null then
       raise exception 'NO_REABRIR_PARTE'; end if;

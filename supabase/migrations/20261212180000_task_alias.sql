@@ -7,8 +7,9 @@ alter table public.tareas
     alias is null or (length(alias) <= 120 and alias ~ '[^[:space:]]')
   );
 
--- Keep ownership, locks, version checks and grants of the original RPCs.
-create or replace function chambapp_private.operar(p_accion text, p_datos jsonb default '{}'::jsonb)
+-- Keep ownership, locks, version checks and grants of the original RPCs. Since
+-- 20261211120000 the full command set lives in operar_odoo, behind the operar wrapper.
+create or replace function chambapp_private.operar_odoo(p_accion text, p_datos jsonb default '{}'::jsonb)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare
   u uuid := auth.uid(); perfil public.perfiles; tarea public.tareas;

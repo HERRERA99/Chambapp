@@ -65,8 +65,9 @@ test('all categories generate complete deterministic batches with stable keys an
 });
 
 test('rejects invalid counts, categories, dates and invalid random sources', () => {
-  for (const count of [0, -1, 21, 1.5, NaN, Infinity])
-    assert.throws(() => generateFakeData('personal', count), /1 y 20/);
+  for (const count of [0, -1, 101, 1.5, NaN, Infinity])
+    assert.throws(() => generateFakeData('personal', count), /1 y 100/);
+  assert.equal(generateFakeData('companies', 100).length, 100);
   assert.equal(generateFakeData('personal', 1).length, 1);
   assert.equal(generateFakeData('personal').length, 1);
   assert.throws(() => generateFakeData('unknown' as FakeDataCategoryId), /Categoría/);
@@ -548,4 +549,35 @@ test('CSV includes UTF-8 BOM, semicolons, escaped cells and neutralizes spreadsh
   assert.ok(csv.includes('"\'+34 000 123 456"'));
   assert.ok(csv.includes('"\' =SUM(A1)"'));
   assert.equal(fakeDataToCsv([]), '');
+});
+
+test('seeded batches repeat, fields can be picked and SQL quotes every value', async () => {
+  const { seededRandom, pickFields, fakeDataToSql } =
+    await import('../src/features/fake-data/fakeData.model.ts');
+  const make = (seed: string) =>
+    generateFakeData('personal', 3, { referenceDate, random: seededRandom(seed) });
+  assert.deepEqual(make('demo'), make('demo'));
+  assert.notDeepEqual(make('demo'), make('otra'));
+  const random = seededRandom('x');
+  for (let index = 0; index < 1000; index++) {
+    const value = random();
+    assert.ok(value >= 0 && value < 1);
+  }
+  const picked = pickFields(make('demo'), new Set(['firstName', 'email']));
+  assert.ok(
+    picked.every((record) => record.fields.every((f) => ['firstName', 'email'].includes(f.key))),
+  );
+  const sql = fakeDataToSql(
+    [
+      {
+        id: '1',
+        category: 'personal',
+        title: '',
+        subtitle: '',
+        fields: [{ key: 'name', label: 'Nombre', value: "O'Neil" }],
+      },
+    ],
+    'personas; DROP',
+  );
+  assert.equal(sql, `INSERT INTO datos_ficticios ("name") VALUES ('O''Neil');`);
 });

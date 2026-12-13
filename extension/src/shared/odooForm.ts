@@ -38,6 +38,10 @@ const TASK_MARKERS = [
 ];
 
 const DESCRIPTION_FIELDS = ['description'];
+// user_ids (several, Odoo 16+) or user_id (one, older versions).
+const ASSIGNEE_FIELDS = ['user_ids', 'user_id'];
+/** Texts some Odoo versions use for avatars: not a person's name. */
+const GENERIC_NAMES = /^(user|usuario|avatar|utilisateur|usuari|me|yo)$/i;
 /** Content of Odoo's html widget: the editor while editing, the rendered HTML otherwise. */
 const HTML_CONTENT = '.odoo-editor-editable, .note-editable, .o_field_html_content, .o_readonly';
 
@@ -120,6 +124,64 @@ function hasField(form: Element, names: readonly string[]) {
   );
 }
 
+function personName(text: string | null | undefined): string {
+  const name = clean(text);
+  return name && name.length <= 120 && !GENERIC_NAMES.test(name) ? name : '';
+}
+
+/** Name shown by one tag of a many2many widget (text, tooltip or avatar). */
+function tagName(tag: Element): string {
+  const text = tag.querySelector('.o_tag_badge_text, .o_badge_text');
+  if (text) return personName(text.textContent);
+  const copy = tag.cloneNode(true) as Element;
+  for (const extra of copy.querySelectorAll('button, a.o_delete, .o_delete, .fa')) extra.remove();
+  return (
+    personName(copy.textContent) ||
+    personName(tag.getAttribute('title')) ||
+    personName(tag.getAttribute('data-tooltip')) ||
+    personName(tag.querySelector('img')?.getAttribute('alt'))
+  );
+}
+
+/**
+ * Who the task is assigned to («Asignado a»): every user tag, in Odoo's order, or the
+ * single user of older versions. [] when the form does not show the field.
+ */
+export function readAssignees(form: Element): string[] {
+  for (const field of ASSIGNEE_FIELDS) {
+    for (const widget of ownElements(form, `.o_field_widget[name="${field}"]`)) {
+      const tags = [...widget.querySelectorAll('.o_tag, .badge, .o_m2m_avatar')];
+      const names = tags.length
+        ? tags.map(tagName)
+        : field === 'user_id'
+          ? [personName(widgetText(widget))]
+          : [...widget.querySelectorAll('img[alt], [data-tooltip], [title]')].map(
+              (element) =>
+                personName(element.getAttribute('data-tooltip')) ||
+                personName(element.getAttribute('title')) ||
+                personName(element.getAttribute('alt')),
+            );
+      const unique = [...new Set(names.filter(Boolean))].slice(0, 20);
+      if (unique.length) return unique;
+    }
+  }
+  return [];
+}
+
+/** The signed-in Odoo user, from the user menu of the top bar (null when hidden). */
+export function readCurrentUser(root: ParentNode): string | null {
+  const menu = root.querySelector('.o_user_menu, .o_user_menu_systray');
+  if (!menu) return null;
+  const text = menu.querySelector('.oe_topbar_name, .o_user_name');
+  return (
+    personName(text?.textContent) ||
+    personName(menu.querySelector('[data-tooltip]')?.getAttribute('data-tooltip')) ||
+    personName(menu.querySelector('img[alt]')?.getAttribute('alt')) ||
+    personName(menu.getAttribute('title')) ||
+    null
+  );
+}
+
 /** Name of the record in the breadcrumb (the title when the name field cannot be read). */
 function breadcrumbTitle(root: ParentNode): string {
   const element = root.querySelector(
@@ -172,5 +234,7 @@ export function readOdooTask(
       fromTitle.code,
     plannedMinutes: parseFloatTime(hours),
     description: description ? limitDescription(description) : readDescription(form),
+    assignees: readAssignees(form),
+    currentUser: readCurrentUser(root),
   };
 }

@@ -14,6 +14,7 @@ import { isValidTaskAlias } from '../../domain/taskAlias.ts';
 import { roundingIntervals } from '../../domain/time.ts';
 import { LocalCommandError } from './types.ts';
 import { isTaskNoteList } from '../../domain/taskNotes.ts';
+import { isAssigneeList, isOwner } from '../../domain/taskOwner.ts';
 import type {
   LocalImputation,
   LocalPart,
@@ -144,6 +145,8 @@ function validTask(row: unknown, userId: string): row is LocalTask {
     optional(row.odoo_url, isOdooUrl) &&
     validAnalyticAccount(row.cuenta_analitica, row.codigo_cuenta_analitica) &&
     (row.notas_temporales === undefined || isTaskNoteList(row.notas_temporales)) &&
+    (row.responsable === undefined || isOwner(row.responsable)) &&
+    (row.asignados === undefined || isAssigneeList(row.asignados)) &&
     optional(row.archivado_en, isInstant) &&
     optional(row.eliminado_en, isInstant)
   );

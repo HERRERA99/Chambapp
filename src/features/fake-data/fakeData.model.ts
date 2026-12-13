@@ -98,6 +98,9 @@ export interface FakeDataOptions {
 
 export type FakeDataTextCase = 'original' | 'upper' | 'lower' | 'camel';
 
+/** Most records one batch can have. */
+export const MAX_FAKE_RECORDS = 100;
+
 export const TEST_CARD_SOURCE_URL = 'https://docs.stripe.com/testing#cards';
 
 const firstNames = [
@@ -355,8 +358,8 @@ export function generateFakeData(
 ): FakeDataRecord[] {
   if (!FAKE_DATA_CATEGORIES.some((item) => item.id === category))
     throw new Error('Categoría de datos inválida.');
-  if (!Number.isInteger(count) || count < 1 || count > 20)
-    throw new Error('Elige entre 1 y 20 registros.');
+  if (!Number.isInteger(count) || count < 1 || count > MAX_FAKE_RECORDS)
+    throw new Error('Elige entre 1 y 100 registros.');
   const referenceDate = options.referenceDate ?? new Date();
   if (!Number.isFinite(referenceDate.getTime())) throw new Error('Fecha de referencia inválida.');
   const documentType = options.documentType ?? 'dni';
@@ -802,4 +805,54 @@ export function fakeDataToCsv(records: readonly FakeDataRecord[]): string {
       .map((row) => row.map(escape).join(';'))
       .join('\r\n')
   );
+}
+
+/**
+ * Random source that always gives the same numbers for the same seed text, so a batch
+ * can be generated again identically (shared test data, reproducible bugs).
+ */
+export function seededRandom(seed: string): () => number {
+  // xmur3 hash of the text, then mulberry32.
+  let hash = 1779033703 ^ seed.length;
+  for (let index = 0; index < seed.length; index++) {
+    hash = Math.imul(hash ^ seed.charCodeAt(index), 3432918353);
+    hash = (hash << 13) | (hash >>> 19);
+  }
+  let state = hash >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let value = state;
+    value = Math.imul(value ^ (value >>> 15), value | 1);
+    value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+    return ((value ^ (value >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** The same records with only the chosen fields (in their original order). */
+export function pickFields(
+  records: readonly FakeDataRecord[],
+  keys: ReadonlySet<string> | null,
+): FakeDataRecord[] {
+  if (!keys) return [...records];
+  return records.map((record) => ({
+    ...record,
+    fields: record.fields.filter((item) => keys.has(item.key)),
+  }));
+}
+
+/** One INSERT per record, for seeding a test database. Every value is a quoted text. */
+export function fakeDataToSql(records: readonly FakeDataRecord[], table: string): string {
+  if (!records.length) return '';
+  const name = /^[A-Za-z_][A-Za-z0-9_]*$/.test(table) ? table : 'datos_ficticios';
+  const keys = [...new Set(records.flatMap((record) => record.fields.map((item) => item.key)))];
+  const quote = (value: string) => `'${value.replace(/'/g, "''")}'`;
+  const columns = keys.map((key) => `"${key}"`).join(', ');
+  return records
+    .map((record) => {
+      const values = Object.fromEntries(record.fields.map((item) => [item.key, item.value]));
+      return `INSERT INTO ${name} (${columns}) VALUES (${keys
+        .map((key) => (key in values ? quote(values[key]!) : 'NULL'))
+        .join(', ')});`;
+    })
+    .join('\n');
 }

@@ -217,6 +217,7 @@
   min-width: 0;
 }
 .field > label,
+.field > .field__label,
 .markdown-field__toolbar > label {
   font-family: var(--font-mono);
   text-transform: uppercase;

@@ -114,7 +114,7 @@ test('editing an entry keeps its id for the first piece and orders shrinks first
   assert.equal(plan.steps[1].payload.version, 4);
 });
 
-test('imputed or running entries are never cut', () => {
+test('imputed entries are never cut', () => {
   const imputed = planEntry({
     draft: { start: at('10:00'), end: at('10:30') },
     draftPayload: { tarea_id: 'nueva' },
@@ -123,12 +123,104 @@ test('imputed or running entries are never cut', () => {
     now,
   });
   assert.equal(imputed.ok, false);
-  const running = planBreak({
+  // A running timer the extension is sending is not touched either.
+  const locked = planBreak({
+    pause: { start: at('19:00'), end: at('19:30') },
+    entries: [entry('crono', '18:00', null, { locked: 'Enviando a Odoo' })],
+    now,
+  });
+  assert.deepEqual(locked, { ok: false, reason: 'Enviando a Odoo' });
+});
+
+test('a running timer goes on after an entry placed over its past', () => {
+  // Timer since 18:00, it is 20:00: a meeting from 18:30 to 19:00 of another task.
+  const plan = planEntry({
+    draft: { start: at('18:30'), end: at('19:00') },
+    draftPayload: { tarea_id: 'reunion', descripcion: null, imputado_en_odoo: false },
+    entries: [entry('crono', '18:00', null)],
+    breaks: [],
+    now,
+  });
+  assert.ok(plan.ok);
+  assert.deepEqual(
+    plan.steps.map((step) => [step.action, step.payload.inicio_en, step.payload.fin_en]),
+    [
+      // First the timer moves its start past the meeting (it keeps running)…
+      ['editar_parte', iso('19:00'), undefined],
+      // …then the meeting and what the timer had counted before it.
+      ['crear_parte', iso('18:30'), iso('19:00')],
+      ['crear_parte', iso('18:00'), iso('18:30')],
+    ],
+  );
+  assert.equal(plan.affected[0]!.result, 'continua');
+  assert.match(describeAffected(plan)[0]!, /seguirá con el cronómetro en marcha/);
+});
+
+test('an entry reaching the present stops the running timer where it starts', () => {
+  // It is 20:00; a call that started at 19:30 and ends at 20:30 (in the future).
+  const plan = planEntry({
+    draft: { start: at('19:30'), end: at('20:30') },
+    draftPayload: { tarea_id: 'llamada', descripcion: null, imputado_en_odoo: false },
+    entries: [entry('crono', '18:00', null)],
+    breaks: [],
+    now,
+  });
+  assert.ok(plan.ok);
+  assert.deepEqual(plan.steps[0], {
+    action: 'editar_parte',
+    payload: { id: 'crono', version: 1, inicio_en: iso('18:00'), fin_en: iso('19:30') },
+  });
+  assert.equal(plan.steps[1]!.action, 'crear_parte');
+  assert.equal(plan.affected[0]!.result, 'detenido');
+  // Covering the whole timer removes it (discarding the running entry).
+  const covered = planEntry({
+    draft: { start: at('17:00'), end: at('21:00') },
+    draftPayload: { tarea_id: 'llamada' },
+    entries: [entry('crono', '18:00', null)],
+    breaks: [],
+    now,
+  });
+  assert.ok(covered.ok);
+  assert.deepEqual(covered.steps[0], {
+    action: 'eliminar_parte',
+    payload: { id: 'crono', version: 1, descartar_activo: true },
+  });
+});
+
+test('a break over a running timer: it goes on after it, or stops when it has begun', () => {
+  const lunch = planBreak({
     pause: { start: at('19:00'), end: at('19:30') },
     entries: [entry('crono', '18:00', null)],
     now,
   });
-  assert.equal(running.ok, false);
+  assert.ok(lunch.ok);
+  assert.deepEqual(
+    lunch.steps.map((step) => [step.action, step.payload.inicio_en, step.payload.fin_en]),
+    [
+      ['editar_parte', iso('19:30'), undefined],
+      ['crear_parte', iso('18:00'), iso('19:00')],
+    ],
+  );
+  const now_ = planBreak({
+    pause: { start: at('19:50'), end: at('20:30') },
+    entries: [entry('crono', '18:00', null)],
+    now,
+  });
+  assert.ok(now_.ok);
+  assert.deepEqual(now_.steps, [
+    {
+      action: 'editar_parte',
+      payload: { id: 'crono', version: 1, inicio_en: iso('18:00'), fin_en: iso('19:50') },
+    },
+  ]);
+  // A break later today does not touch the timer yet (it is cut when it stops).
+  const later = planBreak({
+    pause: { start: at('21:00'), end: at('21:30') },
+    entries: [entry('crono', '18:00', null)],
+    now,
+  });
+  assert.ok(later.ok);
+  assert.deepEqual(later.steps, []);
 });
 
 test('a break cuts, splits or removes every entry it touches', () => {

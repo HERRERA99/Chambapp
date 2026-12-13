@@ -14,6 +14,7 @@ import type { Database } from './database.types';
 import { isOdooId, isOdooUrl, validAnalyticAccount } from '../../domain/odoo.ts';
 import { isValidTaskAlias } from '../../domain/taskAlias.ts';
 import { isTaskNoteList } from '../../domain/taskNotes.ts';
+import { isAssigneeList, isOwner } from '../../domain/taskOwner.ts';
 
 type Tables = Database['public']['Tables'];
 type EntryRow = Database['public']['Views']['partes_detalle']['Row'];
@@ -121,6 +122,11 @@ export function assertTask(row: Tables['tareas']['Row']): asserts row is Task {
   }
   if (row.notas_temporales != null && !isTaskNoteList(row.notas_temporales))
     throw new Error('La tarea contiene notas temporales no válidas.');
+  if (
+    (row.responsable !== undefined && !isOwner(row.responsable)) ||
+    (row.asignados !== undefined && !isAssigneeList(row.asignados))
+  )
+    throw new Error('La tarea contiene un responsable o asignados no válidos.');
 }
 
 export function assertBreak(row: Tables['descansos']['Row']): asserts row is Break {

@@ -462,6 +462,8 @@ for (const mode of ['normal', 'slow', 'busy']) {
       detection.detected?.projectName === 'Formación' &&
       detection.detected?.code === 'T9' &&
       detection.detected?.plannedMinutes === 750 &&
+      JSON.stringify(detection.detected?.assignees) === '["Ana García","Luis Pérez"]' &&
+      detection.detected?.currentUser === 'Laura Sanz' &&
       detection.detected?.description ===
         '## Alcance\n\nMigrar los **datos** antiguos.\n\n- Clientes\n- Facturas' &&
       detection.detected?.recordId === 9,

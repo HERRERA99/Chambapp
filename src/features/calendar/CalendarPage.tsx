@@ -4,6 +4,7 @@ import type { CalendarAbsence } from '../../domain/models';
 import { absencesOn, personalMinutesInYear, readPersonalAllowance } from '../../domain/calendar';
 import { formatHoursMinutes } from '../extension/protocol';
 import { readHolidayPreference } from '../../domain/holidayPreference';
+import { municipalityOfScope } from './localHolidays';
 import { PageHeader } from '../../shared/ui/PageHeader';
 import { MenuPath } from '../../shared/ui/MenuPath';
 import { Badge, Notice, Panel } from '../../shared/ui/Panel';
@@ -184,7 +185,11 @@ export default function CalendarPage() {
                   </p>
                   <p className="dim">
                     {absence.fuente === 'nager'
-                      ? tx('Nager · {{0}}', { 0: absence.ambito })
+                      ? municipalityOfScope(absence.ambito)
+                        ? tx('Local · festivos.io · INE {{0}}', {
+                            0: municipalityOfScope(absence.ambito),
+                          })
+                        : tx('Nager · {{0}}', { 0: absence.ambito })
                       : tx('Manual')}
                   </p>
                 </div>

@@ -1,5 +1,6 @@
 import { normalizeOdooUrl } from '../../../src/domain/odoo.ts';
 import type { AnalyticAccount } from '../../../src/domain/odoo.ts';
+import { cleanAssignees, ownerFromAssignees } from '../../../src/domain/taskOwner.ts';
 import { findExistingTask, fold } from './odooTask.ts';
 import type { DetectedTask } from './odooTask.ts';
 import { assignedProjectChoice, existingAssignedTask } from './odooSync.ts';
@@ -58,6 +59,8 @@ export type ImportRepository<P extends ProjectLike, T extends TaskLike> = {
       odoo_url: string | null;
       estimacion_minutos: number | null;
       descripcion: string | null;
+      responsable: string | null;
+      asignados: string[];
     },
     userId: string,
     project: P,
@@ -99,6 +102,7 @@ export function createImporter<P extends ProjectLike, T extends TaskLike>(
         ? (input.detected.plannedMinutes ?? null)
         : input.estimacionMinutos;
     const automatic = input.choice === 'automatic';
+    const assignees = cleanAssignees(input.detected.assignees ?? []);
     const existing = automatic
       ? existingAssignedTask(tasks, input.detected, code)
       : findExistingTask(tasks, { ...input.detected, code }, input.appKey);
@@ -144,6 +148,10 @@ export function createImporter<P extends ProjectLike, T extends TaskLike>(
           input.descripcion === undefined
             ? input.detected.description?.trim() || null
             : input.descripcion?.trim() || null,
+        // Odoo's «Asignado a»: the task is someone else's when the signed-in Odoo user
+        // is not among them.
+        responsable: ownerFromAssignees(assignees, input.detected.currentUser),
+        asignados: assignees,
       },
       userId,
       project,
