@@ -2786,5 +2786,18 @@
   "¿Qué parte es?": "Quelle part est-ce ?",
   "Árbol del JSON": "Arborescence du JSON",
   "↑ ↓ suman o restan 15 min": "↑ ↓ ajoutent ou retirent 15 min",
-  "Título, proyecto o ID de Odoo…": "Titre, projet ou ID Odoo…"
+  "Título, proyecto o ID de Odoo…": "Titre, projet ou ID Odoo…",
+  "Buscando versiones en GitHub…": "Recherche des versions sur GitHub…",
+  "Chrome y Edge:": "Chrome et Edge :",
+  "Chrome/Edge (.zip)": "Chrome/Edge (.zip)",
+  "Firefox (.xpi)": "Firefox (.xpi)",
+  "Firefox:": "Firefox :",
+  "No se ha podido consultar GitHub desde aquí.": "Impossible de consulter GitHub depuis ici.",
+  "Recarga las pestañas de Chambapp y de Odoo. Cuando se publique una versión arreglada, actualiza igual que siempre.": "Rechargez les onglets de Chambapp et d'Odoo. Quand une version corrigée sera publiée, mettez à jour comme d'habitude.",
+  "Si una versión nueva falla, puedes volver a una anterior. La cola de partes pendientes, los ajustes y las recetas se conservan: no quites la extensión, porque eso sí los borra.": "Si une nouvelle version ne fonctionne pas, vous pouvez revenir à une version précédente. La file des feuilles de temps en attente, les réglages et les recettes sont conservés : ne supprimez pas l'extension, car cela les efface.",
+  "Ver todas las versiones en GitHub": "Voir toutes les versions sur GitHub",
+  "Versiones anteriores": "Versions précédentes",
+  "descarga el .xpi de la versión y ábrelo en Firefox (o en about:addons, rueda dentada → Instalar complemento desde archivo). Acepta la instalación.": "téléchargez le .xpi de la version et ouvrez-le dans Firefox (ou dans about:addons, roue dentée → Installer un module depuis un fichier). Acceptez l'installation.",
+  "descarga el .zip de la versión, vacía la carpeta donde tienes la extensión (por ejemplo Documentos/chambapp-extension), descomprime ahí el .zip y pulsa Recargar en la tarjeta de Chambapp de la página de extensiones.": "téléchargez le .zip de la version, videz le dossier où se trouve l'extension (par exemple Documents/chambapp-extension), décompressez-y le .zip et cliquez sur Actualiser dans la carte Chambapp de la page des extensions.",
+  "instalada": "installée"
 }
